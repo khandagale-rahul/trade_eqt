@@ -37,7 +37,7 @@ class ApiConfiguration < ApplicationRecord
   end
 
   def generate_postback_url
-    postback_base_url = Rails.application.credentials.postback_base_url
+    postback_base_url = Rails.application.credentials.broker_postback_base_url
     return nil unless postback_base_url.present?
 
     "#{postback_base_url}/#{api_name}/postback/#{user_id}/#{id}"
