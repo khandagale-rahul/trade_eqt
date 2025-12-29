@@ -7,3 +7,12 @@
 #   ["Action", "Comedy", "Drama", "Horror"].each do |genre_name|
 #     MovieGenre.find_or_create_by!(name: genre_name)
 #   end
+
+# Create an initial admin user if it doesn't exist
+user = User.find_or_initialize_by(email_address: "admin@example.com")
+if user.new_record?
+  user.full_name = "Admin User"
+  user.password_digest = BCrypt::Password.create("admin123")
+  user.save!
+  p "Created initial admin user with email '<admin@example.com>'"
+end
