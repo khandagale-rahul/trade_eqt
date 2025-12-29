@@ -13,5 +13,11 @@ Rails.application.routes.draw do
 
   resources :api_configurations
 
+  namespace :zerodha do
+    post "oauth/authorize/:id", to: "oauth#authorize", as: "oauth_authorize"
+    get "oauth/callback", to: "oauth#callback", as: "oauth_callback"
+    post "postback/:user_id/:api_config_id", to: "postback#receive", as: "postback"
+  end
+
   root "dashboard#index"
 end
