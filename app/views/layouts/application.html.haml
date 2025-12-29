@@ -1,0 +1,21 @@
+!!!
+%html
+  %head
+    %meta{content: "text/html; charset=UTF-8", "http-equiv" => "Content-Type"}/
+    %title= content_for(:title) || "Trade Eqt"
+    %meta{content: "width=device-width,initial-scale=1", name: "viewport"}/
+    %meta{content: "yes", name: "apple-mobile-web-app-capable"}/
+    %meta{content: "Trade Eqt", name: "application-name"}/
+    %meta{content: "yes", name: "mobile-web-app-capable"}/
+    = csrf_meta_tags
+    = csp_meta_tag
+    = yield :head
+    = stylesheet_link_tag :app, "data-turbo-track": "reload"
+    = javascript_importmap_tags
+  %body.layout-fixed.sidebar-expand-lg.sidebar-mini.bg-body-tertiary
+    .app-wrapper
+      - if true
+        = render 'layouts/application/header'
+        = render 'layouts/application/sidebar'
+        %main.app-main.p-3
+          = yield
