@@ -111,6 +111,7 @@ GEM
       bigdecimal
       rexml
     crass (1.0.6)
+    csv (3.3.5)
     date (3.5.1)
     debug (1.11.1)
       irb (~> 1.10)
@@ -477,6 +478,7 @@ DEPENDENCIES
   bullet (~> 8.1.0)
   bundler-audit
   capybara
+  csv (~> 3.3.5)
   debug
   factory_bot_rails
   faker

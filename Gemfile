@@ -43,6 +43,7 @@ gem "image_processing", "~> 1.2"
 # gems added after initial project setup
 gem "haml-rails", "~> 3.0.0"
 gem "rest-client", "~> 2.1.0"
+gem "csv", "~> 3.3.5"
 
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem

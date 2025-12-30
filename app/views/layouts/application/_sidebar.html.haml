@@ -4,12 +4,15 @@
       %span.brand-text.fw-light Trade EQT
   .sidebar-wrapper
     %nav.mt-2
-      / begin::Sidebar Menu
       %ul#navigation.nav.sidebar-menu.flex-column{"aria-label" => "Main navigation", "data-accordion" => "false", "data-lte-toggle" => "treeview", role: "navigation"}
         %li.nav-item
           = nav_link(root_path, class: "nav-link") do
             %i.nav-icon.bi.bi-speedometer
             %p Dashboard
+        %li.nav-item
+          = nav_link(instruments_path, class: 'nav-link') do
+            %i.nav-icon.bi.bi-graph-up
+            %p Stocks
 
 :javascript
   (function() {
