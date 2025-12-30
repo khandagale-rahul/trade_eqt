@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2025_12_29_150730) do
+ActiveRecord::Schema[8.1].define(version: 2025_12_30_070850) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -32,6 +32,39 @@ ActiveRecord::Schema[8.1].define(version: 2025_12_29_150730) do
     t.index ["user_id"], name: "index_api_configurations_on_user_id"
   end
 
+  create_table "instruments", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "isin", null: false
+    t.string "name", null: false
+    t.integer "status", default: 1, null: false
+    t.string "symbol", null: false
+    t.datetime "updated_at", null: false
+    t.index ["isin"], name: "index_instruments_on_isin", unique: true
+  end
+
+  create_table "instruments_brokers", force: :cascade do |t|
+    t.integer "broker", null: false
+    t.datetime "created_at", null: false
+    t.integer "exchange", null: false
+    t.bigint "instrument_id", null: false
+    t.string "token", null: false
+    t.datetime "updated_at", null: false
+    t.index ["broker", "token"], name: "index_instruments_brokers_on_broker_and_token", unique: true
+    t.index ["instrument_id"], name: "index_instruments_brokers_on_instrument_id"
+  end
+
+  create_table "instruments_exchanges", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.integer "exchange", null: false
+    t.bigint "instrument_id", null: false
+    t.integer "lot_size", null: false
+    t.decimal "tick_size", precision: 10, scale: 2, null: false
+    t.string "token", null: false
+    t.datetime "updated_at", null: false
+    t.index ["instrument_id", "exchange"], name: "index_instruments_exchanges_on_instrument_id_and_exchange", unique: true
+    t.index ["instrument_id"], name: "index_instruments_exchanges_on_instrument_id"
+  end
+
   create_table "sessions", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "ip_address"
@@ -51,5 +84,7 @@ ActiveRecord::Schema[8.1].define(version: 2025_12_29_150730) do
   end
 
   add_foreign_key "api_configurations", "users"
+  add_foreign_key "instruments_brokers", "instruments"
+  add_foreign_key "instruments_exchanges", "instruments"
   add_foreign_key "sessions", "users"
 end

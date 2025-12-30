@@ -56,13 +56,11 @@ module Zerodha
           end
         rescue RestClient::ExceptionWithResponse => e
           error_data = JSON.parse(e.response.body) rescue {}
-          Rails.logger.error "Zerodha OAuth token exchange failed: #{e.message}"
           {
             success: false,
             error: error_data["message"] || "HTTP #{e.http_code}: #{e.message}"
           }
         rescue StandardError => e
-          Rails.logger.error "Zerodha OAuth token exchange failed: #{e.message}"
           {
             success: false,
             error: "Connection error: #{e.message}"

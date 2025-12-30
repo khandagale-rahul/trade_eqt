@@ -1,0 +1,43 @@
+%p{style: "color: green"}= notice
+
+- content_for :title, "Instruments"
+
+.content-header
+  .container-fluid
+    .row.mb-2
+      .col-sm-6
+        %h1 Stocks
+      .col-sm-6
+        %ol.breadcrumb.float-end
+          %li.breadcrumb-item
+            = link_to "Home", root_path
+          %li.breadcrumb-item.active Stocks
+
+.content
+  .container-fluid
+    .row
+      .col-12
+        .card.card-primary
+          -# .card-header
+            -# %h3.card-title Master Instruments
+          .card-body
+            .table-responsive{"data-controller": "sortable-table"}
+              %table.table.table-bordered.table-striped.table-hover{"data-sortable-table-target": "table"}
+                %thead
+                  %tr
+                    %th No.
+                    %th Company Name
+                    %th Symbol
+                    %th Exchanges
+                %tbody
+                  - if @instruments.any?
+                    - @instruments.each.with_index do |instrument, index|
+                      %tr
+                        %td= index + 1
+                        %td= instrument.name
+                        %td= instrument.symbol
+                        %td= instrument.instruments_exchanges.map{ |ie| ie.exchange.upcase }.join(" | ")
+                  - else
+                    %tr
+                      %td.text-center{colspan: 6}
+                        %em No instruments found
