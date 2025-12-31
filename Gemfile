@@ -44,6 +44,9 @@ gem "image_processing", "~> 1.2"
 gem "haml-rails", "~> 3.0.0"
 gem "rest-client", "~> 2.1.0"
 gem "csv", "~> 3.3.5"
+gem "sidekiq", "~> 8.1.0"
+gem "sidekiq-cron", "~> 2.3.1"
+gem "sidekiq-unique-jobs", "~> 8.0.12"
 
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
