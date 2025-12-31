@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2025_12_30_070850) do
+ActiveRecord::Schema[8.1].define(version: 2025_12_31_110004) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -65,6 +65,34 @@ ActiveRecord::Schema[8.1].define(version: 2025_12_30_070850) do
     t.index ["instrument_id"], name: "index_instruments_exchanges_on_instrument_id"
   end
 
+  create_table "instruments_historical_candles", force: :cascade do |t|
+    t.decimal "close", precision: 15, scale: 6, null: false
+    t.datetime "created_at", null: false
+    t.decimal "high", precision: 15, scale: 6, null: false
+    t.bigint "instrument_id", null: false
+    t.integer "interval", limit: 2, null: false
+    t.decimal "low", precision: 15, scale: 6, null: false
+    t.decimal "open", precision: 15, scale: 6, null: false
+    t.bigint "open_interest"
+    t.datetime "timestamp", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "volume", null: false
+    t.index ["instrument_id", "interval", "timestamp"], name: "idx_hist_candles_instrument_interval_time", unique: true
+    t.index ["instrument_id", "interval", "timestamp"], name: "idx_hist_candles_query", order: { timestamp: :desc }
+    t.index ["instrument_id"], name: "index_instruments_historical_candles_on_instrument_id"
+  end
+
+  create_table "screeners", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.text "description"
+    t.string "name", null: false
+    t.text "raw_rules"
+    t.string "status"
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["user_id"], name: "index_screeners_on_user_id"
+  end
+
   create_table "sessions", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "ip_address"
@@ -86,5 +114,7 @@ ActiveRecord::Schema[8.1].define(version: 2025_12_30_070850) do
   add_foreign_key "api_configurations", "users"
   add_foreign_key "instruments_brokers", "instruments"
   add_foreign_key "instruments_exchanges", "instruments"
+  add_foreign_key "instruments_historical_candles", "instruments"
+  add_foreign_key "screeners", "users"
   add_foreign_key "sessions", "users"
 end

@@ -1,0 +1,13 @@
+%p{style: "color: green"}= notice
+
+- content_for :title, "Historical candles"
+
+%h1 Historical candles
+
+%div{id: "instruments_historical_candles"}
+  - @instruments_historical_candles.each do |instruments_historical_candle|
+    = render instruments_historical_candle
+    %p
+      = link_to "Show this historical candle", instruments_historical_candle
+
+= link_to "New historical candle", new_instruments_historical_candle_path
