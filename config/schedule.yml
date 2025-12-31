@@ -1,0 +1,3 @@
+daily_instrument_detail_import_job:
+  cron: "30 8 * * 1-5"
+  class: "DailyInstrumentDetailImportJob"

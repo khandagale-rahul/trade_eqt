@@ -11,6 +11,12 @@ class ApiConfiguration < ApplicationRecord
   validates :api_key, presence: true
   validates :api_secret, presence: true
 
+  scope :active, -> {
+    where("token_expires_at >= ?", Time.now.beginning_of_day)
+    .where.not(oauth_authorized_at: nil)
+    .where.not(access_token: nil)
+  }
+
   def oauth_authorized?
     oauth_authorized_at.present? && access_token.present?
   end
