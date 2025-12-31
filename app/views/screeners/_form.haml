@@ -1,0 +1,21 @@
+= form_with model: screener, data: { controller: "rule-builder" }  do |form|
+  - if screener.errors.any?
+    .alert.alert-danger
+      %h4.alert-heading
+        %i.fas.fa-exclamation-triangle.me-2
+        = pluralize(screener.errors.count, "error")
+        prohibited this screener from being saved:
+      %ul.mb-0
+        - screener.errors.each do |error|
+          %li= error.full_message
+  .row
+    .col-md-6.mb-3
+      = form.label :name, class: "form-label"
+      = form.text_field :name, class: 'form-control'
+  .row
+    .col-md-6.mb-3
+      = form.label :rules, class: "form-label"
+      = form.text_area :raw_rules, class: 'form-control'
+  %div
+    = form.submit class: "btn btn-primary"
+    = link_to "Cancel", screener.persisted? ? screener_path(screener) : screeners_path, class: "btn btn-secondary ms-2"

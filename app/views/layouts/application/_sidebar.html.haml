@@ -13,6 +13,10 @@
           = nav_link(instruments_path, class: 'nav-link') do
             %i.nav-icon.bi.bi-graph-up
             %p Stocks
+        %li.nav-item
+          = nav_link(screeners_path, class: 'nav-link') do
+            %i.nav-icon.bi.bi-funnel
+            %p Screeners
 
 :javascript
   (function() {
