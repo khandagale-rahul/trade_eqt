@@ -13,7 +13,7 @@ class Instruments::HistoricalCandles::ZerodhaImportService
   def initialize(api_service:, instrument:, interval:, from_timestamp:, to_timestamp:, with_oi: false)
     @api_service = api_service
     @instrument = instrument
-    @interval = INTERVAL_MAPPING[interval]
+    @interval = interval
     @from_timestamp = from_timestamp
     @to_timestamp = to_timestamp
     @with_oi = with_oi
@@ -21,12 +21,12 @@ class Instruments::HistoricalCandles::ZerodhaImportService
 
   def import
     response = fetch_candles
-    debugger
+
     if response && response[:status] == "success"
       response.dig(:data, :candles).each do |candle|
         historical_candle = Instruments::HistoricalCandle.find_or_initialize_by(
           instrument_id: @instrument.id,
-          interval: @interval,
+          interval: INTERVAL_MAPPING[@interval],
           timestamp: candle[0]
         )
         historical_candle.open = candle[1]
@@ -54,7 +54,7 @@ class Instruments::HistoricalCandles::ZerodhaImportService
 
     @api_service.historical_data(
       instrument_token: instrument_token,
-      interval: @interval,
+      interval: INTERVAL_MAPPING[@interval],
       from: @from_timestamp,
       to: @to_timestamp,
       oi: @with_oi ? 1 : 0

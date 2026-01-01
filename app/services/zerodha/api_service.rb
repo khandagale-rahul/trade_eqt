@@ -32,12 +32,11 @@ module Zerodha
 
     def historical_data(instrument_token:, interval:, from:, to:, oi:)
       params = {
-        from: from,
-        to: to,
+        from: from.to_s,
+        to: to.to_s,
         oi: oi
       }
       url = "#{BASE_URL}/instruments/historical/#{instrument_token}/#{interval}?#{URI.encode_www_form(params)}"
-      debugger
       @response = begin
         api_response = RestClient::Request.execute(
           method: :get,
