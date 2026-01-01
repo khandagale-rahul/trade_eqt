@@ -1,16 +1,14 @@
 class Instruments::Imports::Broker::ZerodhaService
-  def initialize(api_key:, access_token:)
-    @api_key = api_key
-    @access_token = access_token
+  def initialize(api_service:)
+    @api_service = api_service
   end
 
   def import
-    api_service = Zerodha::ApiService.new(api_key: @api_key, access_token: @access_token)
-    api_service.instruments
+    @api_service.instruments
 
-    if api_service.response[:status] == "success"
+    if @api_service.response[:status] == "success"
       existing_instrument_symbols = Instrument.pluck(:symbol).sort
-      csv_data = CSV.parse(api_service.response[:data], headers: :first_row)
+      csv_data = CSV.parse(@api_service.response[:data], headers: :first_row)
 
       csv_data.each do |row|
         tradingsymbol = row["tradingsymbol"]

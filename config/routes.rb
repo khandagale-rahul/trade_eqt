@@ -5,9 +5,6 @@ require "sidekiq_unique_jobs/web"
 Rails.application.routes.draw do
   mount Sidekiq::Web => "/sidekiq" # , constraints: SidekiqAdminConstraint.new
 
-  namespace :instruments do
-    resources :historical_candles
-  end
   resource :session
   resources :passwords, param: :token
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
@@ -21,7 +18,9 @@ Rails.application.routes.draw do
   # get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
 
   resources :api_configurations
-  resources :instruments, only: [ :index ]
+  resources :instruments, only: [ :index ] do
+    resources :historical_candles
+  end
 
   namespace :zerodha do
     post "oauth/authorize/:id", to: "oauth#authorize", as: "oauth_authorize"
