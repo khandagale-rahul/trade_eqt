@@ -3,7 +3,7 @@ module Zerodha
     BASE_URL = "https://api.kite.trade"
     INSTRUMENTS_PATH = "/instruments"
 
-    attr_reader :response, :api_key, :access_token
+    attr_reader :response
 
     def initialize(api_key:, access_token:)
       @api_key = api_key
@@ -25,6 +25,28 @@ module Zerodha
       rescue => e
         error_message = e.http_body rescue e.message
         { status: "failed", message: error_message }
+      end.with_indifferent_access
+
+      nil
+    end
+
+    def historical_data(instrument_token:, interval:, from:, to:, oi:)
+      params = {
+        from: from.to_s,
+        to: to.to_s,
+        oi: oi
+      }
+      url = "#{BASE_URL}/instruments/historical/#{instrument_token}/#{interval}?#{URI.encode_www_form(params)}"
+      @response = begin
+        api_response = RestClient::Request.execute(
+          method: :get,
+          url: url,
+          headers: credentials.merge({ 'Content-Type': "application/json" })
+        )
+
+        JSON.parse(api_response)
+      rescue => e
+        { status: "failed", message: e.message }
       end.with_indifferent_access
 
       nil
