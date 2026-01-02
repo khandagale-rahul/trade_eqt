@@ -2,6 +2,9 @@ class Zerodha::SyncHistoricalCandleJob
   include Sidekiq::Job
 
   def perform(from_timestamp: Time.now.change(hour: 9, min: 15), to_timestamp: Time.now)
+    return "Error: Date Range should be less than or equal to 30 days" if ((to_timestamp-from_timestamp)/1.day).round > 30
+    return "Error: Invalid Date Range" if to_timestamp < from_timestamp
+
     return if zerodha_api_service.nil?
 
     zerodha_import_service = Instruments::HistoricalCandles::ZerodhaImportService.new(
@@ -12,7 +15,6 @@ class Zerodha::SyncHistoricalCandleJob
       interval: nil,
       with_oi: false
     )
-
     Instrument.find_each(batch_size: 100) do |instrument|
       [
         [

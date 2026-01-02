@@ -23,20 +23,22 @@ class Instruments::HistoricalCandles::ZerodhaImportService
     response = fetch_candles
 
     if response && response[:status] == "success"
-      response.dig(:data, :candles).each do |candle|
-        historical_candle = Instruments::HistoricalCandle.find_or_initialize_by(
+      bulk_data = response.dig(:data, :candles).map do |candle|
+        {
           instrument_id: @instrument.id,
           interval: INTERVAL_MAPPING[@interval],
-          timestamp: candle[0]
-        )
-        historical_candle.open = candle[1]
-        historical_candle.high = candle[2]
-        historical_candle.low = candle[3]
-        historical_candle.close = candle[4]
-        historical_candle.volume = candle[5]
-        historical_candle.open_interest = candle[6]
-        historical_candle.save
+          timestamp: candle[0],
+          open: candle[1],
+          high: candle[2],
+          low: candle[3],
+          close: candle[4],
+          volume: candle[5],
+          open_interest: candle[6],
+          created_at: Time.now,
+          updated_at: Time.now
+        }
       end
+      Instruments::HistoricalCandle.insert_all(bulk_data) unless bulk_data.empty?
     end
     nil
   end
