@@ -51,6 +51,19 @@ class ScreenersController < ApplicationController
       raise ActiveRecord::Rollback
     end
 
+    if filtered_instrument_ids.any?
+      rule_execution = @screener.create_rule_execution(executed_at: Time.current, executed_raw_rule: @screener.raw_rules)
+      rows = filtered_instrument_ids.map do |instrument_id|
+        {
+          rule_execution_id: rule_execution.id,
+          instrument_id: instrument_id,
+          created_at: Time.current,
+          updated_at: Time.current
+        }
+      end
+      RuleExecutions::Instrument.insert_all(rows)
+    end
+
     redirect_to @screener, notice: "Scanned Successfully"
   end
 

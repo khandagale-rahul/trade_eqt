@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2025_12_31_110004) do
+ActiveRecord::Schema[8.1].define(version: 2026_01_02_125808) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -82,6 +82,25 @@ ActiveRecord::Schema[8.1].define(version: 2025_12_31_110004) do
     t.index ["instrument_id"], name: "index_instruments_historical_candles_on_instrument_id"
   end
 
+  create_table "rule_executions", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.datetime "executed_at", null: false
+    t.text "executed_raw_rule", null: false
+    t.bigint "source_id", null: false
+    t.string "source_type", null: false
+    t.datetime "updated_at", null: false
+    t.index ["source_type", "source_id"], name: "index_rule_executions_on_source"
+  end
+
+  create_table "rule_executions_instruments", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.bigint "instrument_id", null: false
+    t.bigint "rule_execution_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["instrument_id"], name: "index_rule_executions_instruments_on_instrument_id"
+    t.index ["rule_execution_id"], name: "index_rule_executions_instruments_on_rule_execution_id"
+  end
+
   create_table "screeners", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.text "description"
@@ -115,6 +134,8 @@ ActiveRecord::Schema[8.1].define(version: 2025_12_31_110004) do
   add_foreign_key "instruments_brokers", "instruments"
   add_foreign_key "instruments_exchanges", "instruments"
   add_foreign_key "instruments_historical_candles", "instruments"
+  add_foreign_key "rule_executions_instruments", "instruments"
+  add_foreign_key "rule_executions_instruments", "rule_executions"
   add_foreign_key "screeners", "users"
   add_foreign_key "sessions", "users"
 end
