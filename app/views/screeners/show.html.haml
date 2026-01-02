@@ -1,0 +1,50 @@
+%p{style: "color: green"}= notice
+
+- content_for :title, "Screener - #{@screener.name}"
+
+.card
+  .card-header
+    %h1
+      = @screener.name
+      Screener
+    .text-muted
+      Status:
+      - if @screener.status == "active"
+        %span.badge.bg-success Active
+      - else
+        %span.badge.bg-secondary Inactive
+  .card-body
+    %table.table.table-bordered
+      %tbody
+        %tr
+          %th{style: "width: 30%"} Strategy Name
+          %td= @screener.name
+        %tr
+          %th Status
+          %td
+            - if @screener.status == "active"
+              %span.badge.bg-success Active
+            - else
+              %span.badge.bg-secondary Inactive
+        %tr
+          %th Rules
+          %td
+            %pre.bg-light.p-2.rounded= @screener.raw_rules
+        %tr
+          %th Result
+          %td
+            = link_to scan_screener_path(@screener), class: "btn btn-warning me-2" do
+              %i.fas.fa-refresh.me-1
+              Scan
+  .card-footer
+    .float-start
+      = link_to edit_screener_path(@screener), class: "btn btn-warning me-2" do
+        %i.fas.fa-edit.me-1
+        Edit
+      = link_to screeners_path, class: "btn btn-secondary me-2" do
+        %i.fas.fa-arrow-left.me-1
+        Back
+    .float-end
+      = button_to @screener, method: :delete, class: "btn btn-danger", data: { confirm: "Are you sure you want to delete this screener?" } do
+        %i.fas.fa-trash.me-1
+        Delete

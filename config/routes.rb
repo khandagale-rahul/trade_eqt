@@ -21,6 +21,11 @@ Rails.application.routes.draw do
   resources :instruments, only: [ :index ] do
     resources :historical_candles
   end
+  resources :screeners do
+    member do
+      get :scan
+    end
+  end
 
   namespace :zerodha do
     post "oauth/authorize/:id", to: "oauth#authorize", as: "oauth_authorize"

@@ -26,9 +26,9 @@ module TechnicalIndicators
       end
 
       def fetch_ltp_from_redis
-        Redis.client.call("GET", self.master_instrument.exchange_token).to_f
+        Redis.client.call("GET", exchange_token).to_f
       rescue Redis::BaseError => e
-        Rails.logger.error("[LTP] Redis fetch failed for #{self.master_instrument.exchange_token}: #{e.message}")
+        Rails.logger.error("[LTP] Redis fetch failed for #{exchange_token}: #{e.message}")
         close("day", 1, 0) || 0.0
       end
   end
