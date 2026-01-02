@@ -5,7 +5,6 @@ require "sidekiq_unique_jobs/web"
 Rails.application.routes.draw do
   mount Sidekiq::Web => "/sidekiq" # , constraints: SidekiqAdminConstraint.new
 
-  resources :screeners
   resource :session
   resources :passwords, param: :token
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
@@ -21,6 +20,11 @@ Rails.application.routes.draw do
   resources :api_configurations
   resources :instruments, only: [ :index ] do
     resources :historical_candles
+  end
+  resources :screeners do
+    member do
+      get :scan
+    end
   end
 
   namespace :zerodha do
