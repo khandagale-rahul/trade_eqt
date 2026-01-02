@@ -28,7 +28,7 @@
                     %strong
                       = link_to screener.name, screener
                   %td
-                    - if screener.active
+                    - if screener.status == 'active'
                       %span.badge.bg-success Active
                     - else
                       %span.badge.bg-secondary Inactive
