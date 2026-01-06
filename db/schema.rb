@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_01_02_125808) do
+ActiveRecord::Schema[8.1].define(version: 2026_01_05_145157) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -88,6 +88,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_02_125808) do
     t.text "executed_raw_rule", null: false
     t.bigint "source_id", null: false
     t.string "source_type", null: false
+    t.string "system_tag"
     t.datetime "updated_at", null: false
     t.index ["source_type", "source_id"], name: "index_rule_executions_on_source"
   end
@@ -121,6 +122,37 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_02_125808) do
     t.index ["user_id"], name: "index_sessions_on_user_id"
   end
 
+  create_table "strategies", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.integer "daily_max_entry", default: 5, null: false
+    t.text "description"
+    t.text "entry_rule"
+    t.text "exit_rule"
+    t.string "name"
+    t.string "pre_scan_type"
+    t.time "run_screener_at"
+    t.bigint "screener_id"
+    t.string "status", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["screener_id"], name: "index_strategies_on_screener_id"
+    t.index ["user_id"], name: "index_strategies_on_user_id"
+  end
+
+  create_table "strategies_executions", force: :cascade do |t|
+    t.datetime "completed_at"
+    t.datetime "created_at", null: false
+    t.integer "entry_rule_execution_count"
+    t.integer "exit_rule_execution_count"
+    t.datetime "initiated_at"
+    t.integer "pre_rule_execution_count"
+    t.integer "status"
+    t.bigint "strategy_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["status"], name: "index_strategies_executions_on_status"
+    t.index ["strategy_id"], name: "index_strategies_executions_on_strategy_id"
+  end
+
   create_table "users", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "email_address", null: false
@@ -138,4 +170,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_02_125808) do
   add_foreign_key "rule_executions_instruments", "rule_executions"
   add_foreign_key "screeners", "users"
   add_foreign_key "sessions", "users"
+  add_foreign_key "strategies", "screeners"
+  add_foreign_key "strategies", "users"
+  add_foreign_key "strategies_executions", "strategies"
 end

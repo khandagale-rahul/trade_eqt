@@ -1,0 +1,93 @@
+class StrategiesController < ApplicationController
+  before_action :set_strategies
+  before_action :set_strategy, only: %i[ show edit update destroy ]
+
+  def index
+  end
+
+  def show
+  end
+
+  def new
+    @strategy = @strategies.new(pre_scan_type: "screener_based")
+    set_prerequisites
+  end
+
+  def edit
+    set_prerequisites
+  end
+
+  def create
+    @strategy = @strategies.new(strategy_params)
+    if @strategy.save
+      redirect_to @strategy, notice: "Strategy was successfully created."
+    else
+      set_prerequisites
+      render :new, status: :unprocessable_content
+    end
+  end
+
+  def update
+    if @strategy.update(strategy_params)
+      redirect_to @strategy, notice: "Strategy was successfully updated.", status: :see_other
+    else
+      set_prerequisites
+      render :edit, status: :unprocessable_content
+    end
+  end
+
+  def destroy
+    @strategy.destroy!
+    redirect_to strategies_path, notice: "Strategy was successfully destroyed.", status: :see_other
+  end
+
+  def deploy
+    if @strategy.may_deploy?
+      @strategy.deploy!
+      flash[:notice] = "Strategy deployed successfully."
+    else
+      flash[:alert] = "Strategy cannot be deployed from its current state."
+    end
+    redirect_to strategies_path
+  end
+
+  def deactivate
+    if @strategy.may_deactivate?
+      @strategy.deactivate!
+      flash[:notice] = "Strategy deactivated successfully."
+    else
+      flash[:alert] = "Strategy cannot be deactivated from its current state."
+    end
+    redirect_to strategies_path
+  end
+
+  private
+    def set_strategies
+      @strategies = current_user.strategies
+    end
+
+    def set_strategy
+      @strategy = @strategies.find(params.expect(:id))
+    end
+
+    def set_prerequisites
+      @screeners = current_user.screeners.order(:name)
+      @pre_rule_execution = @strategy.pre_rule_execution || @strategy.build_pre_rule_execution
+    end
+
+    def strategy_params
+      params.fetch(:strategy, {}).permit(
+        :name,
+        :entry_rule,
+        :exit_rule,
+        :description,
+        :pre_scan_type,
+        :screener_id,
+        :run_screener_at,
+        pre_rule_execution_attributes: [
+          :id,
+          instrument_ids: []
+        ]
+      )
+    end
+end

@@ -1,4 +1,4 @@
 class RuleExecutions::Instrument < ApplicationRecord
-  belongs_to :rule_execution
+  belongs_to :rule_execution, inverse_of: :rule_executions_instruments
   belongs_to :instrument
 end

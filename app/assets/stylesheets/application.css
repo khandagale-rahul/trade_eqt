@@ -12,3 +12,12 @@
 
 @import url("adminlte.css");
 @import url("overlayscrollbars.min.css");
+
+.form-label {
+  font-weight: bold;
+}
+
+.required:after {
+  content:" *";
+  color: red;
+}
