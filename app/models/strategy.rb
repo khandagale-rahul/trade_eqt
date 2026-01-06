@@ -1,0 +1,57 @@
+class Strategy < ApplicationRecord
+  include AASM
+
+  belongs_to :user
+  belongs_to :screener, optional: true
+
+  has_one :pre_rule_execution, -> { where(system_tag: "pre_rule", executed_raw_rule: "na") },
+          class_name: "RuleExecution",
+          as: :source,
+          dependent: :destroy
+
+  has_many :executions, class_name: "Strategies::Execution"
+
+  accepts_nested_attributes_for :pre_rule_execution
+
+  aasm column: :status do
+    state :draft, initial: true
+    state :deployed, :inactive
+
+    event :deactivate do
+      transitions from: [ :deployed ], to: :inactive
+    end
+
+    event :deploy do
+      transitions from: [ :draft, :inactive ], to: :deployed
+    end
+  end
+
+  validates :screener_id,
+            :run_screener_at,
+            presence: true,
+            if: :is_screener_based?
+  validates :pre_rule_execution,
+            presence: true,
+            if: :is_custom?
+
+  before_save :clear_redundant_pre_scan_data
+
+  def is_custom?
+    pre_scan_type == "custom"
+  end
+
+  def is_screener_based?
+    pre_scan_type == "screener_based"
+  end
+
+  private
+
+  def clear_redundant_pre_scan_data
+    if is_custom?
+      self.screener_id = nil
+      self.run_screener_at = nil
+    elsif is_screener_based?
+      self.pre_rule_execution = nil
+    end
+  end
+end

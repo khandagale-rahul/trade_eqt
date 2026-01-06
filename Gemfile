@@ -47,6 +47,7 @@ gem "csv", "~> 3.3.5"
 gem "sidekiq", "~> 8.1.0"
 gem "sidekiq-cron", "~> 2.3.1"
 gem "sidekiq-unique-jobs", "~> 8.0.12"
+gem "aasm", "~> 5.5.2"
 
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
