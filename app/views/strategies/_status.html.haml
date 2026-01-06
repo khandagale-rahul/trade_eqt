@@ -1,0 +1,11 @@
+- if strategy.deployed?
+  %span.badge.bg-success
+    %i.fas.fa-check-circle.me-1
+    = strategy.status
+- if strategy.inactive?
+  %span.badge.bg-secondary
+    %i.fas.fa-times-circle.me-1
+    = strategy.status
+- else
+  %span.badge.bg-secondary
+    = strategy.status

@@ -1,0 +1,54 @@
+= form_with model: strategy, data: { controller: "strategies", strategies_id_value: strategy.id, strategies_pre_scan_type_value: strategy.pre_scan_type } do |form|
+  - if strategy.errors.any?
+    .alert.alert-danger
+      %h5= "#{pluralize(strategy.errors.count, "error")} prohibited this strategy from being saved:"
+      %ul
+        - strategy.errors.each do |error|
+          %li= error.full_message
+
+  .card
+    .card-body
+      .row.mb-3
+        .col-md-6.form-group
+          = form.label :name, class: "required form-label"
+          = form.text_field :name, class: "form-control", placeholder: "Enter strategy name", required: true
+      .row.mb-3
+        .col-md-6.form-group
+          = label_tag :instrument_filter, 'Instrument Filter', class: "required form-label"
+          %br
+          .row
+            .col-md-6
+              = form.radio_button :pre_scan_type, 'screener_based', data: { action: "change->strategies#instrumentFilterSelect" }
+              = form.label :pre_scan_type_screener_based, 'Screener Based'
+            .col-md-6
+              = form.radio_button :pre_scan_type, 'custom', data: { action: "change->strategies#instrumentFilterSelect" }
+              = form.label :pre_scan_type_custom, 'Custom Selection'
+      #screener_field
+        .row.mb-3
+          .col-md-6.form-group
+            = form.label :select_screener, class: 'form-label'
+            = form.collection_select :screener_id, @screeners, :id, :name, {}, class: "form-control", data: { controller: "select2" }
+          .col-md-2.form-group
+            = form.label :run_screener_at, class: 'form-label required'
+            = form.time_field :run_screener_at, class: 'form-control'
+      #custom
+        .row.mb-3
+          .col-md-12.form-group
+            = form.fields_for :pre_rule_execution, @pre_rule_execution do |pre_rule_form|
+              = form.label :select_instruments, class: 'form-label required'
+              = pre_rule_form.collection_select :instrument_ids, Instrument.order(:name), :id, :name, {}, { multiple: true, data: { controller: "select2" } }
+      .row.mb-3
+        .col-md-6.form-group
+          = form.label :entry_rule, class: "form-label required"
+          = form.text_area :entry_rule, class: "form-control", rows: 4, placeholder: "Enter strategy entry rule"
+        .col-md-6.form-group
+          = form.label :exit_rule, class: "form-label required"
+          = form.text_area :exit_rule, class: "form-control", rows: 4, placeholder: "Enter strategy exit rule"
+      .row.mb-3
+        .col-md-6.form-group
+          = form.label :description, class: "form-label required"
+          = form.text_area :description, class: "form-control", rows: 2, placeholder: "Enter strategy description"
+
+    .card-footer
+      = form.submit :submit, class: "btn btn-primary"
+      = link_to "Cancel", strategies_path, class: "btn btn-secondary ml-2"

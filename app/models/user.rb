@@ -11,6 +11,7 @@ class User < ApplicationRecord
   has_many :sessions, dependent: :destroy
   has_many :api_configurations, dependent: :destroy
   has_many :screeners, dependent: :destroy
+  has_many :strategies, dependent: :destroy
 
   def admin?
     true

@@ -26,6 +26,12 @@ Rails.application.routes.draw do
       get :scan
     end
   end
+  resources :strategies do
+    member do
+      patch :deploy
+      patch :deactivate
+    end
+  end
 
   namespace :zerodha do
     post "oauth/authorize/:id", to: "oauth#authorize", as: "oauth_authorize"
