@@ -1,22 +1,58 @@
 class Screeners::RuleEvaluationService
-  def initialize(instrument:, rules:)
-    @instrument = instrument
+  def initialize(instruments:, rules:)
+    @instruments = instruments
     @rules = rules
   end
 
   def call
-    result = false
+    filtered_instrument_ids = []
 
-    ActiveRecord::Base.transaction(requires_new: true) do
-      result = evaluate_rule(@instrument)
-      raise ActiveRecord::Rollback
+    ast = parse_rules
+
+    if are_rules_valid?(ast)
+      plan = compile_rules(ast)
+
+      @instruments.find_in_batches(batch_size: 1000).each do |instruments_batch|
+        candle_data = get_candle_data(instruments_batch.map(&:id), plan[:dependencies])
+
+        instruments_batch.each do |instrument|
+          if is_rule_satisfied?(plan, instrument, candle_data[instrument.id])
+            filtered_instrument_ids << instrument.id
+          end
+        end
+      end
     end
 
-    # to ensure only true is returned from rules and not other truthy values
-    result.is_a?(TrueClass)
+    filtered_instrument_ids
   end
 
-  def evaluate_rule(instrument)
-    instrument.instance_eval(@rules.squish) rescue false
+  private
+
+  def parse_rules
+    Rules::Parser.parse(@rules)
+  end
+
+  def are_rules_valid?(ast)
+    Rules::Validator.call(ast)
+  end
+
+  def compile_rules(ast)
+    Rules::Compiler.call(ast)
+  end
+
+  def get_candle_data(instrument_ids, dependencies)
+    MarketData::CandleLoaderService.call(
+      instrument_ids: instrument_ids,
+      dependencies: dependencies
+    )
+  end
+
+  def is_rule_satisfied?(plan, instrument, candles)
+    Rules::Executor.call(
+      plan: plan,
+      instrument: instrument,
+      data: candles
+    )
+  rescue Exception => e
   end
 end
