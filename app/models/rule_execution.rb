@@ -4,7 +4,7 @@ class RuleExecution < ApplicationRecord
   has_many :rule_executions_instruments,
             class_name: "RuleExecutions::Instrument",
             inverse_of: :rule_execution,
-            dependent: :destroy
+            dependent: :delete_all
   has_many :instruments, through: :rule_executions_instruments
 
   before_validation :set_executed_at, on: :create

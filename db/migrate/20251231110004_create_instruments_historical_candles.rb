@@ -15,8 +15,5 @@ class CreateInstrumentsHistoricalCandles < ActiveRecord::Migration[8.1]
     end
 
     add_index :instruments_historical_candles, [ :instrument_id, :interval, :timestamp ], unique: true, name: "idx_hist_candles_instrument_interval_time"
-
-    # For fast time series queries
-    add_index :instruments_historical_candles, [ :instrument_id, :interval, :timestamp ], order: { timestamp: :desc }, name: "idx_hist_candles_query"
   end
 end

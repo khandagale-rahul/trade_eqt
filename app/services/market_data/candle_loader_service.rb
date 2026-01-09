@@ -30,13 +30,42 @@ module MarketData
     end
 
     def preload_interval(interval, max_offset, result)
-      candles = Instruments::HistoricalCandle
-        .where(instrument_id: @instrument_ids, interval: interval)
-        .order(timestamp: :desc)
-        .group_by(&:instrument_id)
+      sql = <<~SQL
+        SELECT instrument_id, timestamp, open, high, low, close
+        FROM (
+          SELECT
+            instrument_id,
+            timestamp,
+            open,
+            high,
+            low,
+            close,
+            ROW_NUMBER() OVER (
+              PARTITION BY instrument_id
+              ORDER BY timestamp DESC
+            ) AS rn
+          FROM instruments_historical_candles
+          WHERE instrument_id in (:instrument_ids)
+            AND interval = :interval
+            AND timestamp >= :from_time
+        ) t
+        WHERE rn <= :limit
+        ORDER BY instrument_id, timestamp DESC
+      SQL
 
-      candles.each do |instrument_id, rows|
-        result[instrument_id][interval] = rows.first(max_offset + 1)
+      rows = Instruments::HistoricalCandle
+        .find_by_sql([
+          sql,
+          {
+            instrument_ids: @instrument_ids,
+            interval: Instruments::HistoricalCandle.intervals[interval],
+            from_time: (max_offset + 10).days.ago,
+            limit: max_offset + 1
+          }
+        ])
+
+      rows.group_by(&:instrument_id).each do |instrument_id, candles|
+        result[instrument_id][interval] = candles
       end
     end
   end

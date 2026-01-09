@@ -39,21 +39,15 @@ class ScreenersController < ApplicationController
   end
 
   def scan
-    filtered_instrument_ids = []
+    instrument_ids = Screeners::RuleEvaluationService.new(
+      instruments: Instrument.all, rules: @screener.raw_rules
+    ).call
 
-    ActiveRecord::Base.transaction(requires_new: true) do
-      Instrument.find_each(batch_size: 100) do |instrument|
-        service = Screeners::RuleEvaluationService.new(instrument: instrument, rules: @screener.raw_rules)
-        is_rule_satisfied = service.call
+    @screener.rule_execution&.destroy
 
-        filtered_instrument_ids << instrument.id if is_rule_satisfied
-      end
-      raise ActiveRecord::Rollback
-    end
-
-    if filtered_instrument_ids.any?
+    if instrument_ids.any?
       rule_execution = @screener.create_rule_execution(executed_at: Time.current, executed_raw_rule: @screener.raw_rules)
-      rows = filtered_instrument_ids.map do |instrument_id|
+      rows = instrument_ids.map do |instrument_id|
         {
           rule_execution_id: rule_execution.id,
           instrument_id: instrument_id,
