@@ -1,7 +1,5 @@
 module TechnicalIndicators
-  module Ltp
-    extend ActiveSupport::Concern
-
+  class Ltp
     MARKET_OPEN_TIME = { hour: 9, min: 15 }.freeze
     MARKET_CLOSE_TIME = { hour: 15, min: 30 }.freeze
 

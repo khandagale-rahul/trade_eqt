@@ -1,6 +1,4 @@
 class Instrument < ApplicationRecord
-  include InstrumentConcern
-
   enum :status, { active: 1 }, default: :active
 
   has_many :instruments_exchanges, class_name: "Instruments::Exchange", dependent: :delete_all
