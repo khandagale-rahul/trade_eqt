@@ -18,17 +18,17 @@ class Zerodha::SyncHistoricalCandleJob
     Instrument.find_each(batch_size: 100) do |instrument|
       [
         [
-          "minute",
-          "3minute",
+          # "minute",
+          # "3minute",
           "5minute"
         ],
         [
-          "10minute",
-          "15minute",
-          "30minute"
+          # "10minute",
+          "15minute"
+          # "30minute"
         ],
         [
-          "60minute",
+          # "60minute",
           "day"
         ]
       ].each do |interval_batch|

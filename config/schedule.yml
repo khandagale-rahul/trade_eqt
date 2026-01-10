@@ -1,3 +1,7 @@
 daily_instrument_detail_import_job:
   cron: "30 8 * * 1-5"
   class: "DailyInstrumentDetailImportJob"
+
+Zerodha_Sync_Historical_Candle:
+  cron: 0 16 * * 1-5
+  class: Zerodha::SyncHistoricalCandleJob
