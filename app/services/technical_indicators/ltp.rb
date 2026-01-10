@@ -1,11 +1,9 @@
 module TechnicalIndicators
-  module Ltp
-    extend ActiveSupport::Concern
-
+  class Ltp < Base
     MARKET_OPEN_TIME = { hour: 9, min: 15 }.freeze
     MARKET_CLOSE_TIME = { hour: 15, min: 30 }.freeze
 
-    def ltp
+    def value
       if market_hours?
         fetch_ltp_from_redis
       else

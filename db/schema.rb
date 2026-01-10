@@ -78,7 +78,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_05_145157) do
     t.datetime "updated_at", null: false
     t.bigint "volume", null: false
     t.index ["instrument_id", "interval", "timestamp"], name: "idx_hist_candles_instrument_interval_time", unique: true
-    t.index ["instrument_id", "interval", "timestamp"], name: "idx_hist_candles_query", order: { timestamp: :desc }
     t.index ["instrument_id"], name: "index_instruments_historical_candles_on_instrument_id"
   end
 

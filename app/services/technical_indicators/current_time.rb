@@ -1,7 +1,5 @@
 module TechnicalIndicators
-  module CurrentTime
-    extend ActiveSupport::Concern
-
+  class CurrentTime
     def current_time
       Time.now
     end
