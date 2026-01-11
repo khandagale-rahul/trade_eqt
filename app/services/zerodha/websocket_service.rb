@@ -9,6 +9,26 @@ class Zerodha::WebsocketService
     @access_token = access_token
     @subscribed_instruments = []
     @ws = nil
+    @on_connect_callback = nil
+    @on_message_callback = nil
+    @on_error_callback = nil
+    @on_disconnect_callback = nil
+  end
+
+  def on_connect(&block)
+    @on_connect_callback = block
+  end
+
+  def on_message(&block)
+    @on_message_callback = block
+  end
+
+  def on_error(&block)
+    @on_error_callback = block
+  end
+
+  def on_disconnect(&block)
+    @on_disconnect_callback = block
   end
 
   def connect
@@ -16,31 +36,32 @@ class Zerodha::WebsocketService
 
     @ws = WebSocket::Client::Simple.connect(url)
 
-    client = self
+    service = self
 
     @ws.on :open do
-      Rails.logger.info "WebSocket connection established with Zerodha"
-      client.send(:on_connect)
+      callback = service.instance_variable_get(:@on_connect_callback)
+      callback&.call
     end
 
     @ws.on :message do |msg|
-      client.send(:handle_message, msg.data)
+      callback = service.instance_variable_get(:@on_message_callback)
+      callback&.call(msg.data)
     end
 
     @ws.on :error do |e|
-      Rails.logger.error "WebSocket error: #{e.message}"
-      client.send(:on_error, e)
+      callback = service.instance_variable_get(:@on_error_callback)
+      callback.call(e)
     end
 
-    @ws.on :close do |e|
-      Rails.logger.info "WebSocket connection closed: #{e}"
-      client.send(:on_close, e)
+    @ws.on :close do |event|
+      callback = service.instance_variable_get(:@on_disconnect_callback)
+      callback&.call(event)
     end
   end
 
+  # instruments should be an array of instrument tokens
+  # mode can be 'ltp', 'quote', or 'full'
   def subscribe(instruments, mode = "ltp")
-    # instruments should be an array of instrument tokens
-    # mode can be 'ltp', 'quote', or 'full'
     message = {
       a: "mode",
       v: [ mode, instruments ]
@@ -62,11 +83,10 @@ class Zerodha::WebsocketService
     Rails.logger.info "Unsubscribed from instruments: #{instruments}"
   end
 
-  def set_mode(mode, instruments)
-    # Change mode for specific instruments
+  def change_mode(instruments, mode)
     message = {
-      a: mode,
-      v: instruments
+      a: "mode",
+      v: [ mode, instruments ]
     }
 
     @ws.send(message.to_json)
@@ -74,51 +94,5 @@ class Zerodha::WebsocketService
 
   def close
     @ws.close if @ws
-  end
-
-  private
-
-  def on_connect
-    # Override this method or use callbacks
-    Rails.logger.info "Connected successfully"
-  end
-
-  def handle_message(data)
-    # Zerodha sends binary data, you'll need to parse it
-    # For text messages (like acknowledgments):
-    begin
-      parsed_data = JSON.parse(data)
-      process_tick_data(parsed_data)
-    rescue JSON::ParserError
-      # Handle binary tick data
-      process_binary_tick(data)
-    end
-  end
-
-  def process_tick_data(data)
-    # Process the tick data
-  end
-
-  def process_binary_tick(binary_data)
-    # Zerodha sends binary data that needs to be unpacked
-    # You'll need to implement binary parsing based on Zerodha's protocol
-    begin
-      ticks = Zerodha::TickParser.parse(binary_data)
-
-      Rails.logger.debug "Ticks: #{ticks}"
-    rescue => e
-      Rails.logger.error "Error parsing binary tick: #{e.message}"
-      Rails.logger.error e.backtrace.join("\n")
-    end
-  end
-
-  def on_error(error)
-    # Handle errors - maybe reconnect logic
-    Rails.logger.error "WebSocket error occurred: #{error}"
-  end
-
-  def on_close(event)
-    # Handle connection close - implement reconnection logic
-    Rails.logger.info "WebSocket closed"
   end
 end
