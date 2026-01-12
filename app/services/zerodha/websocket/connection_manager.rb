@@ -31,6 +31,7 @@ class Zerodha::Websocket::ConnectionManager
     end
 
     client.connect
+    sleep 2
     tokens = Instruments::Broker.zerodha.order(:exchange).group_by(&:instrument_id).map { |i, rows| rows[0].token.to_i }
     client.subscribe(tokens, "ltp")
 
@@ -75,7 +76,7 @@ class Zerodha::Websocket::ConnectionManager
         break
       end
 
-      sleep 5
+      sleep 3
     end
   end
 end
