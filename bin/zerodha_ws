@@ -1,0 +1,56 @@
+#!/usr/bin/env ruby
+ENV["RAILS_ENV"] ||= "production"
+require_relative "../config/environment"
+
+class ZerodhaWebsocketSupervisor
+  COOL_DOWN = 5
+
+  def initialize
+    @redis  = Redis.new(
+                url: ENV.fetch("REDIS_WS_URL", "redis://localhost:6379/1")
+              )
+  end
+
+  def run
+    Rails.logger.info "[WS] Supervisor started"
+
+    loop do
+      command = @redis.get("zerodha:ws:command")
+
+      case command
+      when "start"
+        Rails.logger.info "[WS] Start requested"
+        @redis.del("zerodha:ws:command")
+        run_websocket
+      when "restart"
+        Rails.logger.info "[WS] Restart requested"
+        @redis.set("zerodha:ws:command", "stop")
+
+        wait_until_stopped
+        sleep COOL_DOWN
+
+        @redis.set("zerodha:ws:command", "start")
+      when "stop"
+        if @redis.get("zerodha:ws:running") == "1"
+          Rails.logger.info "[WS] received Stop Request (No Action from this worker)"
+        end
+      end
+
+      sleep 1
+    end
+  end
+
+  private
+
+  def run_websocket
+    Zerodha::Websocket::ConnectionManager.call
+  end
+
+  def wait_until_stopped
+    until @redis.get("zerodha:ws:running") == "0"
+      sleep 0.5
+    end
+  end
+end
+
+ZerodhaWebsocketSupervisor.new.run
