@@ -1,7 +1,7 @@
 require "websocket-client-simple"
 require "json"
 
-class Zerodha::WebsocketService
+class Zerodha::Websocket::EstablishConnection
   attr_reader :ws, :subscribed_instruments
 
   def initialize(api_key, access_token)
