@@ -1,7 +1,19 @@
-daily_instrument_detail_import_job:
+import_daily_instrument_detail:
   cron: "30 8 * * 1-5"
   class: "DailyInstrumentDetailImportJob"
 
-Zerodha_Sync_Historical_Candle:
+sync_historical_candles_from_zerodha:
   cron: 0 16 * * 1-5
   class: Zerodha::SyncHistoricalCandleJob
+
+start_zerodha_websocket:
+  cron: 14 9 * * 1-5
+  class: Zerodha::Websocket::StartJob
+
+stop_zerodha_websocket:
+  cron: 30 15 * * 1-5
+  class: Zerodha::Websocket::StopJob
+
+Zerodha::Websocket::HealthCheckJob:
+  cron: "*/1 9-15 * * 1-5"
+  class: Zerodha::Websocket::HealthCheckJob
