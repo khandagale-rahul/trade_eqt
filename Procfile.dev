@@ -1,2 +1,3 @@
 web: bin/rails server
 worker: bundle exec sidekiq -q default -c 1
+service: bundle exec ruby bin/zerodha_ws RAILS_ENV=development

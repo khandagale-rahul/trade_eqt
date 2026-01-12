@@ -1,12 +1,4 @@
-# app/services/zerodha_tick_parser.rb
-class Zerodha::TickParser
-  # Packet structure sizes
-  # PACKET_SIZE_MAP = {
-  #   "ltp" => 8,      # LTP mode
-  #   "quote" => 44,   # Quote mode (indices)
-  #   "full" => 184    # Full mode
-  # }.freeze
-
+class Zerodha::Websocket::TickProcessor
   def self.parse(binary_data)
     return [] if binary_data.nil? || binary_data.empty?
 
