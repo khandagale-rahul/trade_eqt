@@ -17,3 +17,12 @@ stop_zerodha_websocket:
 Zerodha::Websocket::HealthCheckJob:
   cron: "*/1 9-15 * * 1-5"
   class: Zerodha::Websocket::HealthCheckJob
+
+trim_tick_stream:
+  namespace: maintenance
+  cron: "*/15 9-15 * * 1-5"
+  class: TrimTickStreamJob
+
+Zerodha::CandleFlushJob:
+  cron: "*/1 9-15 * * 1-5"
+  class: Zerodha::CandleFlushJob

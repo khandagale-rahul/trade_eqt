@@ -33,7 +33,7 @@ class Zerodha::Websocket::ConnectionManager
     client.connect
     sleep 2
     tokens = Instruments::Broker.zerodha.order(:exchange).group_by(&:instrument_id).map { |i, rows| rows[0].token.to_i }
-    client.subscribe(tokens, "ltp")
+    client.subscribe(tokens, "quote")
 
     keep_running
   ensure
@@ -59,14 +59,7 @@ class Zerodha::Websocket::ConnectionManager
   end
 
   def process_binary_tick(binary_data)
-    begin
-      ticks = Zerodha::Websocket::TickProcessor.parse(binary_data)
-
-      Rails.logger.info "Ticks: #{ticks}"
-    rescue => e
-      Rails.logger.error "Error parsing binary tick: #{e.message}"
-      Rails.logger.error e.backtrace.join("\n")
-    end
+    Zerodha::Websocket::TickHandler.call(binary_data, Time.now)
   end
 
   def keep_running

@@ -8,7 +8,7 @@ class CreateInstrumentsHistoricalCandles < ActiveRecord::Migration[8.1]
       t.decimal :high, precision: 15, scale: 6, null: false
       t.decimal :low, precision: 15, scale: 6, null: false
       t.decimal :close, precision: 15, scale: 6, null: false
-      t.bigint :volume, null: false
+      t.bigint :volume, default: 0
       t.bigint :open_interest
 
       t.timestamps
