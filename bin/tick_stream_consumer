@@ -1,0 +1,6 @@
+#!/usr/bin/env ruby
+require_relative "../config/environment"
+
+puts "Starting TickStreamConsumer..."
+
+Zerodha::Websocket::Tick::StreamConsumer.start
