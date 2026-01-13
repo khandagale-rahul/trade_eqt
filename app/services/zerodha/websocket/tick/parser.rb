@@ -1,5 +1,5 @@
-class Zerodha::Websocket::TickProcessor
-  def self.parse(binary_data)
+class Zerodha::Websocket::Tick::Parser
+  def self.call(binary_data)
     return [] if binary_data.nil? || binary_data.empty?
 
     ticks = []
@@ -41,11 +41,11 @@ class Zerodha::Websocket::TickProcessor
       # LTP mode (only instrument token and LTP)
       parse_ltp_mode(packet_data, tick)
     when 28, 32
-      # Quote mode for equity
-      parse_quote_mode(packet_data, tick)
-    when 44
       # Quote mode for indices
       parse_quote_mode_indices(packet_data, tick)
+    when 44
+      # Quote mode for equity
+      parse_quote_mode(packet_data, tick)
     when 184
       # Full mode
       parse_full_mode(packet_data, tick)
@@ -69,9 +69,6 @@ class Zerodha::Websocket::TickProcessor
     offset = 4 # Skip instrument token
 
     tick[:mode] = "quote"
-    tick[:tradeable] = data[offset, 1].unpack1("C") == 1
-    offset += 1
-
     # Last price
     tick[:last_price] = data[offset, 4].unpack1("N") / 100.0
     offset += 4
@@ -95,6 +92,21 @@ class Zerodha::Websocket::TickProcessor
     # Sell quantity
     tick[:sell_quantity] = data[offset, 4].unpack1("N")
     offset += 4
+
+    # open price
+    tick[:day_open] = data[offset, 4].unpack1("N") / 100.0
+    offset += 4
+
+    # high price
+    tick[:day_high] = data[offset, 4].unpack1("N") / 100.0
+    offset += 4
+
+    # low price
+    tick[:day_low] = data[offset, 4].unpack1("N") / 100.0
+    offset += 4
+
+    # close price
+    tick[:day_close] = data[offset, 4].unpack1("N") / 100.0
 
     tick
   end
@@ -130,19 +142,22 @@ class Zerodha::Websocket::TickProcessor
     tick[:change] = data[offset, 4].unpack1("N") / 100.0
     offset += 4
 
+    # Timestamp
+    tick[:timestamp] = Time.at(data[offset, 4].unpack1("N"))
+
     tick
   end
 
   # 184 bytes
   def self.parse_full_mode(data, tick)
     # first 44 bytes structure is same as quote mode
-    self.parse_quote_mode_indices(data, tick)
+    self.parse_quote_mode(data, tick)
 
     tick[:mode] = "full"
 
     offset = 44
 
-    # Net change
+    # Last traded timestamp
     tick[:last_traded_timestamp] = data[offset, 4].unpack1("N")
     offset += 4
 
@@ -173,7 +188,7 @@ class Zerodha::Websocket::TickProcessor
       quantity = data[offset, 4].unpack1("N")
       price = data[offset + 4, 4].unpack1("N") / 100.0
       orders = data[offset + 8, 2].unpack1("n")
-      offset += 12  # Each depth entry is 20 bytes
+      offset += 12  # Each depth entry is 12 bytes
 
       tick[:depth][:buy] << {
         quantity: quantity,
