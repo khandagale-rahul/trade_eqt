@@ -42,9 +42,8 @@ class ZerodhaWebsocketSupervisor
         if @redis.get("zerodha:ws:running") == "1"
           Rails.logger.info "[WS] received Stop Request (No Action from this worker)"
         end
+        delete_ws_command
       end
-
-      @redis.del("zerodha:ws:command")
 
       sleep 1
     end
@@ -67,6 +66,12 @@ class ZerodhaWebsocketSupervisor
 
     wait_until_stopped
     sleep COOL_DOWN
+
+    delete_ws_command
+  end
+
+  def delete_ws_command
+    @redis.del("zerodha:ws:command")
   end
 end
 

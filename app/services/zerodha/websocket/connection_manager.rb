@@ -36,7 +36,10 @@ class Zerodha::Websocket::ConnectionManager
     client.subscribe(tokens, "quote")
 
     keep_running
+  rescue => e
+    Rails.logger.error "Exception occurred in [WS] => #{e.message}"
   ensure
+    Rails.logger.error "Closing WebSocket connection"
     client&.close
     @redis_connection.set("zerodha:ws:running", "0")
   end
