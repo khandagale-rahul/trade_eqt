@@ -12,10 +12,10 @@ class ZerodhaWebsocketSupervisor
   end
 
   def run
-    logfile = File.open(Rails.root.join("log/zerodha_ws.log"), "a")
-    logfile.sync = true
+    log_file = File.open(Rails.root.join("log/zerodha_ws.log"), "a")
+    log_file.sync = true
 
-    logger = Logger.new(logfile)
+    logger = Logger.new(log_file)
     Rails.logger = logger
 
     Rails.logger.info "[WS] Supervisor started"
@@ -25,8 +25,9 @@ class ZerodhaWebsocketSupervisor
 
       case command
       when "start"
+        stop_previous_connection
+
         Rails.logger.info "[WS] Start requested"
-        @redis.del("zerodha:ws:command")
         run_websocket
       when "restart"
         Rails.logger.info "[WS] Restart requested"
@@ -34,11 +35,7 @@ class ZerodhaWebsocketSupervisor
           Rails.logger.info "[WS] description: #{description}"
           @redis.del("zerodha:ws:command:description")
         end
-
-        @redis.set("zerodha:ws:command", "stop")
-
-        wait_until_stopped
-        sleep COOL_DOWN
+        stop_previous_connection
 
         @redis.set("zerodha:ws:command", "start")
       when "stop"
@@ -46,6 +43,8 @@ class ZerodhaWebsocketSupervisor
           Rails.logger.info "[WS] received Stop Request (No Action from this worker)"
         end
       end
+
+      @redis.del("zerodha:ws:command")
 
       sleep 1
     end
@@ -61,6 +60,13 @@ class ZerodhaWebsocketSupervisor
     until @redis.get("zerodha:ws:running") == "0"
       sleep 0.5
     end
+  end
+
+  def stop_previous_connection
+    @redis.set("zerodha:ws:command", "stop")
+
+    wait_until_stopped
+    sleep COOL_DOWN
   end
 end
 
