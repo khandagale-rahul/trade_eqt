@@ -3,6 +3,7 @@ require "sidekiq/cron/web"
 require "sidekiq_unique_jobs/web"
 
 Rails.application.routes.draw do
+  resources :notifications
   mount Sidekiq::Web => "/sidekiq" # , constraints: SidekiqAdminConstraint.new
 
   resource :session

@@ -12,6 +12,7 @@ class User < ApplicationRecord
   has_many :api_configurations, dependent: :destroy
   has_many :screeners, dependent: :destroy
   has_many :strategies, dependent: :destroy
+  has_many :notifications, as: :recipient, dependent: :delete_all
 
   def admin?
     true
