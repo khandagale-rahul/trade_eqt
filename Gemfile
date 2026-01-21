@@ -82,6 +82,10 @@ group :development do
   gem "rails-erd", "1.7.2", require: false
 end
 
+group :development, :production do
+  gem "rails_performance", "1.6.0"
+end
+
 group :test do
   # Use system testing [https://guides.rubyonrails.org/testing.html#system-testing]
   gem "capybara"
