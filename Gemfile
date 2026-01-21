@@ -51,6 +51,8 @@ gem "aasm", "~> 5.5.2"
 gem "redis", "~> 5.4.1"
 gem "connection_pool", "~> 3.0.2"
 gem "websocket-client-simple"
+gem "sentry-rails", "~> 6.3.0"
+gem "sentry-sidekiq", "~> 6.3.0"
 
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
