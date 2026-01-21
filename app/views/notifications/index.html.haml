@@ -1,0 +1,13 @@
+%p{style: "color: green"}= notice
+
+- content_for :title, "Notifications"
+
+%h1 Notifications
+
+%div{id: "notifications"}
+  - @notifications.each do |notification|
+    = render notification
+    %p
+      = link_to "Show this notification", notification
+
+= link_to "New notification", new_notification_path

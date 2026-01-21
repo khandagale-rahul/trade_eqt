@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_01_05_145157) do
+ActiveRecord::Schema[8.1].define(version: 2026_01_21_064228) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -79,6 +79,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_05_145157) do
     t.bigint "volume", default: 0
     t.index ["instrument_id", "interval", "timestamp"], name: "idx_hist_candles_instrument_interval_time", unique: true
     t.index ["instrument_id"], name: "index_instruments_historical_candles_on_instrument_id"
+  end
+
+  create_table "notifications", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.text "message"
+    t.bigint "notifiable_id", null: false
+    t.string "notifiable_type", null: false
+    t.bigint "recipient_id"
+    t.string "recipient_type"
+    t.string "status"
+    t.string "type", null: false
+    t.datetime "updated_at", null: false
+    t.index ["notifiable_type", "notifiable_id"], name: "index_notifications_on_notifiable"
+    t.index ["recipient_type", "recipient_id"], name: "index_notifications_on_recipient"
   end
 
   create_table "rule_executions", force: :cascade do |t|
