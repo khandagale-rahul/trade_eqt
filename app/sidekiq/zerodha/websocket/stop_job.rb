@@ -6,6 +6,8 @@ class Zerodha::Websocket::StopJob
                           url: ENV.fetch("REDIS_WS_URL", "redis://localhost:6379/1")
                         )
 
-    @redis_connection.set("zerodha:ws:command", "stop")
+    [ 1, 2 ].each do |batch|
+      @redis_connection.set("zerodha:ws#{batch}:command", "stop")
+    end
   end
 end

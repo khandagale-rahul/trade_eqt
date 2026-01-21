@@ -5,9 +5,14 @@ class Zerodha::Websocket::HealthCheckJob
     @redis_connection = Redis.new(
                           url: ENV.fetch("REDIS_WS_URL", "redis://localhost:6379/1")
                         )
-    if should_be_running? && heartbeat_missed?
-      @redis_connection.set("zerodha:ws:command:description", "Restarted from Health-Check")
-      Zerodha::Websocket::RestartJob.perform_async
+
+    if should_be_running?
+      [ 1, 2 ].each do |batch|
+        if heartbeat_missed?(batch)
+          @redis_connection.set("zerodha:ws#{batch}:command:description", "Restarted from Health-Check")
+          Zerodha::Websocket::RestartJob.perform_async({ batch: batch }.stringify_keys)
+        end
+      end
     end
   end
 
@@ -17,8 +22,8 @@ class Zerodha::Websocket::HealthCheckJob
     TradingSession.active?
   end
 
-  def heartbeat_missed?
-    last = @redis_connection.get("zerodha:ws:heartbeat").to_i
+  def heartbeat_missed?(batch)
+    last = @redis_connection.get("zerodha:ws#{batch}:heartbeat").to_i
 
     (Time.now.to_i - last) > 10
   end

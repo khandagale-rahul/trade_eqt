@@ -34,9 +34,8 @@ class Zerodha::Websocket::Tick::Aggregator
 
     TradeEqt.redis.eval(
       LUA_CANDLE_UPDATE,
-      keys: [key],
-      argv: [price, Time.now.to_i]
+      keys: [ key ],
+      argv: [ price, Time.now.to_i ]
     )
   end
-
 end
