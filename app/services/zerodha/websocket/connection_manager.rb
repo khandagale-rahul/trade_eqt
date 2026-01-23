@@ -1,9 +1,38 @@
 class Zerodha::Websocket::ConnectionManager
-  def self.call
-    new.call
+  def self.call(**options)
+    new(batch: options[:batch]).call
+  end
+
+  def initialize(batch:)
+    @batch = batch.to_i
   end
 
   def call
+    tokens = Instruments::Broker.zerodha.order(:exchange).group_by(&:instrument_id).map { |i, rows| rows[0].token.to_i }
+    tokens = tokens.sort
+    mid = tokens.length / 2
+
+    Rails.logger.info @batch
+
+    tokens_batch = @batch == 1 ? tokens[0...mid] : tokens[mid..-1]
+    establish(tokens_batch)
+  end
+
+  private
+
+  def redis_ws_status_key
+    "zerodha:ws#{@batch}:running"
+  end
+
+  def redis_ws_heartbeat_key
+    "zerodha:ws#{@batch}:heartbeat"
+  end
+
+  def redis_ws_command_key
+    "zerodha:ws#{@batch}:command"
+  end
+
+  def establish(tokens)
     @redis_connection = Redis.new(
                          url: ENV.fetch("REDIS_WS_URL", "redis://localhost:6379/1")
                        )
@@ -15,7 +44,7 @@ class Zerodha::Websocket::ConnectionManager
 
     client.on_connect do
       Rails.logger.info "WebSocket connection established with Zerodha"
-      @redis_connection.set("zerodha:ws:running", "1")
+      @redis_connection.set(redis_ws_status_key, "1")
     end
 
     client.on_message do |data|
@@ -32,7 +61,6 @@ class Zerodha::Websocket::ConnectionManager
 
     client.connect
     sleep 2
-    tokens = Instruments::Broker.zerodha.order(:exchange).group_by(&:instrument_id).map { |i, rows| rows[0].token.to_i }
     client.subscribe(tokens, "quote")
 
     keep_running
@@ -41,7 +69,7 @@ class Zerodha::Websocket::ConnectionManager
   ensure
     Rails.logger.error "Closing WebSocket connection"
     client&.close
-    @redis_connection.set("zerodha:ws:running", "0")
+    @redis_connection.set(redis_ws_status_key, "0")
   end
 
   private
@@ -54,7 +82,7 @@ class Zerodha::Websocket::ConnectionManager
       process_binary_tick(data)
     end
 
-    @redis_connection.set("zerodha:ws:heartbeat", Time.now.to_i)
+    @redis_connection.set(redis_ws_heartbeat_key, Time.now.to_i)
   end
 
   def process_tick_data(data)
@@ -67,8 +95,7 @@ class Zerodha::Websocket::ConnectionManager
 
   def keep_running
     loop do
-      if @redis_connection.get("zerodha:ws:command") == "stop"
-        @redis_connection.del("zerodha:ws:command")
+      if @redis_connection.get(redis_ws_command_key) == "stop"
         break
       end
 

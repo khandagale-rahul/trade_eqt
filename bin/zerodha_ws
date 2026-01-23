@@ -1,6 +1,7 @@
 #!/usr/bin/env ruby
 ENV["RAILS_ENV"] ||= "production"
 require_relative "../config/environment"
+require "optparse"
 
 class ZerodhaWebsocketSupervisor
   COOL_DOWN = 5
@@ -9,19 +10,18 @@ class ZerodhaWebsocketSupervisor
     @redis  = Redis.new(
                 url: ENV.fetch("REDIS_WS_URL", "redis://localhost:6379/1")
               )
+
+    set_default_options
+    parse_options
+    set_logger_file
   end
 
   def run
-    log_file = File.open(Rails.root.join("log/zerodha_ws.log"), "a")
-    log_file.sync = true
-
-    logger = Logger.new(log_file)
-    Rails.logger = logger
-
     Rails.logger.info "[WS] Supervisor started"
+    Rails.logger.info redis_ws_command_key
 
     loop do
-      command = @redis.get("zerodha:ws:command")
+      command = @redis.get(redis_ws_command_key)
 
       case command
       when "start"
@@ -31,17 +31,18 @@ class ZerodhaWebsocketSupervisor
         run_websocket
       when "restart"
         Rails.logger.info "[WS] Restart requested"
-        if description = @redis.get("zerodha:ws:command:description")
+        if description = @redis.get("#{redis_ws_command_key}:description")
           Rails.logger.info "[WS] description: #{description}"
-          @redis.del("zerodha:ws:command:description")
+          @redis.del("#{redis_ws_command_key}:description")
         end
         stop_previous_connection
 
-        @redis.set("zerodha:ws:command", "start")
+        @redis.set(redis_ws_command_key, "start")
       when "stop"
-        if @redis.get("zerodha:ws:running") == "1"
+        if @redis.get(redis_ws_status_key) == "1"
           Rails.logger.info "[WS] received Stop Request (No Action from this worker)"
         end
+        sleep COOL_DOWN
         delete_ws_command
       end
 
@@ -51,18 +52,54 @@ class ZerodhaWebsocketSupervisor
 
   private
 
+  def set_logger_file
+    log_file = File.open(Rails.root.join("log/zerodha_ws_#{@options[:batch]}.log"), "a")
+    log_file.sync = true
+
+    logger = Logger.new(log_file)
+    Rails.logger = logger
+  end
+
+  def set_default_options
+    @options = {
+      batch: 0
+    }
+  end
+
+  def parse_options
+    OptionParser.new do |opts|
+      opts.on("--batch=BATCH", Integer, "Batch number (1 or 2)") do |batch|
+        @options[:batch] = batch
+      end
+    end.parse!
+  end
+
+  def redis_ws_status_key
+    "zerodha:ws#{@options[:batch]}:running"
+  end
+
+  def redis_ws_heartbeat_key
+    "zerodha:ws#{@options[:batch]}:heartbeat"
+  end
+
+  def redis_ws_command_key
+    "zerodha:ws#{@options[:batch]}:command"
+  end
+
   def run_websocket
-    Zerodha::Websocket::ConnectionManager.call
+    Zerodha::Websocket::ConnectionManager.call(batch: @options[:batch])
   end
 
   def wait_until_stopped
-    until @redis.get("zerodha:ws:running") == "0"
-      sleep 0.5
+    return unless @redis.get(redis_ws_status_key)
+
+    until @redis.get(redis_ws_status_key) == "0"
+      sleep 1
     end
   end
 
   def stop_previous_connection
-    @redis.set("zerodha:ws:command", "stop")
+    @redis.set(redis_ws_command_key, "stop")
 
     wait_until_stopped
     sleep COOL_DOWN
@@ -71,7 +108,7 @@ class ZerodhaWebsocketSupervisor
   end
 
   def delete_ws_command
-    @redis.del("zerodha:ws:command")
+    @redis.del(redis_ws_command_key)
   end
 end
 
