@@ -10,9 +10,12 @@
 
 # Create an initial admin user if it doesn't exist
 user = User.find_or_initialize_by(email_address: "admin@example.com")
+
 if user.new_record?
   user.full_name = "Admin User"
-  user.password_digest = BCrypt::Password.create("admin123")
+  user.password = "Admin@123"
+  user.password_confirmation = "Admin@123"
+  user.admin = true
   user.save!
   p "Created initial admin user with email '<admin@example.com>'"
 end

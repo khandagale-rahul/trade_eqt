@@ -11,7 +11,7 @@ class Notification < ApplicationRecord
     state :pending, initial: true
     state :sent
 
-    event :send do
+    event :mark_as_sent do
       transitions from: :pending, to: :sent
     end
   end
