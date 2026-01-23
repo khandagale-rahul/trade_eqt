@@ -1,5 +1,108 @@
 require 'rails_helper'
 
 RSpec.describe Strategy, type: :model do
-  pending "add some examples to (or delete) #{__FILE__}"
+  describe 'associations' do
+    it { should belong_to(:user) }
+    it { should belong_to(:screener).optional }
+    it { should have_many(:executions).class_name('Strategies::Execution') }
+    it { should accept_nested_attributes_for(:pre_rule_execution) }
+  end
+
+  describe 'state machine' do
+    let(:strategy) { create(:strategy, :custom, user: create(:user)) }
+
+    it 'has draft as initial state' do
+      expect(strategy.status).to eq('draft')
+    end
+
+    describe 'deploy event' do
+      it 'transitions from draft to deployed' do
+        strategy.deploy
+        expect(strategy.status).to eq('deployed')
+      end
+
+      it 'transitions from inactive to deployed' do
+        strategy.update(status: :inactive)
+        strategy.deploy
+        expect(strategy.status).to eq('deployed')
+      end
+    end
+
+    describe 'deactivate event' do
+      it 'transitions from deployed to inactive' do
+        strategy.deploy
+        strategy.deactivate
+        expect(strategy.status).to eq('inactive')
+      end
+    end
+  end
+
+  describe 'validations' do
+    context 'when screener_based' do
+      let(:strategy) { build(:strategy, :screener_based, user: create(:user)) }
+
+      it { expect(strategy).to validate_presence_of(:screener_id) }
+      it { expect(strategy).to validate_presence_of(:run_screener_at) }
+    end
+
+    context 'when custom' do
+      let(:strategy) { build(:strategy, pre_scan_type: 'custom', user: create(:user)) }
+
+      it 'validates presence of pre_rule_execution' do
+        expect(strategy).to validate_presence_of(:pre_rule_execution)
+      end
+    end
+  end
+
+  describe '#is_custom?' do
+    it 'returns true when pre_scan_type is custom' do
+      strategy = build(:strategy, pre_scan_type: 'custom')
+      expect(strategy.is_custom?).to be true
+    end
+
+    it 'returns false when pre_scan_type is not custom' do
+      strategy = build(:strategy, pre_scan_type: 'screener_based')
+      expect(strategy.is_custom?).to be false
+    end
+  end
+
+  describe '#is_screener_based?' do
+    it 'returns true when pre_scan_type is screener_based' do
+      strategy = build(:strategy, pre_scan_type: 'screener_based')
+      expect(strategy.is_screener_based?).to be true
+    end
+
+    it 'returns false when pre_scan_type is not screener_based' do
+      strategy = build(:strategy, pre_scan_type: 'custom')
+      expect(strategy.is_screener_based?).to be false
+    end
+  end
+
+  describe '#clear_redundant_pre_scan_data' do
+    let(:user) { create(:user) }
+    let(:screener) { create(:screener, user: user) }
+
+    context 'when custom' do
+      it 'clears screener_id and run_screener_at' do
+        strategy = create(:strategy,
+                         :custom,
+                         screener: screener,
+                         run_screener_at: Time.zone.now,
+                         user: user)
+        expect(strategy.screener_id).to be_nil
+        expect(strategy.run_screener_at).to be_nil
+      end
+    end
+
+    context 'when screener_based' do
+      it 'clears pre_rule_execution' do
+        strategy = create(:strategy,
+                         :screener_based,
+                         screener: screener,
+                         run_screener_at: Time.zone.now,
+                         user: user)
+        expect(strategy.pre_rule_execution).to be_nil
+      end
+    end
+  end
 end

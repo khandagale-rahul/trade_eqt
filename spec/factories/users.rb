@@ -1,6 +1,7 @@
 FactoryBot.define do
   factory :user do
-    email_address { "user@example.com" }
-    password { "password" }
+    sequence(:email_address) { |n| "user#{n}@example.com" }
+    password { "ValidPassword123!" }
+    full_name { "Test User" }
   end
 end

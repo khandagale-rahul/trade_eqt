@@ -9,8 +9,6 @@ class RuleExecution < ApplicationRecord
 
   before_validation :set_executed_at, on: :create
 
-  validates :executed_at, presence: true
-
   private
 
   def set_executed_at
