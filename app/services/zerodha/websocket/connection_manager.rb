@@ -1,10 +1,13 @@
 class Zerodha::Websocket::ConnectionManager
+  VALID_BATCHES = [ 1, 2 ].freeze
+
   def self.call(**options)
     new(batch: options[:batch]).call
   end
 
   def initialize(batch:)
     @batch = batch.to_i
+    validate_batch!
   end
 
   def call
@@ -19,6 +22,12 @@ class Zerodha::Websocket::ConnectionManager
   end
 
   private
+
+  def validate_batch!
+    unless VALID_BATCHES.include?(@batch)
+      raise ArgumentError, "Invalid batch number: #{@batch}. Must be one of #{VALID_BATCHES.join(', ')}"
+    end
+  end
 
   def redis_ws_status_key
     "zerodha:ws#{@batch}:running"
