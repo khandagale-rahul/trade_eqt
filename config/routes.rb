@@ -3,8 +3,7 @@ require "sidekiq/cron/web"
 require "sidekiq_unique_jobs/web"
 
 Rails.application.routes.draw do
-  resources :notifications
-  mount Sidekiq::Web => "/sidekiq" # , constraints: SidekiqAdminConstraint.new
+  mount Sidekiq::Web => "/sidekiq", constraints: SidekiqAdminConstraint.new
 
   resource :session
   resources :passwords, param: :token
@@ -33,6 +32,7 @@ Rails.application.routes.draw do
       patch :deactivate
     end
   end
+  resources :notifications
 
   namespace :zerodha do
     post "oauth/authorize/:id", to: "oauth#authorize", as: "oauth_authorize"

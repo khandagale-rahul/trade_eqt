@@ -69,6 +69,10 @@ class ZerodhaWebsocketSupervisor
   def parse_options
     OptionParser.new do |opts|
       opts.on("--batch=BATCH", Integer, "Batch number (1 or 2)") do |batch|
+        unless [ 1, 2 ].include?(batch)
+          puts "Error: Batch must be 1 or 2"
+          exit 1
+        end
         @options[:batch] = batch
       end
     end.parse!

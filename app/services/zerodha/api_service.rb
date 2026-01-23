@@ -22,9 +22,12 @@ module Zerodha
         )
 
         { status: "success", data: api_response }
+      rescue RestClient::ExceptionWithResponse => e
+        log_api_error("instruments", e)
+        { status: "failed", message: "Unable to fetch instruments. Please try again later." }
       rescue => e
-        error_message = e.http_body rescue e.message
-        { status: "failed", message: error_message }
+        log_api_error("instruments", e)
+        { status: "failed", message: "An unexpected error occurred." }
       end.with_indifferent_access
 
       nil
@@ -45,8 +48,12 @@ module Zerodha
         )
 
         JSON.parse(api_response)
+      rescue RestClient::ExceptionWithResponse => e
+        log_api_error("historical_data", e)
+        { status: "failed", message: "Unable to fetch historical data. Please try again later." }
       rescue => e
-        { status: "failed", message: e.message }
+        log_api_error("historical_data", e)
+        { status: "failed", message: "An unexpected error occurred." }
       end.with_indifferent_access
 
       nil
@@ -64,9 +71,12 @@ module Zerodha
         )
 
         JSON.parse(api_response)
+      rescue RestClient::ExceptionWithResponse => e
+        log_api_error("quote_ltp", e)
+        { status: "failed", message: "Unable to fetch quote. Please try again later." }
       rescue => e
-        error_message = e.http_body rescue e.message
-        { status: "failed", message: error_message }
+        log_api_error("quote_ltp", e)
+        { status: "failed", message: "An unexpected error occurred." }
       end.with_indifferent_access
 
       nil
@@ -84,9 +94,12 @@ module Zerodha
         )
 
         JSON.parse(api_response)
+      rescue RestClient::ExceptionWithResponse => e
+        log_api_error("quote", e)
+        { status: "failed", message: "Unable to fetch quote. Please try again later." }
       rescue => e
-        error_message = e.http_body rescue e.message
-        { status: "failed", message: error_message }
+        log_api_error("quote", e)
+        { status: "failed", message: "An unexpected error occurred." }
       end.with_indifferent_access
 
       nil
@@ -105,9 +118,12 @@ module Zerodha
         )
 
         JSON.parse(api_response)
+      rescue RestClient::ExceptionWithResponse => e
+        log_api_error("place_order", e)
+        { status: "failed", message: "Unable to place order. Please try again later." }
       rescue => e
-        error_message = e.http_body rescue e.message
-        { status: "failed", message: error_message }
+        log_api_error("place_order", e)
+        { status: "failed", message: "An unexpected error occurred." }
       end.with_indifferent_access
 
       nil
@@ -125,9 +141,12 @@ module Zerodha
         )
 
         JSON.parse(api_response)
+      rescue RestClient::ExceptionWithResponse => e
+        log_api_error("get_all_orders", e)
+        { status: "failed", message: "Unable to fetch orders. Please try again later." }
       rescue => e
-        error_message = e.http_body rescue e.message
-        { status: "failed", message: error_message }
+        log_api_error("get_all_orders", e)
+        { status: "failed", message: "An unexpected error occurred." }
       end.with_indifferent_access
 
       nil
@@ -145,9 +164,12 @@ module Zerodha
         )
 
         JSON.parse(api_response)
+      rescue RestClient::ExceptionWithResponse => e
+        log_api_error("get_order_detail", e)
+        { status: "failed", message: "Unable to fetch order details. Please try again later." }
       rescue => e
-        error_message = e.http_body rescue e.message
-        { status: "failed", message: error_message }
+        log_api_error("get_order_detail", e)
+        { status: "failed", message: "An unexpected error occurred." }
       end.with_indifferent_access
 
       nil
@@ -165,9 +187,12 @@ module Zerodha
         )
 
         JSON.parse(api_response)
+      rescue RestClient::ExceptionWithResponse => e
+        log_api_error("modify_order", e)
+        { status: "failed", message: "Unable to modify order. Please try again later." }
       rescue => e
-        error_message = e.http_body rescue e.message
-        { status: "failed", message: error_message }
+        log_api_error("modify_order", e)
+        { status: "failed", message: "An unexpected error occurred." }
       end.with_indifferent_access
 
       nil
@@ -184,9 +209,12 @@ module Zerodha
         )
 
         JSON.parse(api_response)
+      rescue RestClient::ExceptionWithResponse => e
+        log_api_error("cancel_order", e)
+        { status: "failed", message: "Unable to cancel order. Please try again later." }
       rescue => e
-        error_message = e.http_body rescue e.message
-        { status: "failed", message: error_message }
+        log_api_error("cancel_order", e)
+        { status: "failed", message: "An unexpected error occurred." }
       end.with_indifferent_access
 
       nil
@@ -204,9 +232,12 @@ module Zerodha
         )
 
         JSON.parse(api_response)
+      rescue RestClient::ExceptionWithResponse => e
+        log_api_error("get_positions", e)
+        { status: "failed", message: "Unable to fetch positions. Please try again later." }
       rescue => e
-        error_message = e.http_body rescue e.message
-        { status: "failed", message: error_message }
+        log_api_error("get_positions", e)
+        { status: "failed", message: "An unexpected error occurred." }
       end.with_indifferent_access
 
       nil
@@ -223,9 +254,12 @@ module Zerodha
         )
 
         JSON.parse(api_response)
+      rescue RestClient::ExceptionWithResponse => e
+        log_api_error("user_equity_margins", e)
+        { status: "failed", message: "Unable to fetch margins. Please try again later." }
       rescue => e
-        error_message = e.http_body rescue e.message
-        { status: "failed", message: error_message }
+        log_api_error("user_equity_margins", e)
+        { status: "failed", message: "An unexpected error occurred." }
       end.with_indifferent_access
 
       nil
@@ -244,9 +278,12 @@ module Zerodha
         )
 
         JSON.parse(api_response)
+      rescue RestClient::ExceptionWithResponse => e
+        log_api_error("orders_charges", e)
+        { status: "failed", message: "Unable to calculate charges. Please try again later." }
       rescue => e
-        error_message = e.http_body rescue e.message
-        { status: "failed", message: error_message }
+        log_api_error("orders_charges", e)
+        { status: "failed", message: "An unexpected error occurred." }
       end.with_indifferent_access
 
       nil
@@ -264,9 +301,12 @@ module Zerodha
         )
 
         JSON.parse(api_response)
+      rescue RestClient::ExceptionWithResponse => e
+        log_api_error("get_holdings", e)
+        { status: "failed", message: "Unable to fetch holdings. Please try again later." }
       rescue => e
-        error_message = e.http_body rescue e.message
-        { status: "failed", message: error_message }
+        log_api_error("get_holdings", e)
+        { status: "failed", message: "An unexpected error occurred." }
       end.with_indifferent_access
 
       nil
@@ -276,6 +316,22 @@ module Zerodha
 
     def credentials
       { "Authorization": "token #{@api_key}:#{@access_token}" }
+    end
+
+    def log_api_error(method_name, exception)
+      error_details = {
+        method: method_name,
+        exception_class: exception.class.name,
+        message: exception.message
+      }
+
+      if exception.respond_to?(:http_body)
+        error_details[:http_body] = exception.http_body
+        error_details[:http_code] = exception.http_code
+      end
+
+      Rails.logger.error("[Zerodha API Error] #{error_details.to_json}")
+      Sentry.capture_exception(exception, extra: error_details) if defined?(Sentry)
     end
   end
 end

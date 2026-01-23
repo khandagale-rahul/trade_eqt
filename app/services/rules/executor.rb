@@ -1,5 +1,17 @@
 module Rules
   class Executor
+    # Safe operator mapping to prevent code injection
+    OPERATOR_MAP = {
+      '<' => ->(left, right) { left < right },
+      '>' => ->(left, right) { left > right },
+      '<=' => ->(left, right) { left <= right },
+      '>=' => ->(left, right) { left >= right },
+      '==' => ->(left, right) { left == right },
+      '!=' => ->(left, right) { left != right },
+      '&&' => ->(left, right) { left && right },
+      '||' => ->(left, right) { left || right }
+    }.freeze
+
     def self.call(plan:, instrument:, data:)
       new(plan, instrument, data).execute
     end
@@ -25,13 +37,10 @@ module Rules
         left = eval_node(node[:left])
         right = eval_node(node[:right])
 
-        if node[:op] == "&&"
-          left && right
-        elsif node[:op] == "||"
-          left || right
-        else
-          left.public_send(node[:op], right)
-        end
+        operator_fn = OPERATOR_MAP[node[:op]]
+        raise SecurityError, "Invalid operator: #{node[:op]}" unless operator_fn
+
+        operator_fn.call(left, right)
 
       when :indicator
         indicator_class = TechnicalIndicators::Registry.class_for(node[:name])
