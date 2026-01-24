@@ -9,7 +9,7 @@ RSpec.describe Rules::Parser do
         expect(result).to be_a(Hash)
         expect(result[:op]).to eq('<')
         expect(result[:left][:fn]).to eq('close')
-        expect(result[:left][:parameters]).to eq(['day', 1])
+        expect(result[:left][:parameters]).to eq([ 'day', 1 ])
         expect(result[:right]).to eq(100)
       end
 
@@ -76,13 +76,13 @@ RSpec.describe Rules::Parser do
         result = described_class.parse("close('day', 1) > 0")
 
         expect(result[:left][:fn]).to eq('close')
-        expect(result[:left][:parameters]).to eq(['day', 1])
+        expect(result[:left][:parameters]).to eq([ 'day', 1 ])
       end
 
       it 'parses function with default candle number' do
         result = described_class.parse("high('5min', 0) > 0")
 
-        expect(result[:left][:parameters]).to eq(['5min', 0])
+        expect(result[:left][:parameters]).to eq([ '5min', 0 ])
       end
     end
 

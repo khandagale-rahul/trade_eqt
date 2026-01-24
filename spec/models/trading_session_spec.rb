@@ -72,7 +72,7 @@ RSpec.describe TradingSession, type: :model do
       end
 
       it 'works across different dates' do
-        dates = ['2024-01-15', '2024-06-15', '2024-12-31']
+        dates = [ '2024-01-15', '2024-06-15', '2024-12-31' ]
         dates.each do |date|
           time = Time.zone.parse("#{date} 10:00:00")
           expect(TradingSession.active?(time)).to be true

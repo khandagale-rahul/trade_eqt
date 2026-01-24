@@ -5,7 +5,7 @@ RSpec.describe TechnicalIndicators::Open do
   let(:candle_0) { double('candle_0', open: 100.0) }
   let(:candle_1) { double('candle_1', open: 95.0) }
   let(:candle_2) { double('candle_2', open: 90.0) }
-  let(:data) { { 'day' => [candle_0, candle_1, candle_2] } }
+  let(:data) { { 'day' => [ candle_0, candle_1, candle_2 ] } }
   let(:context) { { indicator_cache: {} } }
 
   subject { described_class.new(instrument: instrument, data: data, context: context) }
@@ -35,7 +35,7 @@ RSpec.describe TechnicalIndicators::Open do
     end
 
     it 'normalizes interval to string' do
-      symbol_data = { 'day' => [candle_0] }
+      symbol_data = { 'day' => [ candle_0 ] }
       indicator = described_class.new(instrument: instrument, data: symbol_data, context: context)
 
       expect(indicator.value(:day, 0)).to eq(100.0)

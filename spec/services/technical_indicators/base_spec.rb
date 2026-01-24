@@ -3,7 +3,7 @@ require 'rails_helper'
 RSpec.describe TechnicalIndicators::Base do
   let(:instrument) { create(:instrument) }
   let(:candle) { double('candle', open: 100.0, high: 120.0, low: 90.0, close: 110.0) }
-  let(:data) { { 'day' => [candle] } }
+  let(:data) { { 'day' => [ candle ] } }
   let(:context) { { indicator_cache: {} } }
 
   subject { described_class.new(instrument: instrument, data: data, context: context) }
@@ -56,7 +56,7 @@ RSpec.describe TechnicalIndicators::Base do
 
   describe '#candles' do
     it 'returns candles for given interval' do
-      expect(subject.send(:candles, 'day')).to eq([candle])
+      expect(subject.send(:candles, 'day')).to eq([ candle ])
     end
 
     it 'raises KeyError for missing interval' do

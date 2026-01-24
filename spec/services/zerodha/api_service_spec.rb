@@ -54,7 +54,7 @@ RSpec.describe Zerodha::ApiService do
 
     context 'when request succeeds' do
       let(:response_body) do
-        { status: 'success', data: { candles: [[Time.now.to_s, 100, 110, 90, 105, 1000]] } }.to_json
+        { status: 'success', data: { candles: [ [ Time.now.to_s, 100, 110, 90, 105, 1000 ] ] } }.to_json
       end
 
       before do
@@ -163,7 +163,7 @@ RSpec.describe Zerodha::ApiService do
 
   describe '#get_all_orders' do
     context 'when request succeeds' do
-      let(:response_body) { { status: 'success', data: [{ order_id: '123' }, { order_id: '456' }] }.to_json }
+      let(:response_body) { { status: 'success', data: [ { order_id: '123' }, { order_id: '456' } ] }.to_json }
 
       before do
         stub_request(:get, "https://api.kite.trade/orders")
@@ -181,7 +181,7 @@ RSpec.describe Zerodha::ApiService do
 
   describe '#get_order_detail' do
     context 'when request succeeds' do
-      let(:response_body) { { status: 'success', data: [{ order_id: '123', status: 'COMPLETE' }] }.to_json }
+      let(:response_body) { { status: 'success', data: [ { order_id: '123', status: 'COMPLETE' } ] }.to_json }
 
       before do
         stub_request(:get, "https://api.kite.trade/orders/123")
@@ -269,7 +269,7 @@ RSpec.describe Zerodha::ApiService do
   end
 
   describe '#orders_charges' do
-    let(:params) { [{ exchange: 'NSE', tradingsymbol: 'RELIANCE', quantity: 1 }] }
+    let(:params) { [ { exchange: 'NSE', tradingsymbol: 'RELIANCE', quantity: 1 } ] }
 
     context 'when request succeeds' do
       let(:response_body) { { status: 'success', data: { charges: [] } }.to_json }
@@ -289,7 +289,7 @@ RSpec.describe Zerodha::ApiService do
 
   describe '#get_holdings' do
     context 'when request succeeds' do
-      let(:response_body) { { status: 'success', data: [{ tradingsymbol: 'RELIANCE', quantity: 10 }] }.to_json }
+      let(:response_body) { { status: 'success', data: [ { tradingsymbol: 'RELIANCE', quantity: 10 } ] }.to_json }
 
       before do
         stub_request(:get, "https://api.kite.trade/portfolio/holdings")

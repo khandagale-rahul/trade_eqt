@@ -56,7 +56,7 @@ RSpec.describe Instruments::HistoricalCandle, type: :model do
     end
 
     it 'supports various interval types' do
-      intervals = [:minute, :'3minute', :'5minute', :'10minute', :'15minute', :'30minute', :'60minute', :day]
+      intervals = [ :minute, :'3minute', :'5minute', :'10minute', :'15minute', :'30minute', :'60minute', :day ]
 
       intervals.each do |interval_type|
         candle = Instruments::HistoricalCandle.create(

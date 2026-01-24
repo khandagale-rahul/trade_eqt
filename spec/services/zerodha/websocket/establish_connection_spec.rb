@@ -59,7 +59,7 @@ RSpec.describe Zerodha::Websocket::EstablishConnection do
 
   describe '#subscribe' do
     let(:ws_mock) { double('WebSocket') }
-    let(:instruments) { [123456, 234567] }
+    let(:instruments) { [ 123456, 234567 ] }
 
     before do
       subject.instance_variable_set(:@ws, ws_mock)
@@ -67,7 +67,7 @@ RSpec.describe Zerodha::Websocket::EstablishConnection do
     end
 
     it 'sends subscribe message' do
-      expected_message = { a: 'mode', v: ['quote', instruments] }.to_json
+      expected_message = { a: 'mode', v: [ 'quote', instruments ] }.to_json
 
       expect(ws_mock).to receive(:send).with(expected_message)
 
@@ -81,7 +81,7 @@ RSpec.describe Zerodha::Websocket::EstablishConnection do
     end
 
     it 'defaults mode to ltp' do
-      expected_message = { a: 'mode', v: ['ltp', instruments] }.to_json
+      expected_message = { a: 'mode', v: [ 'ltp', instruments ] }.to_json
 
       expect(ws_mock).to receive(:send).with(expected_message)
 
@@ -91,11 +91,11 @@ RSpec.describe Zerodha::Websocket::EstablishConnection do
 
   describe '#unsubscribe' do
     let(:ws_mock) { double('WebSocket') }
-    let(:instruments) { [123456, 234567] }
+    let(:instruments) { [ 123456, 234567 ] }
 
     before do
       subject.instance_variable_set(:@ws, ws_mock)
-      subject.instance_variable_set(:@subscribed_instruments, [123456, 234567, 345678])
+      subject.instance_variable_set(:@subscribed_instruments, [ 123456, 234567, 345678 ])
       allow(ws_mock).to receive(:send)
     end
 
@@ -110,13 +110,13 @@ RSpec.describe Zerodha::Websocket::EstablishConnection do
     it 'removes instruments from subscribed list' do
       subject.unsubscribe(instruments)
 
-      expect(subject.subscribed_instruments).to eq([345678])
+      expect(subject.subscribed_instruments).to eq([ 345678 ])
     end
   end
 
   describe '#change_mode' do
     let(:ws_mock) { double('WebSocket') }
-    let(:instruments) { [123456] }
+    let(:instruments) { [ 123456 ] }
 
     before do
       subject.instance_variable_set(:@ws, ws_mock)
@@ -124,7 +124,7 @@ RSpec.describe Zerodha::Websocket::EstablishConnection do
     end
 
     it 'sends mode change message' do
-      expected_message = { a: 'mode', v: ['full', instruments] }.to_json
+      expected_message = { a: 'mode', v: [ 'full', instruments ] }.to_json
 
       expect(ws_mock).to receive(:send).with(expected_message)
 
