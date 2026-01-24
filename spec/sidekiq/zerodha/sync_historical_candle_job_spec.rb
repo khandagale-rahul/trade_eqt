@@ -40,20 +40,25 @@ RSpec.describe Zerodha::SyncHistoricalCandleJob, type: :job do
     end
 
     context 'when zerodha API configuration exists and is active' do
+      let(:frozen_time) { Time.zone.local(2024, 6, 15, 12, 0, 0) }
       let!(:api_config) do
         create(:api_configuration,
           api_name: :zerodha,
           api_key: 'test_api_key',
           access_token: 'test_access_token',
-          oauth_authorized_at: Time.current,
-          token_expires_at: 1.day.from_now)
+          oauth_authorized_at: frozen_time,
+          token_expires_at: frozen_time + 1.day)
       end
 
-      let!(:instrument) { create(:instrument, id: 3204) }
-      let(:from_timestamp) { Time.now.change(hour: 9, min: 15) }
-      let(:to_timestamp) { Time.now }
+      let!(:instrument) { create(:instrument) }
+      let(:from_timestamp) { frozen_time.change(hour: 9, min: 15) }
+      let(:to_timestamp) { frozen_time }
       let(:zerodha_import_service) { instance_double(Instruments::HistoricalCandles::ZerodhaImportService) }
       let(:import_service) { instance_double(Instruments::ImportService) }
+
+      around do |example|
+        travel_to(frozen_time) { example.run }
+      end
 
       before do
         allow_any_instance_of(described_class).to receive(:sleep)
@@ -74,8 +79,8 @@ RSpec.describe Zerodha::SyncHistoricalCandleJob, type: :job do
         )
       end
 
-      it 'processes instruments with id >= 3204' do
-        instrument_below = create(:instrument, id: 3203)
+      it 'processes all instruments' do
+        another_instrument = create(:instrument)
 
         described_class.new.perform(from_timestamp: from_timestamp, to_timestamp: to_timestamp)
 
@@ -83,9 +88,9 @@ RSpec.describe Zerodha::SyncHistoricalCandleJob, type: :job do
           hash_including(instrument: instrument)
         ).at_least(:once)
 
-        expect(Instruments::HistoricalCandles::ZerodhaImportService).not_to have_received(:new).with(
-          hash_including(instrument: instrument_below)
-        )
+        expect(Instruments::HistoricalCandles::ZerodhaImportService).to have_received(:new).with(
+          hash_including(instrument: another_instrument)
+        ).at_least(:once)
       end
 
       it 'imports candles for 5minute interval' do
@@ -127,19 +132,17 @@ RSpec.describe Zerodha::SyncHistoricalCandleJob, type: :job do
       end
 
       it 'formats timestamps correctly' do
-        freeze_time do
-          expected_from = from_timestamp.strftime('%Y-%m-%d %H:%M:%S')
-          expected_to = to_timestamp.strftime('%Y-%m-%d %H:%M:%S')
+        expected_from = from_timestamp.strftime('%Y-%m-%d %H:%M:%S')
+        expected_to = to_timestamp.strftime('%Y-%m-%d %H:%M:%S')
 
-          described_class.new.perform(from_timestamp: from_timestamp, to_timestamp: to_timestamp)
+        described_class.new.perform(from_timestamp: from_timestamp, to_timestamp: to_timestamp)
 
-          expect(Instruments::HistoricalCandles::ZerodhaImportService).to have_received(:new).with(
-            hash_including(
-              from_timestamp: expected_from,
-              to_timestamp: expected_to
-            )
-          ).at_least(:once)
-        end
+        expect(Instruments::HistoricalCandles::ZerodhaImportService).to have_received(:new).with(
+          hash_including(
+            from_timestamp: expected_from,
+            to_timestamp: expected_to
+          )
+        ).at_least(:once)
       end
     end
 

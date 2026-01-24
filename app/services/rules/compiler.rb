@@ -20,7 +20,7 @@ module Rules
     attr_reader :dependencies
 
     def compile_node(node)
-      if node.is_a?(Integer)
+      if node.is_a?(Integer) || node.is_a?(Float)
         node
       elsif node[:op]
         {
@@ -41,9 +41,19 @@ module Rules
     end
 
     def register_dependency(node)
+      if node[:parameters].empty?
+        set_default_dependency
+        return
+      end
+
       key = [ node[:fn], node[:parameters][0] ]
       dependencies[key] ||= 0
-      dependencies[key] = [ dependencies[key], node[:parameters][1] ].max
+      dependencies[key] = [ dependencies[key], node[:parameters][1], 1 ].max
+    end
+
+    def set_default_dependency
+      key = [ "close", "day" ]
+      dependencies[key] ||= 1
     end
   end
 end

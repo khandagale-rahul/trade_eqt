@@ -1,6 +1,6 @@
 require 'rails_helper'
 
-RSpec.describe Screeners::RuleEvaluationService do
+RSpec.describe RuleEvaluationService do
   let(:instrument1) { create(:instrument) }
   let(:instrument2) { create(:instrument) }
   let(:instrument3) { create(:instrument) }
@@ -9,12 +9,18 @@ RSpec.describe Screeners::RuleEvaluationService do
   describe '#call' do
     context 'with valid rules' do
       before do
-        # Create candles for instrument1 - close > 100
+        # Create candles for instrument1 - close > 100 (need at least 2 candles due to min offset of 1)
         create(:instruments_historical_candle,
           instrument: instrument1,
           interval: 'day',
           timestamp: 1.day.ago,
           open: 95.0, high: 120.0, low: 90.0, close: 110.0
+        )
+        create(:instruments_historical_candle,
+          instrument: instrument1,
+          interval: 'day',
+          timestamp: 2.days.ago,
+          open: 90.0, high: 100.0, low: 85.0, close: 95.0
         )
 
         # Create candles for instrument2 - close > 100
@@ -24,6 +30,12 @@ RSpec.describe Screeners::RuleEvaluationService do
           timestamp: 1.day.ago,
           open: 105.0, high: 130.0, low: 100.0, close: 125.0
         )
+        create(:instruments_historical_candle,
+          instrument: instrument2,
+          interval: 'day',
+          timestamp: 2.days.ago,
+          open: 100.0, high: 110.0, low: 95.0, close: 105.0
+        )
 
         # Create candles for instrument3 - close < 100
         create(:instruments_historical_candle,
@@ -31,6 +43,12 @@ RSpec.describe Screeners::RuleEvaluationService do
           interval: 'day',
           timestamp: 1.day.ago,
           open: 80.0, high: 95.0, low: 75.0, close: 85.0
+        )
+        create(:instruments_historical_candle,
+          instrument: instrument3,
+          interval: 'day',
+          timestamp: 2.days.ago,
+          open: 75.0, high: 85.0, low: 70.0, close: 80.0
         )
       end
 
@@ -81,12 +99,18 @@ RSpec.describe Screeners::RuleEvaluationService do
 
     context 'with missing candle data' do
       it 'skips instruments with missing data' do
-        # Only create candle for instrument1
+        # Only create candles for instrument1 (need at least 2 due to min offset of 1)
         create(:instruments_historical_candle,
           instrument: instrument1,
           interval: 'day',
           timestamp: 1.day.ago,
           open: 95.0, high: 120.0, low: 90.0, close: 110.0
+        )
+        create(:instruments_historical_candle,
+          instrument: instrument1,
+          interval: 'day',
+          timestamp: 2.days.ago,
+          open: 90.0, high: 100.0, low: 85.0, close: 95.0
         )
 
         service = described_class.new(

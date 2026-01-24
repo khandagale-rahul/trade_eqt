@@ -13,7 +13,7 @@ class Zerodha::SyncHistoricalCandleJob
     from_timestamp = from_timestamp.strftime("%Y-%m-%d %H:%M:%S")
     to_timestamp = to_timestamp.strftime("%Y-%m-%d %H:%M:%S")
 
-    Instrument.where("id >= ?", 3204).find_each(batch_size: 100) do |instrument|
+    Instrument.find_each(batch_size: 100) do |instrument|
       [
         # "minute",
         # "3minute",

@@ -4,30 +4,41 @@ module TechnicalIndicators
     MARKET_CLOSE_TIME = { hour: 15, min: 30 }.freeze
 
     def value
-      if market_hours?
+      if is_market_open?
         fetch_ltp_from_redis
       else
-        close("day", 1, 0)
+        last_close_price
       end
     end
 
     private
 
-      def market_hours?
-        now = Time.current
-        return false unless now.strftime("%A").in?(%w[Monday Tuesday Wednesday Thursday Friday])
+      def market_hours
+        now = Time.now
+        @market_hours ||= [ now.change(MARKET_OPEN_TIME), now.change(MARKET_CLOSE_TIME) ]
+      end
 
-        market_open = now.change(MARKET_OPEN_TIME)
-        market_close = now.change(MARKET_CLOSE_TIME)
+      def is_market_open?
+        return false unless Time.now.strftime("%A").in?(%w[Monday Tuesday Wednesday Thursday Friday])
 
-        now.between?(market_open, market_close)
+        market_open, market_close = market_hours
+        Time.now.between?(market_open, market_close)
       end
 
       def fetch_ltp_from_redis
-        Redis.client.call("GET", exchange_token).to_f
+        pattern = "zerodha_candle:1m:#{instrument.id}:*"
+        keys = TradeEqt.redis.scan_each(match: pattern).to_a
+
+        TradeEqt.redis.hgetall(keys[-1])["c"].to_f if keys.any?
       rescue Redis::BaseError => e
         Rails.logger.error("[LTP] Redis fetch failed for #{exchange_token}: #{e.message}")
-        close("day", 1, 0) || 0.0
+        Sentry.capture_exception(e) if defined?(Sentry)
+        last_close_price || 0.0
+      end
+
+      def last_close_price
+        close_instance = TechnicalIndicators::Close.new(instrument: instrument, data: data, context: context)
+        close_instance.value("day", 0)
       end
   end
 end

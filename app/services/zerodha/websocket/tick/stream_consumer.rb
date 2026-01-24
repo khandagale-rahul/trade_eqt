@@ -3,6 +3,8 @@ class Zerodha::Websocket::Tick::StreamConsumer
   CONSUMER = "agg_#{Socket.gethostname}"
 
   def self.start
+    mapping = Instruments::Broker.zerodha.pluck(:token, :instrument_id).to_h
+
     loop do
       entries = TradeEqt.redis.xreadgroup(
         GROUP,
@@ -17,7 +19,7 @@ class Zerodha::Websocket::Tick::StreamConsumer
 
       entries.each do |_stream, messages|
         messages.each do |id, data|
-          Zerodha::Websocket::Tick::Aggregator.process(data)
+          Zerodha::Websocket::Tick::Aggregator.process(data, mapping[data["instrument_token"]])
           TradeEqt.redis.xack("stream:ticks", GROUP, id)
         end
       end

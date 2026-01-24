@@ -30,6 +30,8 @@ class Rules::Parser
       parse_args_add_block(node)
     when :@int
       node[1].to_i
+    when :@float
+      node[1].to_f
     when :string_literal
       parse_string(node)
     when :paren
@@ -80,7 +82,7 @@ class Rules::Parser
   def set_max_candles_to_load(fn_name, args)
     return unless TechnicalIndicators::Registry.names.include?(fn_name)
 
-    num = args[1]
+    num = args[1] || 1
     @max_candles_to_load[args[0]] = [ num, @max_candles_to_load[args[0]] || 0 ].max
   end
 end

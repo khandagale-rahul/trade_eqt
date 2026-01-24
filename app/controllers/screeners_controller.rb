@@ -39,7 +39,7 @@ class ScreenersController < ApplicationController
   end
 
   def scan
-    instrument_ids = Screeners::RuleEvaluationService.new(
+    instrument_ids = RuleEvaluationService.new(
       instruments: Instrument.all, rules: @screener.raw_rules
     ).call
 

@@ -17,9 +17,9 @@
           = label_tag :instrument_filter, 'Instrument Filter', class: "required form-label"
           %br
           .row
-            .col-md-6
-              = form.radio_button :pre_scan_type, 'screener_based', data: { action: "change->strategies#instrumentFilterSelect" }
-              = form.label :pre_scan_type_screener_based, 'Screener Based'
+            -# .col-md-6
+            -#   = form.radio_button :pre_scan_type, 'screener_based', data: { action: "change->strategies#instrumentFilterSelect" }
+            -#   = form.label :pre_scan_type_screener_based, 'Screener Based'
             .col-md-6
               = form.radio_button :pre_scan_type, 'custom', data: { action: "change->strategies#instrumentFilterSelect" }
               = form.label :pre_scan_type_custom, 'Custom Selection'
