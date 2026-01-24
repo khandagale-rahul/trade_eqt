@@ -7,13 +7,65 @@ RSpec.describe Strategies::ScheduleExecutionJob, type: :job do
       expect(described_class.ancestors).to include(Sidekiq::Job)
     end
 
-    it 'executes without error' do
-      expect { described_class.new.perform }.not_to raise_error
-    end
-
     it 'can be enqueued' do
       Sidekiq::Testing.fake! do
         expect { described_class.perform_async }.to change(described_class.jobs, :size).by(1)
+      end
+    end
+
+    context 'with deployed strategies' do
+      let(:user) { create(:user) }
+      let!(:deployed_strategy) { create(:strategy, :custom, user: user, status: :deployed) }
+      let!(:draft_strategy) { create(:strategy, :custom, user: user, status: :draft) }
+
+      around do |example|
+        travel_to Date.current.noon do
+          example.run
+        end
+      end
+
+      it 'creates execution for deployed strategies only' do
+        expect { described_class.new.perform }.to change(Strategies::Execution, :count).by(1)
+      end
+
+      it 'reuses existing todays_execution' do
+        Strategies::Execution.create(strategy: deployed_strategy, initiated_at: Time.current)
+
+        expect { described_class.new.perform }.not_to change(Strategies::Execution, :count)
+      end
+
+      it 'enqueues entry and exit rule jobs' do
+        Sidekiq::Testing.fake! do
+          described_class.new.perform
+
+          expect(Strategies::ScanEntryRuleJob.jobs.size).to eq(1)
+          expect(Strategies::ScanExitRuleJob.jobs.size).to eq(1)
+        end
+      end
+
+      it 'passes execution id to scan jobs' do
+        Sidekiq::Testing.fake! do
+          described_class.new.perform
+
+          execution = Strategies::Execution.last
+          expect(Strategies::ScanEntryRuleJob.jobs.first['args']).to eq([ execution.id ])
+          expect(Strategies::ScanExitRuleJob.jobs.first['args']).to eq([ execution.id ])
+        end
+      end
+    end
+
+    context 'with no deployed strategies' do
+      it 'does not create any executions' do
+        expect { described_class.new.perform }.not_to change(Strategies::Execution, :count)
+      end
+
+      it 'does not enqueue any scan jobs' do
+        Sidekiq::Testing.fake! do
+          described_class.new.perform
+
+          expect(Strategies::ScanEntryRuleJob.jobs.size).to eq(0)
+          expect(Strategies::ScanExitRuleJob.jobs.size).to eq(0)
+        end
       end
     end
   end
