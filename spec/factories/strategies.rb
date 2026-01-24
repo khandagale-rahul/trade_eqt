@@ -3,10 +3,24 @@ FactoryBot.define do
     association :user
     name { "Test Strategy" }
     status { :draft }
+    entry_rule { "close('day', 1) > 100" }
+    exit_rule { "close('day', 1) < 50" }
 
     trait :custom do
       pre_scan_type { "custom" }
-      association :pre_rule_execution, factory: :rule_execution
+
+      transient do
+        skip_pre_rule_execution { false }
+      end
+
+      after(:build) do |strategy, evaluator|
+        unless evaluator.skip_pre_rule_execution
+          strategy.pre_rule_execution = build(:rule_execution,
+                                              source: strategy,
+                                              system_tag: "pre_rule",
+                                              executed_raw_rule: "na")
+        end
+      end
     end
 
     trait :screener_based do
