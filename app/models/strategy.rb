@@ -9,7 +9,10 @@ class Strategy < ApplicationRecord
           as: :source,
           dependent: :destroy
 
-  has_many :executions, class_name: "Strategies::Execution"
+  has_one :todays_execution, -> { where("DATE(initiated_at) = ?", Date.current) },
+          class_name: "Strategies::Execution"
+
+  has_many :executions, class_name: "Strategies::Execution", dependent: :destroy
 
   accepts_nested_attributes_for :pre_rule_execution
 
@@ -42,6 +45,16 @@ class Strategy < ApplicationRecord
 
   def is_screener_based?
     pre_scan_type == "screener_based"
+  end
+
+  def instruments_to_scan
+    if is_custom?
+      pre_rule_execution.instruments
+    elsif is_screener_based?
+      screener.instruments
+    else
+      Instrument.none
+    end
   end
 
   private

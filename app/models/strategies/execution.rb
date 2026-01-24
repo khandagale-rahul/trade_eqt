@@ -1,16 +1,15 @@
 class Strategies::Execution < ApplicationRecord
   belongs_to :strategy
 
-  has_many :pre_rule_execution, -> { where(system_tag: "pre_rule") },
-          class_name: "RuleExecution",
-          as: :source,
-          dependent: :destroy
-  has_many :entry_rule_execution, -> { where(system_tag: "entry_rule") },
-          class_name: "RuleExecution",
-          as: :source,
-          dependent: :destroy
-  has_many :exit_rule_execution, -> { where(system_tag: "exit_rule") },
-          class_name: "RuleExecution",
-          as: :source,
-          dependent: :destroy
+  has_many :entry_rule_executions, -> { where(system_tag: "entry_rule") },
+           class_name: "RuleExecution",
+           as: :source,
+           dependent: :destroy
+  has_many :entered_instruments, through: :entry_rule_executions, source: :instruments
+
+  has_many :exit_rule_executions, -> { where(system_tag: "exit_rule") },
+           class_name: "RuleExecution",
+           as: :source,
+           dependent: :destroy
+  has_many :exited_instruments, through: :exit_rule_executions, source: :instruments
 end
