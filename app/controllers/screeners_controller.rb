@@ -69,7 +69,6 @@ class ScreenersController < ApplicationController
     def screener_params
       params.expect(screener: [
         :name,
-        :user_id,
         :status,
         :raw_rules
       ])

@@ -49,9 +49,11 @@ module Rules
 
       when :indicator
         indicator_class = TechnicalIndicators::Registry.class_for(node[:name])
+        raise SecurityError, "Unknown indicator: #{node[:name]}" unless indicator_class
+
         indicator_class
           .new(instrument: @instrument, data: @data, context: @context)
-          .send(:value, *node[:parameters])
+          .value(*node[:parameters])
       end
     end
   end

@@ -23,6 +23,16 @@ module TradeEqt
     #
     config.time_zone = "Kolkata"
     # config.eager_load_paths << Rails.root.join("extras")
+
+    # Security headers configuration
+    config.action_dispatch.default_headers = {
+      "X-Frame-Options" => "DENY",
+      "X-Content-Type-Options" => "nosniff",
+      "X-Permitted-Cross-Domain-Policies" => "none",
+      "Referrer-Policy" => "strict-origin-when-cross-origin",
+      "Permissions-Policy" => "geolocation=(), microphone=(), camera=()"
+    }
+
     config.generators do |g|
       g.test_framework :rspec,
                        fixtures: true,

@@ -79,11 +79,10 @@ module Rules
     # Argument validation
     # --------------------
     def validate_arguments(fn, params = [])
-      fn_parameters = "TechnicalIndicators::#{fn.humanize}"
-        .constantize
-        .instance_method(:value)
-        .parameters
+      indicator_class = TechnicalIndicators::Registry.class_for(fn)
+      raise error("Unknown function '#{fn}'") unless indicator_class
 
+      fn_parameters = indicator_class.instance_method(:value).parameters
       req_fn_parameters = fn_parameters.select { |params_structure| params_structure[0] == :req }
 
       unless params.length.between?(req_fn_parameters.length, fn_parameters.length)
