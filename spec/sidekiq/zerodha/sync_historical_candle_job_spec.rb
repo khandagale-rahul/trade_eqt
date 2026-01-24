@@ -1,0 +1,176 @@
+require 'rails_helper'
+require 'sidekiq/testing'
+
+RSpec.describe Zerodha::SyncHistoricalCandleJob, type: :job do
+  describe '#perform' do
+    it 'includes Sidekiq::Job' do
+      expect(described_class.ancestors).to include(Sidekiq::Job)
+    end
+
+    describe 'API_RATE_LIMIT constant' do
+      it 'is set to 3' do
+        expect(described_class::API_RATE_LIMIT).to eq(3)
+      end
+    end
+
+    context 'date range validation' do
+      it 'returns error when date range exceeds 30 days' do
+        from_timestamp = 35.days.ago
+        to_timestamp = Time.now
+
+        result = described_class.new.perform(
+          from_timestamp: from_timestamp,
+          to_timestamp: to_timestamp
+        )
+
+        expect(result).to eq('Error: Date Range should be less than or equal to 30 days')
+      end
+
+      it 'returns error when to_timestamp is before from_timestamp' do
+        from_timestamp = Time.now
+        to_timestamp = 1.day.ago
+
+        result = described_class.new.perform(
+          from_timestamp: from_timestamp,
+          to_timestamp: to_timestamp
+        )
+
+        expect(result).to eq('Error: Invalid Date Range')
+      end
+    end
+
+    context 'when zerodha API configuration exists and is active' do
+      let!(:api_config) do
+        create(:api_configuration,
+          api_name: :zerodha,
+          api_key: 'test_api_key',
+          access_token: 'test_access_token',
+          oauth_authorized_at: Time.current,
+          token_expires_at: 1.day.from_now)
+      end
+
+      let!(:instrument) { create(:instrument, id: 3204) }
+      let(:from_timestamp) { Time.now.change(hour: 9, min: 15) }
+      let(:to_timestamp) { Time.now }
+      let(:zerodha_import_service) { instance_double(Instruments::HistoricalCandles::ZerodhaImportService) }
+      let(:import_service) { instance_double(Instruments::ImportService) }
+
+      before do
+        allow_any_instance_of(described_class).to receive(:sleep)
+        allow(Instruments::HistoricalCandles::ZerodhaImportService).to receive(:new).and_return(zerodha_import_service)
+        allow(Instruments::ImportService).to receive(:new).with(zerodha_import_service).and_return(import_service)
+        allow(import_service).to receive(:call)
+      end
+
+      it 'creates the Zerodha API service with correct credentials' do
+        zerodha_api_service = instance_double(Zerodha::ApiService)
+        allow(Zerodha::ApiService).to receive(:new).and_return(zerodha_api_service)
+
+        described_class.new.perform(from_timestamp: from_timestamp, to_timestamp: to_timestamp)
+
+        expect(Zerodha::ApiService).to have_received(:new).with(
+          api_key: 'test_api_key',
+          access_token: 'test_access_token'
+        )
+      end
+
+      it 'processes instruments with id >= 3204' do
+        instrument_below = create(:instrument, id: 3203)
+
+        described_class.new.perform(from_timestamp: from_timestamp, to_timestamp: to_timestamp)
+
+        expect(Instruments::HistoricalCandles::ZerodhaImportService).to have_received(:new).with(
+          hash_including(instrument: instrument)
+        ).at_least(:once)
+
+        expect(Instruments::HistoricalCandles::ZerodhaImportService).not_to have_received(:new).with(
+          hash_including(instrument: instrument_below)
+        )
+      end
+
+      it 'imports candles for 5minute interval' do
+        described_class.new.perform(from_timestamp: from_timestamp, to_timestamp: to_timestamp)
+
+        expect(Instruments::HistoricalCandles::ZerodhaImportService).to have_received(:new).with(
+          hash_including(interval: '5minute')
+        ).at_least(:once)
+      end
+
+      it 'imports candles for 15minute interval' do
+        described_class.new.perform(from_timestamp: from_timestamp, to_timestamp: to_timestamp)
+
+        expect(Instruments::HistoricalCandles::ZerodhaImportService).to have_received(:new).with(
+          hash_including(interval: '15minute')
+        ).at_least(:once)
+      end
+
+      it 'imports candles for day interval' do
+        described_class.new.perform(from_timestamp: from_timestamp, to_timestamp: to_timestamp)
+
+        expect(Instruments::HistoricalCandles::ZerodhaImportService).to have_received(:new).with(
+          hash_including(interval: 'day')
+        ).at_least(:once)
+      end
+
+      it 'calls ImportService for each interval' do
+        described_class.new.perform(from_timestamp: from_timestamp, to_timestamp: to_timestamp)
+
+        expect(import_service).to have_received(:call).at_least(:once)
+      end
+
+      it 'passes with_oi as false' do
+        described_class.new.perform(from_timestamp: from_timestamp, to_timestamp: to_timestamp)
+
+        expect(Instruments::HistoricalCandles::ZerodhaImportService).to have_received(:new).with(
+          hash_including(with_oi: false)
+        ).at_least(:once)
+      end
+
+      it 'formats timestamps correctly' do
+        freeze_time do
+          expected_from = from_timestamp.strftime('%Y-%m-%d %H:%M:%S')
+          expected_to = to_timestamp.strftime('%Y-%m-%d %H:%M:%S')
+
+          described_class.new.perform(from_timestamp: from_timestamp, to_timestamp: to_timestamp)
+
+          expect(Instruments::HistoricalCandles::ZerodhaImportService).to have_received(:new).with(
+            hash_including(
+              from_timestamp: expected_from,
+              to_timestamp: expected_to
+            )
+          ).at_least(:once)
+        end
+      end
+    end
+
+    context 'when zerodha API configuration does not exist' do
+      it 'returns early without processing instruments' do
+        expect(Instruments::HistoricalCandles::ZerodhaImportService).not_to receive(:new)
+
+        described_class.new.perform
+      end
+    end
+
+    context 'when zerodha API configuration exists but is not active' do
+      let!(:api_config) do
+        create(:api_configuration,
+          api_name: :zerodha,
+          api_key: 'test_api_key',
+          access_token: nil,
+          oauth_authorized_at: nil)
+      end
+
+      it 'returns early without processing instruments' do
+        expect(Instruments::HistoricalCandles::ZerodhaImportService).not_to receive(:new)
+
+        described_class.new.perform
+      end
+    end
+
+    it 'can be enqueued' do
+      Sidekiq::Testing.fake! do
+        expect { described_class.perform_async }.to change(described_class.jobs, :size).by(1)
+      end
+    end
+  end
+end
