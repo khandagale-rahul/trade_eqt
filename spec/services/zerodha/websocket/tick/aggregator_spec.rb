@@ -22,8 +22,8 @@ RSpec.describe Zerodha::Websocket::Tick::Aggregator do
 
       expect(redis_mock).to receive(:eval).with(
         described_class::LUA_CANDLE_UPDATE,
-        keys: [expected_key],
-        argv: [2500.5, anything]
+        keys: [ expected_key ],
+        argv: [ 2500.5, anything ]
       )
 
       described_class.process(data)
@@ -38,7 +38,7 @@ RSpec.describe Zerodha::Websocket::Tick::Aggregator do
 
       expect(redis_mock).to receive(:eval).with(
         anything,
-        keys: ["zerodha_candle:1m:123456:#{expected_bucket}"],
+        keys: [ "zerodha_candle:1m:123456:#{expected_bucket}" ],
         argv: anything
       )
 
@@ -49,7 +49,7 @@ RSpec.describe Zerodha::Websocket::Tick::Aggregator do
       expect(redis_mock).to receive(:eval).with(
         anything,
         keys: anything,
-        argv: [2500.5, anything]
+        argv: [ 2500.5, anything ]
       )
 
       described_class.process(data)

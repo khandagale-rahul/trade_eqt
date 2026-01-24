@@ -4,7 +4,7 @@ RSpec.describe Screeners::RuleEvaluationService do
   let(:instrument1) { create(:instrument) }
   let(:instrument2) { create(:instrument) }
   let(:instrument3) { create(:instrument) }
-  let(:instruments) { Instrument.where(id: [instrument1.id, instrument2.id, instrument3.id]) }
+  let(:instruments) { Instrument.where(id: [ instrument1.id, instrument2.id, instrument3.id ]) }
 
   describe '#call' do
     context 'with valid rules' do

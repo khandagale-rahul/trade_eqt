@@ -2,14 +2,14 @@ module Rules
   class Executor
     # Safe operator mapping to prevent code injection
     OPERATOR_MAP = {
-      '<' => ->(left, right) { left < right },
-      '>' => ->(left, right) { left > right },
-      '<=' => ->(left, right) { left <= right },
-      '>=' => ->(left, right) { left >= right },
-      '==' => ->(left, right) { left == right },
-      '!=' => ->(left, right) { left != right },
-      '&&' => ->(left, right) { left && right },
-      '||' => ->(left, right) { left || right }
+      "<" => ->(left, right) { left < right },
+      ">" => ->(left, right) { left > right },
+      "<=" => ->(left, right) { left <= right },
+      ">=" => ->(left, right) { left >= right },
+      "==" => ->(left, right) { left == right },
+      "!=" => ->(left, right) { left != right },
+      "&&" => ->(left, right) { left && right },
+      "||" => ->(left, right) { left || right }
     }.freeze
 
     def self.call(plan:, instrument:, data:)

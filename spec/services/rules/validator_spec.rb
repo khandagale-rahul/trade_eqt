@@ -6,7 +6,7 @@ RSpec.describe Rules::Validator do
       it 'returns true for valid comparison expression' do
         ast = {
           op: '>',
-          left: { fn: 'close', parameters: ['day', 1] },
+          left: { fn: 'close', parameters: [ 'day', 1 ] },
           right: 100
         }
 
@@ -17,7 +17,7 @@ RSpec.describe Rules::Validator do
         %w[< > <= >= == !=].each do |operator|
           ast = {
             op: operator,
-            left: { fn: 'close', parameters: ['day', 1] },
+            left: { fn: 'close', parameters: [ 'day', 1 ] },
             right: 100
           }
 
@@ -31,12 +31,12 @@ RSpec.describe Rules::Validator do
             op: operator,
             left: {
               op: '>',
-              left: { fn: 'close', parameters: ['day', 1] },
+              left: { fn: 'close', parameters: [ 'day', 1 ] },
               right: 100
             },
             right: {
               op: '<',
-              left: { fn: 'open', parameters: ['day', 1] },
+              left: { fn: 'open', parameters: [ 'day', 1 ] },
               right: 200
             }
           }
@@ -50,19 +50,19 @@ RSpec.describe Rules::Validator do
           op: '&&',
           left: {
             op: '>',
-            left: { fn: 'close', parameters: ['day', 1] },
+            left: { fn: 'close', parameters: [ 'day', 1 ] },
             right: 100
           },
           right: {
             op: '||',
             left: {
               op: '<',
-              left: { fn: 'open', parameters: ['day', 0] },
+              left: { fn: 'open', parameters: [ 'day', 0 ] },
               right: 50
             },
             right: {
               op: '>=',
-              left: { fn: 'high', parameters: ['day', 2] },
+              left: { fn: 'high', parameters: [ 'day', 2 ] },
               right: 150
             }
           }
@@ -74,7 +74,7 @@ RSpec.describe Rules::Validator do
       it 'validates numeric operands' do
         ast = {
           op: '==',
-          left: { fn: 'close', parameters: ['day', 0] },
+          left: { fn: 'close', parameters: [ 'day', 0 ] },
           right: 500
         }
 
@@ -84,7 +84,7 @@ RSpec.describe Rules::Validator do
 
     context 'with invalid AST' do
       it 'raises error when root is not a comparison expression' do
-        ast = { fn: 'close', parameters: ['day', 1] }
+        ast = { fn: 'close', parameters: [ 'day', 1 ] }
 
         expect { described_class.call(ast) }.to raise_error(
           Rules::ValidationError,
@@ -102,7 +102,7 @@ RSpec.describe Rules::Validator do
       it 'raises error for disallowed operators' do
         ast = {
           op: '+',
-          left: { fn: 'close', parameters: ['day', 1] },
+          left: { fn: 'close', parameters: [ 'day', 1 ] },
           right: 100
         }
 
@@ -115,7 +115,7 @@ RSpec.describe Rules::Validator do
       it 'raises error for unsupported functions' do
         ast = {
           op: '>',
-          left: { fn: 'unknown_function', parameters: ['day', 1] },
+          left: { fn: 'unknown_function', parameters: [ 'day', 1 ] },
           right: 100
         }
 
