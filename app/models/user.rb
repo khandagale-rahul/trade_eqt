@@ -12,7 +12,7 @@ class User < ApplicationRecord
     presence: true,
     length: { minimum: 6, message: "must be at least 6 characters" },
     format: {
-      with: /\A(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#])[A-Za-z\d@$!%*?&#]/,
+      with: /\A(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#])[A-Za-z\d@$!%*?&#]{8,}\z/,
       message: "must include at least one uppercase letter, one lowercase letter, one number, and one special character (@$!%*?&#)"
     },
     if: :password_digest_changed?

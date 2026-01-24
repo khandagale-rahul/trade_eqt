@@ -41,10 +41,10 @@ RSpec.describe MarketData::CandleLoaderService do
       end
 
       it 'loads candle data for multiple instruments' do
-        dependencies = { ['close', 'day'] => 1 }
+        dependencies = { [ 'close', 'day' ] => 1 }
 
         result = described_class.call(
-          instrument_ids: [instrument1.id, instrument2.id],
+          instrument_ids: [ instrument1.id, instrument2.id ],
           dependencies: dependencies
         )
 
@@ -52,10 +52,10 @@ RSpec.describe MarketData::CandleLoaderService do
       end
 
       it 'groups candles by interval' do
-        dependencies = { ['close', 'day'] => 1 }
+        dependencies = { [ 'close', 'day' ] => 1 }
 
         result = described_class.call(
-          instrument_ids: [instrument1.id],
+          instrument_ids: [ instrument1.id ],
           dependencies: dependencies
         )
 
@@ -63,10 +63,10 @@ RSpec.describe MarketData::CandleLoaderService do
       end
 
       it 'limits candles by max offset' do
-        dependencies = { ['close', 'day'] => 1 }
+        dependencies = { [ 'close', 'day' ] => 1 }
 
         result = described_class.call(
-          instrument_ids: [instrument1.id],
+          instrument_ids: [ instrument1.id ],
           dependencies: dependencies
         )
 
@@ -74,10 +74,10 @@ RSpec.describe MarketData::CandleLoaderService do
       end
 
       it 'orders candles by timestamp descending' do
-        dependencies = { ['close', 'day'] => 1 }
+        dependencies = { [ 'close', 'day' ] => 1 }
 
         result = described_class.call(
-          instrument_ids: [instrument1.id],
+          instrument_ids: [ instrument1.id ],
           dependencies: dependencies
         )
 
@@ -107,12 +107,12 @@ RSpec.describe MarketData::CandleLoaderService do
 
       it 'loads candles for each interval' do
         dependencies = {
-          ['close', 'day'] => 1,
-          ['close', '5minute'] => 0
+          [ 'close', 'day' ] => 1,
+          [ 'close', '5minute' ] => 0
         }
 
         result = described_class.call(
-          instrument_ids: [instrument1.id],
+          instrument_ids: [ instrument1.id ],
           dependencies: dependencies
         )
 
@@ -122,10 +122,10 @@ RSpec.describe MarketData::CandleLoaderService do
 
     context 'with no matching candles' do
       it 'does not include instrument in result' do
-        dependencies = { ['close', 'day'] => 1 }
+        dependencies = { [ 'close', 'day' ] => 1 }
 
         result = described_class.call(
-          instrument_ids: [instrument1.id],
+          instrument_ids: [ instrument1.id ],
           dependencies: dependencies
         )
 
@@ -136,7 +136,7 @@ RSpec.describe MarketData::CandleLoaderService do
 
     context 'with empty instrument_ids' do
       it 'returns empty hash' do
-        dependencies = { ['close', 'day'] => 1 }
+        dependencies = { [ 'close', 'day' ] => 1 }
 
         result = described_class.call(
           instrument_ids: [],
@@ -150,7 +150,7 @@ RSpec.describe MarketData::CandleLoaderService do
     context 'with empty dependencies' do
       it 'returns empty hash' do
         result = described_class.call(
-          instrument_ids: [instrument1.id],
+          instrument_ids: [ instrument1.id ],
           dependencies: {}
         )
 

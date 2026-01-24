@@ -3,7 +3,7 @@ require 'rails_helper'
 RSpec.describe TechnicalIndicators::Ltp do
   let(:instrument) { create(:instrument) }
   let(:candle) { double('candle', close: 100.0) }
-  let(:data) { { 'day' => [candle, candle] } }
+  let(:data) { { 'day' => [ candle, candle ] } }
   let(:context) { { indicator_cache: {} } }
 
   subject { described_class.new(instrument: instrument, data: data, context: context) }

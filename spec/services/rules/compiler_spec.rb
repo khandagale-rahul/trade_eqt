@@ -6,7 +6,7 @@ RSpec.describe Rules::Compiler do
       it 'compiles a parsed AST into an executable plan' do
         ast = {
           op: '>',
-          left: { fn: 'close', parameters: ['day', 1] },
+          left: { fn: 'close', parameters: [ 'day', 1 ] },
           right: 100
         }
 
@@ -16,7 +16,7 @@ RSpec.describe Rules::Compiler do
         expect(result[:op]).to eq('>')
         expect(result[:left][:type]).to eq(:indicator)
         expect(result[:left][:name]).to eq('close')
-        expect(result[:left][:parameters]).to eq(['day', 1])
+        expect(result[:left][:parameters]).to eq([ 'day', 1 ])
         expect(result[:right]).to eq(100)
       end
     end
@@ -25,13 +25,13 @@ RSpec.describe Rules::Compiler do
       it 'sets the key for indicator lookups' do
         ast = {
           op: '<',
-          left: { fn: 'open', parameters: ['5min', 0] },
+          left: { fn: 'open', parameters: [ '5min', 0 ] },
           right: 200
         }
 
         result = described_class.call(ast)
 
-        expect(result[:left][:key]).to eq(['open', '5min', 0])
+        expect(result[:left][:key]).to eq([ 'open', '5min', 0 ])
       end
     end
 
@@ -39,14 +39,14 @@ RSpec.describe Rules::Compiler do
       it 'registers dependencies for indicator functions' do
         ast = {
           op: '>',
-          left: { fn: 'close', parameters: ['day', 1] },
-          right: { fn: 'open', parameters: ['day', 1] }
+          left: { fn: 'close', parameters: [ 'day', 1 ] },
+          right: { fn: 'open', parameters: [ 'day', 1 ] }
         }
 
         result = described_class.call(ast)
 
-        expect(result[:dependencies]).to include(['close', 'day'] => 1)
-        expect(result[:dependencies]).to include(['open', 'day'] => 1)
+        expect(result[:dependencies]).to include([ 'close', 'day' ] => 1)
+        expect(result[:dependencies]).to include([ 'open', 'day' ] => 1)
       end
 
       it 'tracks maximum offset for same interval' do
@@ -54,19 +54,19 @@ RSpec.describe Rules::Compiler do
           op: '&&',
           left: {
             op: '>',
-            left: { fn: 'close', parameters: ['day', 1] },
+            left: { fn: 'close', parameters: [ 'day', 1 ] },
             right: 100
           },
           right: {
             op: '<',
-            left: { fn: 'close', parameters: ['day', 5] },
+            left: { fn: 'close', parameters: [ 'day', 5 ] },
             right: 200
           }
         }
 
         result = described_class.call(ast)
 
-        expect(result[:dependencies][['close', 'day']]).to eq(5)
+        expect(result[:dependencies][[ 'close', 'day' ]]).to eq(5)
       end
     end
 
@@ -76,12 +76,12 @@ RSpec.describe Rules::Compiler do
           op: '&&',
           left: {
             op: '>',
-            left: { fn: 'close', parameters: ['day', 1] },
+            left: { fn: 'close', parameters: [ 'day', 1 ] },
             right: 100
           },
           right: {
             op: '<',
-            left: { fn: 'open', parameters: ['day', 1] },
+            left: { fn: 'open', parameters: [ 'day', 1 ] },
             right: 150
           }
         }
@@ -99,7 +99,7 @@ RSpec.describe Rules::Compiler do
       it 'preserves integer values' do
         ast = {
           op: '==',
-          left: { fn: 'close', parameters: ['day', 0] },
+          left: { fn: 'close', parameters: [ 'day', 0 ] },
           right: 500
         }
 
