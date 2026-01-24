@@ -9,7 +9,12 @@ module Rules
       "==" => ->(left, right) { left == right },
       "!=" => ->(left, right) { left != right },
       "&&" => ->(left, right) { left && right },
-      "||" => ->(left, right) { left || right }
+      "||" => ->(left, right) { left || right },
+      "+" => ->(left, right) { left + right },
+      "-" => ->(left, right) { left - right },
+      "*" => ->(left, right) { left * right },
+      "/" => ->(left, right) { left / right },
+      "%" => ->(left, right) { left % right }
     }.freeze
 
     def self.call(plan:, instrument:, data:)
@@ -30,7 +35,7 @@ module Rules
     private
 
     def eval_node(node)
-      return node if node.is_a?(Integer)
+      return node if node.is_a?(Integer) || node.is_a?(Float)
 
       case node[:type]
       when :binary

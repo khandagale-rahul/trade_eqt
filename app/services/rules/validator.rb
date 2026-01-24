@@ -1,6 +1,6 @@
 module Rules
   class Validator
-    ALLOWED_OPERATORS = %w[< > <= >= == && || !=].freeze
+    ALLOWED_OPERATORS = %w[< > <= >= == != && || * / + - %].freeze
     ALLOWED_FUNCTIONS = TechnicalIndicators::Registry.names
     ALLOWED_INTERVALS = %w[day 5min 15min 30min hour].freeze
 

@@ -1,6 +1,6 @@
 module TechnicalIndicators
   class CurrentTime
-    def current_time
+    def value
       Time.now
     end
   end

@@ -9,7 +9,7 @@ class StrategiesController < ApplicationController
   end
 
   def new
-    @strategy = @strategies.new(pre_scan_type: "screener_based")
+    @strategy = @strategies.new(pre_scan_type: "custom")
     set_prerequisites
   end
 

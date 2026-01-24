@@ -3,14 +3,14 @@ require 'rails_helper'
 RSpec.describe TechnicalIndicators::ParseTime do
   subject { described_class.new }
 
-  describe '#parse_time' do
+  describe '#value' do
     it 'returns a Time object' do
-      result = subject.parse_time(14, 30)
+      result = subject.value(14, 30)
       expect(result).to be_a(Time)
     end
 
     it 'sets the hour correctly' do
-      result = subject.parse_time(14, 30)
+      result = subject.value(14, 30)
       expect(result.hour).to eq(14)
     end
 
@@ -18,7 +18,7 @@ RSpec.describe TechnicalIndicators::ParseTime do
       freeze_time = Time.zone.local(2024, 1, 15, 10, 30, 0)
 
       travel_to(freeze_time) do
-        result = subject.parse_time(14, 30)
+        result = subject.value(14, 30)
 
         expect(result.year).to eq(2024)
         expect(result.month).to eq(1)
@@ -27,7 +27,7 @@ RSpec.describe TechnicalIndicators::ParseTime do
     end
 
     it 'accepts hour as string' do
-      result = subject.parse_time('14', 30)
+      result = subject.value('14', 30)
       expect(result.hour).to eq(14)
     end
   end

@@ -14,7 +14,7 @@ RSpec.describe Rules::Validator do
       end
 
       it 'validates all allowed comparison operators' do
-        %w[< > <= >= == !=].each do |operator|
+        %w[< > <= >= == != * / + - %].each do |operator|
           ast = {
             op: operator,
             left: { fn: 'close', parameters: [ 'day', 1 ] },
@@ -101,14 +101,14 @@ RSpec.describe Rules::Validator do
 
       it 'raises error for disallowed operators' do
         ast = {
-          op: '+',
+          op: '^',
           left: { fn: 'close', parameters: [ 'day', 1 ] },
           right: 100
         }
 
         expect { described_class.call(ast) }.to raise_error(
           Rules::ValidationError,
-          /Operator '\+' is not allowed/
+          /Operator '\^' is not allowed/
         )
       end
 

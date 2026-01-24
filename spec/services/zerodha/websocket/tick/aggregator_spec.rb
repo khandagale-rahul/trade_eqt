@@ -3,6 +3,7 @@ require 'rails_helper'
 RSpec.describe Zerodha::Websocket::Tick::Aggregator do
   describe '.process' do
     let(:redis_mock) { instance_double(Redis) }
+    let(:instrument_id) { 42 }
     let(:data) do
       {
         'instrument_token' => '123456',
@@ -16,9 +17,9 @@ RSpec.describe Zerodha::Websocket::Tick::Aggregator do
       allow(redis_mock).to receive(:eval)
     end
 
-    it 'calls Redis eval with Lua script' do
+    it 'calls Redis eval with Lua script using instrument_id' do
       expected_bucket = Time.zone.local(2024, 1, 15, 10, 30, 0).to_i
-      expected_key = "zerodha_candle:1m:123456:#{expected_bucket}"
+      expected_key = "zerodha_candle:1m:#{instrument_id}:#{expected_bucket}"
 
       expect(redis_mock).to receive(:eval).with(
         described_class::LUA_CANDLE_UPDATE,
@@ -26,7 +27,7 @@ RSpec.describe Zerodha::Websocket::Tick::Aggregator do
         argv: [ 2500.5, anything ]
       )
 
-      described_class.process(data)
+      described_class.process(data, instrument_id)
     end
 
     it 'uses beginning of minute for bucket timestamp' do
@@ -38,11 +39,11 @@ RSpec.describe Zerodha::Websocket::Tick::Aggregator do
 
       expect(redis_mock).to receive(:eval).with(
         anything,
-        keys: [ "zerodha_candle:1m:123456:#{expected_bucket}" ],
+        keys: [ "zerodha_candle:1m:#{instrument_id}:#{expected_bucket}" ],
         argv: anything
       )
 
-      described_class.process(data_with_time)
+      described_class.process(data_with_time, instrument_id)
     end
 
     it 'converts price to float' do
@@ -52,7 +53,7 @@ RSpec.describe Zerodha::Websocket::Tick::Aggregator do
         argv: [ 2500.5, anything ]
       )
 
-      described_class.process(data)
+      described_class.process(data, instrument_id)
     end
   end
 

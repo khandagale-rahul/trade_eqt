@@ -108,5 +108,47 @@ RSpec.describe Rules::Compiler do
         expect(result[:right]).to eq(500)
       end
     end
+
+    context 'with float literals' do
+      it 'preserves float values' do
+        ast = {
+          op: '==',
+          left: { fn: 'close', parameters: [ 'day', 0 ] },
+          right: 100.5
+        }
+
+        result = described_class.call(ast)
+
+        expect(result[:right]).to eq(100.5)
+      end
+    end
+
+    context 'with empty parameters' do
+      it 'sets default dependency for functions with no parameters' do
+        ast = {
+          op: '>',
+          left: { fn: 'ltp', parameters: [] },
+          right: 100
+        }
+
+        result = described_class.call(ast)
+
+        expect(result[:dependencies]).to include([ 'close', 'day' ] => 1)
+      end
+    end
+
+    context 'with dependency minimum of 1' do
+      it 'ensures minimum dependency offset of 1' do
+        ast = {
+          op: '>',
+          left: { fn: 'close', parameters: [ 'day', 0 ] },
+          right: 100
+        }
+
+        result = described_class.call(ast)
+
+        expect(result[:dependencies][[ 'close', 'day' ]]).to eq(1)
+      end
+    end
   end
 end
