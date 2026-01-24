@@ -1,6 +1,6 @@
 class StrategiesController < ApplicationController
   before_action :set_strategies
-  before_action :set_strategy, only: %i[ show edit update destroy ]
+  before_action :set_strategy, only: %i[ show edit update destroy deploy deactivate ]
 
   def index
   end
