@@ -98,10 +98,10 @@ Services are organized by domain in `app/services/`:
 
 - **RuleEvaluationService** (top-level): Orchestrates rule evaluation across instruments, coordinating Parser → Validator → Compiler → Executor pipeline
 
-- **Strategies/**: Strategy execution logic
-  - `Executions::PreRuleService`: Evaluates pre-execution rules
-  - `Executions::EntryRuleService`: Evaluates entry conditions
-  - `Executions::ExitRuleService`: Evaluates exit conditions
+- **Notifications/**: User notification system
+  - `DispatchService`: Routes notifications to appropriate channels (currently Telegram)
+  - `Telegram::ApiService`: HTTP client for Telegram Bot API (sendMessage, webhooks)
+  - `Telegram::WebhookHandler`: Processes incoming Telegram webhook events
 
 - **TechnicalIndicators/**: Technical analysis calculations (auto-discovered by Registry)
   - Available: `close`, `open`, `high`, `low`, `ltp`, `current_time`, `parse_time`
@@ -121,6 +121,8 @@ Sidekiq jobs in `app/sidekiq/`:
   - `Websocket::StartJob`, `Websocket::StopJob`, `Websocket::HealthCheckJob`, `Websocket::RestartJob`
   - `SyncHistoricalCandleJob`: Syncs historical candle data from Zerodha
   - `CandleFlushJob`: Persists aggregated candles to database
+- **Notifications/**: Notification delivery jobs
+  - `Telegram::SendJob`: Sends notifications via Telegram Bot API
 
 Cron jobs configured in `config/schedule.yml` (Sidekiq-Cron settings in `config/initializers/sidekiq-cron.rb`).
 
@@ -151,9 +153,13 @@ Access Redis via connection pool: `TradeEqt.redis` (defined in `config/initializ
 
 ### State Machines (AASM)
 
-Strategy model uses AASM for status workflow:
+**Strategy** model uses AASM for status workflow:
 - States: `draft` (initial), `deployed`, `inactive`
 - Events: `deploy` (draft/inactive → deployed), `deactivate` (deployed → inactive)
+
+**Notification** model uses AASM for delivery status:
+- States: `pending` (initial), `sent`
+- Events: `mark_as_sent` (pending → sent)
 
 ### Error Tracking
 
@@ -189,6 +195,7 @@ RSpec, FactoryBot, Faker, WebMock, Capybara, shoulda-matchers, rspec-sidekiq
 **Optional:**
 - `SENTRY_DSN`: Error tracking
 - `PORT`: Web server port (default: 3000)
+- Telegram: Configured via `Rails.application.credentials.dig(:telegram, :bot_token)`
 
 ## Deployment
 

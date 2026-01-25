@@ -1,0 +1,40 @@
+= form_with(model: @user, url: settings_path, method: :patch) do |form|
+  - if @user.errors.any?
+    .alert.alert-danger
+      %ul.mb-0
+        - @user.errors.each do |error|
+          %li= error.full_message
+
+  .row
+    .col-md-6
+      .mb-3
+        = form.label :full_name, "Full Name", class: "form-label"
+        = form.text_field :full_name, class: "form-control", required: true, placeholder: "Enter your full name"
+
+  %hr.my-4
+
+  %h5.mb-3 Change Password
+  %p.text-muted.small Leave blank if you don't want to change your password.
+
+  .row
+    .col-md-6
+      .mb-3
+        = form.label :current_password, "Current Password", class: "form-label"
+        = form.password_field :current_password, class: "form-control", placeholder: "Enter current password", autocomplete: "current-password"
+
+  .row
+    .col-md-6
+      .mb-3
+        = form.label :password, "New Password", class: "form-label"
+        = form.password_field :password, class: "form-control", placeholder: "Enter new password", autocomplete: "new-password"
+      .form-text Must be at least 8 characters with uppercase, lowercase, number, and special character.
+
+  .row
+    .col-md-6
+      .mb-3
+        = form.label :password_confirmation, "Confirm New Password", class: "form-label"
+        = form.password_field :password_confirmation, class: "form-control", placeholder: "Confirm new password", autocomplete: "new-password"
+
+  .row
+    .col-12
+      = form.submit "Update Profile", class: "btn btn-primary"
