@@ -25,7 +25,10 @@ class Zerodha::CandleFlushJob
       }
     end
 
-    Instruments::HistoricalCandle.insert_all(candles) if candles.any?
+    Instruments::HistoricalCandle.upsert_all(
+      candles,
+      unique_by: [ :instrument_id, :interval, :timestamp ]
+    ) if candles.any?
 
     # Chain aggregation jobs
     trigger_aggregation_jobs

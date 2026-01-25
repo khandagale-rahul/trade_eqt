@@ -45,6 +45,9 @@ class Zerodha::Aggregate15MinuteCandleJob
       }
     end
 
-    Instruments::HistoricalCandle.insert_all(candles_to_insert) if candles_to_insert.any?
+    Instruments::HistoricalCandle.upsert_all(
+      candles_to_insert,
+      unique_by: [ :instrument_id, :interval, :timestamp ]
+    ) if candles_to_insert.any?
   end
 end

@@ -77,8 +77,8 @@ RSpec.describe Zerodha::Websocket::Tick::Aggregator do
       expect(described_class::LUA_CANDLE_UPDATE).to include('math.min')
     end
 
-    it 'sets 10 minute expiry' do
-      expect(described_class::LUA_CANDLE_UPDATE).to include('EXPIRE', '600')
+    it 'sets 15 minute expiry' do
+      expect(described_class::LUA_CANDLE_UPDATE).to include('EXPIRE', '900')
     end
   end
 end
