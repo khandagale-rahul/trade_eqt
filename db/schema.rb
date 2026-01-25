@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_01_25_102435) do
+ActiveRecord::Schema[8.1].define(version: 2026_01_25_164247) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -173,9 +173,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_25_102435) do
     t.string "email_address", null: false
     t.string "full_name", null: false
     t.string "password_digest", null: false
+    t.string "telegram_chat_id"
+    t.string "telegram_connect_token"
+    t.boolean "telegram_notification_enabled", default: false, null: false
     t.datetime "updated_at", null: false
     t.index ["admin"], name: "index_users_on_admin"
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
+    t.index ["telegram_connect_token"], name: "index_users_on_telegram_connect_token", unique: true
   end
 
   add_foreign_key "api_configurations", "users"
