@@ -71,6 +71,38 @@ RSpec.describe Instruments::HistoricalCandles::ZerodhaImportService do
       it 'returns nil' do
         expect(subject.import).to be_nil
       end
+
+      context 'when candle already exists' do
+        let!(:existing_candle) do
+          create(:instruments_historical_candle,
+            instrument: instrument,
+            interval: 'day',
+            timestamp: '2024-01-02T00:00:00+0530',
+            open: 50.0,
+            high: 55.0,
+            low: 45.0,
+            close: 52.0,
+            volume: 500000
+          )
+        end
+
+        it 'does not create a duplicate record' do
+          expect {
+            subject.import
+          }.to change { Instruments::HistoricalCandle.count }.by(1) # Only 1 new record (Jan 3), not 2
+        end
+
+        it 'updates the existing candle with new data' do
+          subject.import
+
+          existing_candle.reload
+          expect(existing_candle.open).to eq(100.0)
+          expect(existing_candle.high).to eq(110.0)
+          expect(existing_candle.low).to eq(95.0)
+          expect(existing_candle.close).to eq(105.0)
+          expect(existing_candle.volume).to eq(1000000)
+        end
+      end
     end
 
     context 'when API returns failure' do

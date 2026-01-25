@@ -73,6 +73,40 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
           expect(candle.timestamp).to eq(Time.at(bucket))
         end
       end
+
+      context 'when candle already exists' do
+        let!(:existing_candle) do
+          create(:instruments_historical_candle,
+            instrument: instrument,
+            interval: '5minute',
+            timestamp: Time.at(bucket),
+            open: 50.0,
+            high: 55.0,
+            low: 45.0,
+            close: 52.0
+          )
+        end
+
+        it 'does not create a duplicate record' do
+          freeze_time do
+            expect {
+              described_class.new.perform
+            }.not_to change(Instruments::HistoricalCandle, :count)
+          end
+        end
+
+        it 'updates the existing candle with new data' do
+          freeze_time do
+            described_class.new.perform
+
+            existing_candle.reload
+            expect(existing_candle.open.to_s).to eq('100.5')
+            expect(existing_candle.high.to_s).to eq('101.0')
+            expect(existing_candle.low.to_s).to eq('99.5')
+            expect(existing_candle.close.to_s).to eq('100.0')
+          end
+        end
+      end
     end
 
     context 'when there are multiple candle keys' do
