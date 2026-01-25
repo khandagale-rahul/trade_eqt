@@ -50,7 +50,7 @@ RSpec.describe Zerodha::SyncHistoricalCandleJob, type: :job do
           token_expires_at: frozen_time + 1.day)
       end
 
-      let!(:instrument) { create(:instrument) }
+      let!(:instrument) { create(:instrument, :tradeable) }
       let(:from_timestamp) { frozen_time.change(hour: 9, min: 15) }
       let(:to_timestamp) { frozen_time }
       let(:zerodha_import_service) { instance_double(Instruments::HistoricalCandles::ZerodhaImportService) }
@@ -80,7 +80,7 @@ RSpec.describe Zerodha::SyncHistoricalCandleJob, type: :job do
       end
 
       it 'processes all instruments' do
-        another_instrument = create(:instrument)
+        another_instrument = create(:instrument, :tradeable)
 
         described_class.new.perform(from_timestamp: from_timestamp, to_timestamp: to_timestamp)
 

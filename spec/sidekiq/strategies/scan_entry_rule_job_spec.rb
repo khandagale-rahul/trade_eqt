@@ -17,7 +17,7 @@ RSpec.describe Strategies::ScanEntryRuleJob, type: :job do
       let(:user) { create(:user) }
       let(:strategy) { create(:strategy, :custom, user: user) }
       let(:execution) { Strategies::Execution.create(strategy: strategy, initiated_at: Time.current) }
-      let(:instrument) { create(:instrument) }
+      let(:instrument) { create(:instrument, :tradeable) }
 
       before do
         RuleExecutions::Instrument.create(

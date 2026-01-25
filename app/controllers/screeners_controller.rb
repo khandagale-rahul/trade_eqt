@@ -40,7 +40,7 @@ class ScreenersController < ApplicationController
 
   def scan
     instrument_ids = RuleEvaluationService.new(
-      instruments: Instrument.all, rules: @screener.raw_rules
+      instruments: Instrument.available_for_trading, rules: @screener.raw_rules
     ).call
 
     @screener.rule_execution&.destroy

@@ -81,8 +81,8 @@ RSpec.describe Strategy, type: :model do
 
   describe '#instruments_to_scan' do
     let(:user) { create(:user) }
-    let(:instrument1) { create(:instrument) }
-    let(:instrument2) { create(:instrument) }
+    let(:instrument1) { create(:instrument, :tradeable) }
+    let(:instrument2) { create(:instrument, :tradeable) }
 
     context 'when custom' do
       it 'returns instruments from pre_rule_execution' do

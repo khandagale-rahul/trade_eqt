@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_01_23_110359) do
+ActiveRecord::Schema[8.1].define(version: 2026_01_25_102435) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -35,11 +35,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_23_110359) do
   create_table "instruments", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "isin", null: false
+    t.boolean "mis_eligible", default: false, null: false
     t.string "name", null: false
     t.integer "status", default: 1, null: false
     t.string "symbol", null: false
     t.datetime "updated_at", null: false
     t.index ["isin"], name: "index_instruments_on_isin", unique: true
+    t.index ["mis_eligible"], name: "index_instruments_on_mis_eligible"
   end
 
   create_table "instruments_brokers", force: :cascade do |t|
