@@ -1,0 +1,48 @@
+class Zerodha::AggregateDayCandleJob
+  include Sidekiq::Job
+
+  MARKET_OPEN_HOUR = 9
+  MARKET_OPEN_MINUTE = 15
+
+  def perform
+    today_open = Date.current.in_time_zone.change(hour: MARKET_OPEN_HOUR, min: MARKET_OPEN_MINUTE)
+
+    # Get all instruments with 5-minute candles today
+    instrument_ids = Instruments::HistoricalCandle
+      .where(interval: "5minute")
+      .where("timestamp >= ?", today_open)
+      .distinct
+      .pluck(:instrument_id)
+
+    instrument_ids.each do |instrument_id|
+      aggregate_day_candle(instrument_id, today_open)
+    end
+  end
+
+  private
+
+  def aggregate_day_candle(instrument_id, today_open)
+    five_min_candles = Instruments::HistoricalCandle
+      .where(instrument_id: instrument_id, interval: "5minute")
+      .where("timestamp >= ?", today_open)
+      .order(:timestamp)
+
+    return if five_min_candles.empty?
+
+    day_candle = Instruments::HistoricalCandle.find_or_initialize_by(
+      instrument_id: instrument_id,
+      interval: "day",
+      timestamp: today_open
+    )
+
+    day_candle.assign_attributes(
+      open: five_min_candles.first.open,
+      high: five_min_candles.maximum(:high),
+      low: five_min_candles.minimum(:low),
+      close: five_min_candles.last.close,
+      volume: five_min_candles.sum(:volume)
+    )
+
+    day_candle.save!
+  end
+end

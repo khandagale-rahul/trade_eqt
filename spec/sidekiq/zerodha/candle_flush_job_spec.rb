@@ -117,4 +117,85 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
       end
     end
   end
+
+  describe '#trigger_aggregation_jobs' do
+    let(:redis_mock) { instance_double(Redis) }
+
+    before do
+      allow(TradeEqt).to receive(:redis).and_return(redis_mock)
+      allow(redis_mock).to receive(:scan_each).and_return([].each)
+    end
+
+    it 'always enqueues AggregateDayCandleJob' do
+      Sidekiq::Testing.fake! do
+        described_class.new.perform
+
+        expect(Zerodha::AggregateDayCandleJob.jobs.size).to eq(1)
+      end
+    end
+
+    context 'when current time is at a 15-minute boundary' do
+      it 'enqueues Aggregate15MinuteCandleJob at minute 0' do
+        Sidekiq::Testing.fake! do
+          travel_to(Time.current.change(min: 0)) do
+            described_class.new.perform
+
+            expect(Zerodha::Aggregate15MinuteCandleJob.jobs.size).to eq(1)
+          end
+        end
+      end
+
+      it 'enqueues Aggregate15MinuteCandleJob at minute 15' do
+        Sidekiq::Testing.fake! do
+          travel_to(Time.current.change(min: 15)) do
+            described_class.new.perform
+
+            expect(Zerodha::Aggregate15MinuteCandleJob.jobs.size).to eq(1)
+          end
+        end
+      end
+
+      it 'enqueues Aggregate15MinuteCandleJob at minute 30' do
+        Sidekiq::Testing.fake! do
+          travel_to(Time.current.change(min: 30)) do
+            described_class.new.perform
+
+            expect(Zerodha::Aggregate15MinuteCandleJob.jobs.size).to eq(1)
+          end
+        end
+      end
+
+      it 'enqueues Aggregate15MinuteCandleJob at minute 45' do
+        Sidekiq::Testing.fake! do
+          travel_to(Time.current.change(min: 45)) do
+            described_class.new.perform
+
+            expect(Zerodha::Aggregate15MinuteCandleJob.jobs.size).to eq(1)
+          end
+        end
+      end
+    end
+
+    context 'when current time is not at a 15-minute boundary' do
+      it 'does not enqueue Aggregate15MinuteCandleJob at minute 5' do
+        Sidekiq::Testing.fake! do
+          travel_to(Time.current.change(min: 5)) do
+            described_class.new.perform
+
+            expect(Zerodha::Aggregate15MinuteCandleJob.jobs.size).to eq(0)
+          end
+        end
+      end
+
+      it 'does not enqueue Aggregate15MinuteCandleJob at minute 23' do
+        Sidekiq::Testing.fake! do
+          travel_to(Time.current.change(min: 23)) do
+            described_class.new.perform
+
+            expect(Zerodha::Aggregate15MinuteCandleJob.jobs.size).to eq(0)
+          end
+        end
+      end
+    end
+  end
 end
