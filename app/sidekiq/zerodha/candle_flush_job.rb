@@ -2,8 +2,8 @@ class Zerodha::CandleFlushJob
   include Sidekiq::Job
 
   def perform(*args)
-    bucket = 1.minute.ago.beginning_of_minute.to_i
-    pattern = "zerodha_candle:1m:*:#{bucket}"
+    bucket = (5.minutes.ago.to_i / 300) * 300
+    pattern = "zerodha_candle:5m:*:#{bucket}"
 
     keys = TradeEqt.redis.scan_each(match: pattern).to_a
     mapping = Instruments::Broker.zerodha.pluck(:token, :instrument_id).to_h
@@ -14,7 +14,7 @@ class Zerodha::CandleFlushJob
 
       {
         instrument_id: mapping[instrument],
-        interval: Instruments::HistoricalCandle.intervals["minute"],
+        interval: Instruments::HistoricalCandle.intervals["5minute"],
         timestamp: Time.at(bucket),
         open: data["o"],
         high: data["h"],

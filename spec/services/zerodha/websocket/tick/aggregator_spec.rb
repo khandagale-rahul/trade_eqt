@@ -18,8 +18,8 @@ RSpec.describe Zerodha::Websocket::Tick::Aggregator do
     end
 
     it 'calls Redis eval with Lua script using instrument_id' do
-      expected_bucket = Time.zone.local(2024, 1, 15, 10, 30, 0).to_i
-      expected_key = "zerodha_candle:1m:#{instrument_id}:#{expected_bucket}"
+      expected_bucket = (Time.zone.local(2024, 1, 15, 10, 30, 45).to_i / 300) * 300
+      expected_key = "zerodha_candle:5m:#{instrument_id}:#{expected_bucket}"
 
       expect(redis_mock).to receive(:eval).with(
         described_class::LUA_CANDLE_UPDATE,
@@ -30,16 +30,16 @@ RSpec.describe Zerodha::Websocket::Tick::Aggregator do
       described_class.process(data, instrument_id)
     end
 
-    it 'uses beginning of minute for bucket timestamp' do
-      # 10:30:45 should bucket to 10:30:00
-      freeze_time = Time.zone.local(2024, 1, 15, 10, 30, 45)
-      expected_bucket = Time.zone.local(2024, 1, 15, 10, 30, 0).to_i
+    it 'uses 5-minute boundary for bucket timestamp' do
+      # 10:32:45 should bucket to 10:30:00
+      freeze_time = Time.zone.local(2024, 1, 15, 10, 32, 45)
+      expected_bucket = (freeze_time.to_i / 300) * 300
 
       data_with_time = data.merge('ts' => freeze_time.to_i.to_s)
 
       expect(redis_mock).to receive(:eval).with(
         anything,
-        keys: [ "zerodha_candle:1m:#{instrument_id}:#{expected_bucket}" ],
+        keys: [ "zerodha_candle:5m:#{instrument_id}:#{expected_bucket}" ],
         argv: anything
       )
 
@@ -77,8 +77,8 @@ RSpec.describe Zerodha::Websocket::Tick::Aggregator do
       expect(described_class::LUA_CANDLE_UPDATE).to include('math.min')
     end
 
-    it 'sets 5 minute expiry' do
-      expect(described_class::LUA_CANDLE_UPDATE).to include('EXPIRE', '300')
+    it 'sets 10 minute expiry' do
+      expect(described_class::LUA_CANDLE_UPDATE).to include('EXPIRE', '600')
     end
   end
 end
