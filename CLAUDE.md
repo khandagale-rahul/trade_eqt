@@ -20,9 +20,9 @@ TradeEqt is a Rails-based equity trading strategy execution platform that integr
 
 ### Starting the Application
 ```bash
-bin/dev                          # Start all processes (web, sidekiq, zerodha_ws, tick_stream_consumer)
+bin/dev                          # Start all processes (web, sidekiq, zerodha_ws_1, zerodha_ws_2, tick_stream_consumer)
 bin/rails server                 # Start web server only
-bundle exec sidekiq              # Start background job processor
+bundle exec sidekiq -q default   # Start background job processor (default queue)
 ```
 
 ### Database
@@ -114,6 +114,9 @@ Sidekiq jobs in `app/sidekiq/`:
 - **DailyInstrumentDetailImportJob**: Cron job to refresh instrument data daily
 - **TrimTickStreamJob**: Cron job to clean up old tick data from Redis Stream
 - **Strategies/**: Strategy execution jobs
+  - `ScheduleExecutionJob`: Creates daily execution records for deployed strategies
+  - `ScanEntryRuleJob`: Evaluates entry rules against strategy instruments
+  - `ScanExitRuleJob`: Evaluates exit rules against strategy instruments
 - **Zerodha/**: WebSocket management and data processing jobs
   - `Websocket::StartJob`, `Websocket::StopJob`, `Websocket::HealthCheckJob`, `Websocket::RestartJob`
   - `SyncHistoricalCandleJob`: Syncs historical candle data from Zerodha
