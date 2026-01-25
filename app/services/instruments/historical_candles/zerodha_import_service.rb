@@ -38,7 +38,10 @@ class Instruments::HistoricalCandles::ZerodhaImportService
           updated_at: Time.now
         }
       end
-      Instruments::HistoricalCandle.insert_all(bulk_data) unless bulk_data.empty?
+      Instruments::HistoricalCandle.upsert_all(
+        bulk_data,
+        unique_by: [ :instrument_id, :interval, :timestamp ]
+      ) unless bulk_data.empty?
     end
     nil
   end

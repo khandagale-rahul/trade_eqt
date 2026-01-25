@@ -72,6 +72,42 @@ RSpec.describe Zerodha::Aggregate15MinuteCandleJob, type: :job do
           expect(candle.timestamp).to eq(bucket_start)
         end
       end
+
+      context "when 15-minute candle already exists" do
+        let!(:existing_candle) do
+          create(:instruments_historical_candle,
+            instrument: instrument,
+            interval: "15minute",
+            timestamp: bucket_start,
+            open: 50.0,
+            high: 55.0,
+            low: 45.0,
+            close: 52.0,
+            volume: 1000
+          )
+        end
+
+        it "does not create a duplicate record" do
+          freeze_time do
+            expect {
+              described_class.new.perform
+            }.not_to change { Instruments::HistoricalCandle.where(interval: "15minute").count }
+          end
+        end
+
+        it "updates the existing candle with new aggregated data" do
+          freeze_time do
+            described_class.new.perform
+
+            existing_candle.reload
+            expect(existing_candle.open).to eq(100.0)
+            expect(existing_candle.high).to eq(110.0)
+            expect(existing_candle.low).to eq(98.0)
+            expect(existing_candle.close).to eq(109.0)
+            expect(existing_candle.volume).to eq(4500)
+          end
+        end
+      end
     end
 
     context "when there are only 2 consecutive 5-minute candles" do
