@@ -16,10 +16,32 @@ class User < ApplicationRecord
       message: "must include at least one uppercase letter, one lowercase letter, one number, and one special character (@$!%*?&#)"
     },
     if: :password_digest_changed?
+  validates :telegram_chat_id,
+    presence: { message: "is required when Telegram notifications are enabled" },
+    if: :telegram_notification_enabled?
 
   has_many :sessions, dependent: :destroy
   has_many :api_configurations, dependent: :destroy
   has_many :screeners, dependent: :destroy
   has_many :strategies, dependent: :destroy
   has_many :notifications, as: :recipient, dependent: :delete_all
+
+  def generate_telegram_connect_token!
+    update!(telegram_connect_token: SecureRandom.urlsafe_base64(32))
+    telegram_connect_token
+  end
+
+  def telegram_connect_url
+    return nil if telegram_connect_token.blank?
+    bot_username = Rails.application.credentials.dig(:telegram, :bot_username)
+    "https://t.me/#{bot_username}?start=#{telegram_connect_token}"
+  end
+
+  def disconnect_telegram!
+    update!(
+      telegram_chat_id: nil,
+      telegram_notification_enabled: false,
+      telegram_connect_token: nil
+    )
+  end
 end
