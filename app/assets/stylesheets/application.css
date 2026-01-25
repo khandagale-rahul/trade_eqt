@@ -63,3 +63,41 @@ dialog.modal-dialog .modal-footer {
   padding: 1rem;
   border-top: 1px solid #dee2e6;
 }
+
+/* Native settings tabs */
+.settings-tabs {
+  display: flex;
+  border-bottom: 1px solid #dee2e6;
+  margin-bottom: 1rem;
+}
+
+.settings-tab {
+  padding: 0.5rem 1rem;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 0.375rem 0.375rem 0 0;
+  background: none;
+  cursor: pointer;
+  color: #6c757d;
+  margin-bottom: -1px;
+  transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out, border-color 0.15s ease-in-out;
+}
+
+.settings-tab:hover {
+  color: #495057;
+  border-color: #e9ecef #e9ecef #dee2e6;
+}
+
+.settings-tab.active {
+  color: #495057;
+  background-color: #fff;
+  border-color: #dee2e6 #dee2e6 #fff;
+}
+
+.tab-panel {
+  display: none;
+}
+
+.tab-panel.active {
+  display: block;
+}
