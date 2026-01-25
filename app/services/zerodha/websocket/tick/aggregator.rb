@@ -12,7 +12,7 @@ class Zerodha::Websocket::Tick::Aggregator
         "c", price,
         "u", now
       )
-      redis.call("EXPIRE", key, 300)
+      redis.call("EXPIRE", key, 900)
     else
       redis.call("HSET", key,
         "h", math.max(price, tonumber(redis.call("HGET", key, "h"))),
@@ -27,9 +27,9 @@ class Zerodha::Websocket::Tick::Aggregator
   def self.process(data, instrument_id)
     price = data["last_price"].to_f
     ts = Time.at(data["ts"].to_i)
-    bucket = ts.beginning_of_minute.to_i
+    bucket = (ts.to_i / 300) * 300
 
-    key = "zerodha_candle:1m:#{instrument_id}:#{bucket}"
+    key = "zerodha_candle:5m:#{instrument_id}:#{bucket}"
 
     TradeEqt.redis.eval(
       LUA_CANDLE_UPDATE,
