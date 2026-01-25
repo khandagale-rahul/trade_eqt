@@ -21,3 +21,45 @@
   content:" *";
   color: red;
 }
+
+/* Dialog modal styles */
+dialog.modal-dialog {
+  border: none;
+  border-radius: 0.5rem;
+  box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+  padding: 0;
+  max-width: 800px;
+  width: 90%;
+  max-height: 80vh;
+}
+
+dialog.modal-dialog::backdrop {
+  background-color: rgba(0, 0, 0, 0.5);
+}
+
+dialog.modal-dialog .modal-content {
+  display: flex;
+  flex-direction: column;
+  max-height: 80vh;
+}
+
+dialog.modal-dialog .modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem;
+  border-bottom: 1px solid #dee2e6;
+}
+
+dialog.modal-dialog .modal-body {
+  padding: 1rem;
+  overflow-y: auto;
+  flex: 1;
+}
+
+dialog.modal-dialog .modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 1rem;
+  border-top: 1px solid #dee2e6;
+}
