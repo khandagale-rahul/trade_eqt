@@ -26,5 +26,20 @@ class Zerodha::CandleFlushJob
     end
 
     Instruments::HistoricalCandle.insert_all(candles) if candles.any?
+
+    # Chain aggregation jobs
+    trigger_aggregation_jobs
+  end
+
+  private
+
+  def trigger_aggregation_jobs
+    # Always update day candle
+    Zerodha::AggregateDayCandleJob.perform_async
+
+    # Only create 15-minute candle at 15-minute boundaries (0, 15, 30, 45)
+    if Time.current.min % 15 == 0
+      Zerodha::Aggregate15MinuteCandleJob.perform_async
+    end
   end
 end
