@@ -24,13 +24,12 @@ class Zerodha::Websocket::Tick::Aggregator
     return 1
   LUA
 
-  def self.process(data)
-    instrument = data["instrument_token"]
+  def self.process(data, instrument_id)
     price = data["last_price"].to_f
     ts = Time.at(data["ts"].to_i)
     bucket = ts.beginning_of_minute.to_i
 
-    key = "zerodha_candle:1m:#{instrument}:#{bucket}"
+    key = "zerodha_candle:1m:#{instrument_id}:#{bucket}"
 
     TradeEqt.redis.eval(
       LUA_CANDLE_UPDATE,

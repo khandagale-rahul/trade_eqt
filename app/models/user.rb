@@ -10,9 +10,9 @@ class User < ApplicationRecord
   validates :full_name, presence: true
   validates :password,
     presence: true,
-    length: { minimum: 6, message: "must be at least 6 characters" },
+    length: { minimum: 8, message: "must be at least 8 characters" },
     format: {
-      with: /\A(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#])[A-Za-z\d@$!%*?&#]{8,}\z/,
+      with: /\A(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#])[A-Za-z\d@$!%*?&#]+\z/,
       message: "must include at least one uppercase letter, one lowercase letter, one number, and one special character (@$!%*?&#)"
     },
     if: :password_digest_changed?

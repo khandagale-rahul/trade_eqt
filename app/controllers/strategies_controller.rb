@@ -1,6 +1,6 @@
 class StrategiesController < ApplicationController
   before_action :set_strategies
-  before_action :set_strategy, only: %i[ show edit update destroy ]
+  before_action :set_strategy, only: %i[ show edit update destroy deploy deactivate ]
 
   def index
   end
@@ -9,7 +9,7 @@ class StrategiesController < ApplicationController
   end
 
   def new
-    @strategy = @strategies.new(pre_scan_type: "screener_based")
+    @strategy = @strategies.new(pre_scan_type: "custom")
     set_prerequisites
   end
 

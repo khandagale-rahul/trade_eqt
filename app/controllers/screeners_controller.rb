@@ -39,8 +39,8 @@ class ScreenersController < ApplicationController
   end
 
   def scan
-    instrument_ids = Screeners::RuleEvaluationService.new(
-      instruments: Instrument.all, rules: @screener.raw_rules
+    instrument_ids = RuleEvaluationService.new(
+      instruments: Instrument.available_for_trading, rules: @screener.raw_rules
     ).call
 
     @screener.rule_execution&.destroy
@@ -69,7 +69,6 @@ class ScreenersController < ApplicationController
     def screener_params
       params.expect(screener: [
         :name,
-        :user_id,
         :status,
         :raw_rules
       ])

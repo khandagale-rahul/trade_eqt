@@ -44,10 +44,10 @@ RSpec.describe User, type: :model do
     end
 
     context 'password validation' do
-      it 'requires minimum 6 characters' do
-        user = build(:user, password: 'adm!')
+      it 'requires minimum 8 characters' do
+        user = build(:user, password: 'Short1!')
         expect(user).not_to be_valid
-        expect(user.errors[:password]).to include('must be at least 6 characters')
+        expect(user.errors[:password]).to include('must be at least 8 characters')
       end
 
       it 'requires at least one uppercase letter' do

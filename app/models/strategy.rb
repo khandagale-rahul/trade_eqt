@@ -9,7 +9,10 @@ class Strategy < ApplicationRecord
           as: :source,
           dependent: :destroy
 
-  has_many :executions, class_name: "Strategies::Execution"
+  has_one :todays_execution, -> { where("DATE(initiated_at) = ?", Date.current) },
+          class_name: "Strategies::Execution"
+
+  has_many :executions, class_name: "Strategies::Execution", dependent: :destroy
 
   accepts_nested_attributes_for :pre_rule_execution
 
@@ -34,6 +37,9 @@ class Strategy < ApplicationRecord
             presence: true,
             if: :is_custom?
 
+  validate :validate_entry_rule,
+           :validate_exit_rule
+
   before_save :clear_redundant_pre_scan_data
 
   def is_custom?
@@ -44,7 +50,39 @@ class Strategy < ApplicationRecord
     pre_scan_type == "screener_based"
   end
 
+  def instruments_to_scan
+    base = if is_custom?
+      pre_rule_execution.instruments
+    elsif is_screener_based?
+      screener.instruments
+    else
+      Instrument.none
+    end
+    base.merge(Instrument.available_for_trading)
+  end
+
   private
+
+  def validate_entry_rule
+    return unless changes.include?(:entry_rule)
+
+    validate_rule(entry_rule)
+  rescue
+    errors.add(:entry_rule, "is not following Guidelines")
+  end
+
+  def validate_exit_rule
+    return unless changes.include?(:exit_rule)
+
+    validate_rule(exit_rule)
+  rescue
+    errors.add(:exit_rule, "is not following Guidelines")
+  end
+
+  def validate_rule(raw_rules)
+    ast = Rules::Parser.parse(raw_rules)
+    Rules::Validator.call(ast)
+  end
 
   def clear_redundant_pre_scan_data
     if is_custom?

@@ -4,8 +4,8 @@ class DailyInstrumentDetailImportJob
   def perform(*args)
     sync_instruments_from_nse
     sync_instruments_from_bse
-
     sync_instruments_from_zerodha
+    sync_mis_eligibility_from_upstox
   end
 
   private
@@ -37,5 +37,13 @@ class DailyInstrumentDetailImportJob
       api_service: zerodha_api_service
     )
     Instruments::ImportService.new(zerodha_instrument_service).call
+  end
+
+  def sync_mis_eligibility_from_upstox
+    upstox_mis_service = Instruments::Imports::DataProvider::UpstoxMisService.new(exchange: :nse)
+    Instruments::ImportService.new(upstox_mis_service).call
+  rescue RestClient::ExceptionWithResponse, Zlib::GzipFile::Error, JSON::ParserError => e
+    Sentry.capture_exception(e, extra: { service: "UpstoxMisService" })
+    Rails.logger.error("Failed to sync MIS eligibility from Upstox: #{e.message}")
   end
 end

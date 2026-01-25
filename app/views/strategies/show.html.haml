@@ -27,25 +27,38 @@
           %td
             .fw-bold
               = @strategy.pre_scan_type.humanize
-            %hr
             - if @strategy.is_custom?
-              .row
-                .table-responsive{style: "max-height: 300px; overflow-y: auto;"}
-                  %table.table.table-sm.table-bordered.table-striped.table-hover
-                    %thead
-                      %tr
-                        %th No.
-                        %th Name
-                        %th Symbol
-                    %tbody
-                      - @strategy.pre_rule_execution.instruments.each_with_index do |instrument, index|
-                        %tr
-                          %td= index + 1
-                          %td= instrument.name
-                          %td= instrument.symbol
+              %div{"data-controller": "modal"}
+                %button.btn.btn-sm.btn-outline-primary{"data-action": "modal#open"}
+                  %i.fas.fa-list.me-1
+                  Show Instruments
+                  %span.badge.bg-secondary.ms-1= @strategy.pre_rule_execution.instruments.count
+                %dialog.modal-dialog{"data-modal-target": "dialog", "data-action": "click->modal#clickOutside"}
+                  .modal-content
+                    .modal-header
+                      %h5.modal-title
+                        Instruments
+                        %span.badge.bg-primary.ms-2= @strategy.pre_rule_execution.instruments.count
+                      %button.btn-close{"data-action": "modal#close", "aria-label": "Close"}
+                    .modal-body
+                      .table-responsive
+                        %table.table.table-sm.table-bordered.table-striped.table-hover
+                          %thead.table-light
+                            %tr
+                              %th No.
+                              %th Name
+                              %th Symbol
+                          %tbody
+                            - @strategy.pre_rule_execution.instruments.each_with_index do |instrument, index|
+                              %tr
+                                %td= index + 1
+                                %td= instrument.name
+                                %td= instrument.symbol
+                    .modal-footer
+                      %button.btn.btn-secondary{"data-action": "modal#close"} Close
             - elsif @strategy.is_screener_based?
-              %table.table.table-bordered.table-striped.table-hover{style: "max-width: 300px"}
-                %thead
+              %table.table.table-bordered.table-striped.table-hover.mb-0{style: "max-width: 300px"}
+                %tbody
                   %tr
                     %th Screener Name:
                     %td= link_to @strategy.screener.name, @strategy.screener
@@ -68,3 +81,115 @@
       = button_to @strategy, method: :delete, class: "btn btn-danger", form: { style: "display: inline-block;" }, data: { turbo_confirm: "Are you sure you want to delete this strategy?" } do
         %i.fas.fa-trash.me-1
         Delete
+
+.card.mt-5
+  .card-header
+    %h3
+      Today's execution
+    %h5
+      - if @strategy.todays_execution
+        %strong started at:
+        = @strategy.todays_execution.initiated_at.strftime("%d-%b-%Y, %I:%M %p")
+  .card-body
+    - if @strategy.todays_execution
+      .row
+        .col-6
+          %h5.mb-3 Entry Rule Executions
+          - if @strategy.todays_execution.entry_rule_executions.any?
+            .table-responsive{style: "max-height: 400px; overflow-y: auto;"}
+              %table.table.table-sm.table-bordered.table-striped.table-hover
+                %thead.table-light
+                  %tr
+                    %th No.
+                    %th Executed At
+                    %th Instruments
+                %tbody
+                  - @strategy.todays_execution.entry_rule_executions.order(id: :desc).each_with_index do |execution, index|
+                    %tr
+                      %td= index + 1
+                      %td= execution.executed_at.strftime("%I:%M:%S %p")
+                      %td
+                        - if execution.instruments.any?
+                          %div{"data-controller": "modal"}
+                            %button.btn.btn-sm.btn-outline-primary{"data-action": "modal#open"}
+                              %i.fas.fa-list.me-1
+                              Show
+                              %span.badge.bg-secondary.ms-1= execution.instruments.count
+                            %dialog.modal-dialog{"data-modal-target": "dialog", "data-action": "click->modal#clickOutside"}
+                              .modal-content
+                                .modal-header
+                                  %h5.modal-title
+                                    Entry Instruments
+                                    %span.badge.bg-primary.ms-2= execution.instruments.count
+                                  %button.btn-close{"data-action": "modal#close", "aria-label": "Close"}
+                                .modal-body
+                                  .table-responsive
+                                    %table.table.table-sm.table-bordered.table-striped.table-hover
+                                      %thead.table-light
+                                        %tr
+                                          %th No.
+                                          %th Symbol
+                                          %th Name
+                                      %tbody
+                                        - execution.instruments.each_with_index do |instrument, i|
+                                          %tr
+                                            %td= i + 1
+                                            %td= instrument.symbol
+                                            %td= instrument.name
+                                .modal-footer
+                                  %button.btn.btn-secondary{"data-action": "modal#close"} Close
+                        - else
+                          %span.text-muted No instruments
+          - else
+            %p.text-muted No entry rule executions yet
+        .col-6
+          %h5.mb-3 Exit Rule Executions
+          - if @strategy.todays_execution.exit_rule_executions.any?
+            .table-responsive{style: "max-height: 400px; overflow-y: auto;"}
+              %table.table.table-sm.table-bordered.table-striped.table-hover
+                %thead.table-light
+                  %tr
+                    %th No.
+                    %th Executed At
+                    %th Instruments
+                %tbody
+                  - @strategy.todays_execution.exit_rule_executions.order(id: :desc).each_with_index do |execution, index|
+                    %tr
+                      %td= index + 1
+                      %td= execution.executed_at.strftime("%I:%M:%S %p")
+                      %td
+                        - if execution.instruments.any?
+                          %div{"data-controller": "modal"}
+                            %button.btn.btn-sm.btn-outline-danger{"data-action": "modal#open"}
+                              %i.fas.fa-list.me-1
+                              Show
+                              %span.badge.bg-secondary.ms-1= execution.instruments.count
+                            %dialog.modal-dialog{"data-modal-target": "dialog", "data-action": "click->modal#clickOutside"}
+                              .modal-content
+                                .modal-header
+                                  %h5.modal-title
+                                    Exit Instruments
+                                    %span.badge.bg-danger.ms-2= execution.instruments.count
+                                  %button.btn-close{"data-action": "modal#close", "aria-label": "Close"}
+                                .modal-body
+                                  .table-responsive
+                                    %table.table.table-sm.table-bordered.table-striped.table-hover
+                                      %thead.table-light
+                                        %tr
+                                          %th No.
+                                          %th Symbol
+                                          %th Name
+                                      %tbody
+                                        - execution.instruments.each_with_index do |instrument, i|
+                                          %tr
+                                            %td= i + 1
+                                            %td= instrument.symbol
+                                            %td= instrument.name
+                                .modal-footer
+                                  %button.btn.btn-secondary{"data-action": "modal#close"} Close
+                        - else
+                          %span.text-muted No instruments
+          - else
+            %p.text-muted No exit rule executions yet
+    - else
+      %p.text-muted No execution for today

@@ -5,9 +5,8 @@ class CreateStrategiesExecutions < ActiveRecord::Migration[8.1]
       t.integer :status
       t.datetime :initiated_at
       t.datetime :completed_at
-      t.integer :pre_rule_execution_count
-      t.integer :entry_rule_execution_count
-      t.integer :exit_rule_execution_count
+      t.integer :entry_rule_execution_count, default: 0
+      t.integer :exit_rule_execution_count, default: 0
 
       t.timestamps
     end

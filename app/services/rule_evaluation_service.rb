@@ -1,4 +1,4 @@
-class Screeners::RuleEvaluationService
+class RuleEvaluationService
   def initialize(instruments:, rules:)
     @instruments = instruments
     @rules = rules
@@ -16,6 +16,8 @@ class Screeners::RuleEvaluationService
         candle_data = get_candle_data(instruments_batch.map(&:id), plan[:dependencies])
 
         instruments_batch.each do |instrument|
+          next if candle_data[instrument.id].empty?
+
           if is_rule_satisfied?(plan, instrument, candle_data[instrument.id])
             filtered_instrument_ids << instrument.id
           end
@@ -53,6 +55,5 @@ class Screeners::RuleEvaluationService
       instrument: instrument,
       data: candles
     )
-  rescue Exception => e
   end
 end

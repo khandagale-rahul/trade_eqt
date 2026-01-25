@@ -65,6 +65,7 @@ module MarketData
         ])
 
       rows.group_by(&:instrument_id).each do |instrument_id, candles|
+        next if candles.size < (max_offset + 1)
         result[instrument_id][interval] = candles
       end
     end

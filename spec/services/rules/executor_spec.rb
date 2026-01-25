@@ -174,6 +174,119 @@ RSpec.describe Rules::Executor do
       end
     end
 
+    context 'with float literals' do
+      it 'handles float values directly' do
+        plan = {
+          type: :binary,
+          op: '==',
+          left: 100.5,
+          right: 100.5,
+          dependencies: {}
+        }
+
+        result = described_class.call(plan: plan, instrument: instrument, data: data)
+
+        expect(result).to be true
+      end
+    end
+
+    context 'with arithmetic operators' do
+      it 'evaluates addition correctly' do
+        plan = {
+          type: :binary,
+          op: '>',
+          left: {
+            type: :binary,
+            op: '+',
+            left: { type: :indicator, name: 'close', parameters: [ 'day', 0 ], key: [ 'close', 'day', 0 ] },
+            right: 10
+          },
+          right: 100,
+          dependencies: {}
+        }
+
+        result = described_class.call(plan: plan, instrument: instrument, data: data)
+
+        expect(result).to be true # 110 + 10 = 120 > 100
+      end
+
+      it 'evaluates subtraction correctly' do
+        plan = {
+          type: :binary,
+          op: '<',
+          left: {
+            type: :binary,
+            op: '-',
+            left: { type: :indicator, name: 'close', parameters: [ 'day', 0 ], key: [ 'close', 'day', 0 ] },
+            right: 20
+          },
+          right: 100,
+          dependencies: {}
+        }
+
+        result = described_class.call(plan: plan, instrument: instrument, data: data)
+
+        expect(result).to be true # 110 - 20 = 90 < 100
+      end
+
+      it 'evaluates multiplication correctly' do
+        plan = {
+          type: :binary,
+          op: '>',
+          left: {
+            type: :binary,
+            op: '*',
+            left: { type: :indicator, name: 'close', parameters: [ 'day', 0 ], key: [ 'close', 'day', 0 ] },
+            right: 2
+          },
+          right: 200,
+          dependencies: {}
+        }
+
+        result = described_class.call(plan: plan, instrument: instrument, data: data)
+
+        expect(result).to be true # 110 * 2 = 220 > 200
+      end
+
+      it 'evaluates division correctly' do
+        plan = {
+          type: :binary,
+          op: '==',
+          left: {
+            type: :binary,
+            op: '/',
+            left: { type: :indicator, name: 'close', parameters: [ 'day', 0 ], key: [ 'close', 'day', 0 ] },
+            right: 2
+          },
+          right: 55,
+          dependencies: {}
+        }
+
+        result = described_class.call(plan: plan, instrument: instrument, data: data)
+
+        expect(result).to be true # 110 / 2 = 55 == 55
+      end
+
+      it 'evaluates modulo correctly' do
+        plan = {
+          type: :binary,
+          op: '==',
+          left: {
+            type: :binary,
+            op: '%',
+            left: { type: :indicator, name: 'close', parameters: [ 'day', 0 ], key: [ 'close', 'day', 0 ] },
+            right: 100
+          },
+          right: 10,
+          dependencies: {}
+        }
+
+        result = described_class.call(plan: plan, instrument: instrument, data: data)
+
+        expect(result).to be true # 110 % 100 = 10 == 10
+      end
+    end
+
     context 'with invalid operators' do
       it 'raises SecurityError for unknown operators' do
         plan = {

@@ -1,0 +1,227 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project Overview
+
+TradeEqt is a Rails-based equity trading strategy execution platform that integrates with the Zerodha broker API. It enables users to create screeners, define trading strategies with entry/exit rules, and execute them automatically based on real-time market data.
+
+**Tech Stack:**
+- Ruby 3.4.5
+- Rails 8.1.1
+- PostgreSQL
+- Redis (caching, Sidekiq, WebSocket coordination, Redis Streams)
+- Sidekiq (background jobs + cron)
+- WebSocket (real-time market data)
+- HAML views
+- RSpec + FactoryBot
+
+## Development Commands
+
+### Starting the Application
+```bash
+bin/dev                          # Start all processes (web, sidekiq, zerodha_ws_1, zerodha_ws_2, tick_stream_consumer)
+bin/rails server                 # Start web server only
+bundle exec sidekiq -q default   # Start background job processor (default queue)
+```
+
+### Database
+```bash
+bin/rails db:migrate             # Run pending migrations
+bin/rails db:schema:load         # Load schema (faster than running all migrations)
+bin/rails db:seed                # Load seed data
+bin/rails erd                    # Generate ERD diagram (outputs to erd.pdf)
+```
+
+### Testing
+```bash
+bundle exec rspec                      # Run all tests
+bundle exec rspec spec/models          # Run model tests
+bundle exec rspec spec/path/to/file.rb # Run single test file
+bundle exec rspec spec/path/to/file.rb:42  # Run test at specific line
+```
+
+### Code Quality
+```bash
+bundle exec rubocop              # Run linter (Omakase Ruby style)
+bundle exec rubocop -a           # Auto-fix violations
+bin/brakeman                     # Security scan (Rails vulnerabilities)
+bin/importmap audit              # Check for vulnerable JS dependencies
+bin/ci                           # Run full CI pipeline (setup, rubocop, brakeman, importmap audit, rspec, db:seed)
+```
+
+## Architecture
+
+### Core Domain Models
+
+**Instruments**: Financial instruments (stocks, futures, options) with mappings to broker tokens and exchange details. Related tables:
+- `instruments_brokers`: Broker-specific tokens (Zerodha, etc.)
+- `instruments_exchanges`: Exchange-specific data (NSE, BSE) with lot sizes and tick sizes
+- `instruments_historical_candles`: OHLCV data at various intervals
+
+**Screeners**: User-defined filters to identify instruments based on technical/fundamental criteria. Contains `raw_rules` field with custom DSL.
+
+**Strategies**: Trading strategies with entry/exit rules. Uses AASM state machine (draft → deployed → inactive). Two modes:
+- Screener-based: Runs screener at specified time, applies entry rules to results
+- Custom: Uses pre-execution rule to identify instruments dynamically
+
+**Rule Executions**: Tracks execution of rules (pre-scan, entry, exit) with polymorphic `source` association and instrument relationships.
+
+### Service Layer Organization
+
+Services are organized by domain in `app/services/`:
+
+- **Rules/**: Custom DSL engine for trading rules
+  - `Parser`: Parses rule syntax
+  - `Compiler`: Compiles parsed rules into executable format
+  - `Validator`: Validates rule correctness
+  - `Executor`: Executes rules against market data
+
+- **Instruments/**: Instrument data management
+  - `ImportService`: Coordinates instrument imports
+  - `Imports::Broker::ZerodhaService`: Fetches instrument list from Zerodha
+  - `Imports::Exchange::{Nse,Bse}Service`: Processes exchange-specific data
+  - `HistoricalCandles::ZerodhaImportService`: Imports historical OHLCV data
+
+- **MarketData/**: Market data processing
+  - `CandleLoaderService`: Loads and caches candle data for analysis
+
+- **Zerodha/**: Broker integration
+  - `ApiService`: HTTP API client for Zerodha REST endpoints
+  - `OauthService`: OAuth 2.0 flow for authorization
+  - `Websocket::ConnectionManager`: Manages WebSocket lifecycle
+  - `Websocket::TickHandler`: Processes incoming tick messages
+  - `Websocket::Tick::StreamProducer`: Writes ticks to Redis Stream
+  - `Websocket::Tick::StreamConsumer`: Consumes ticks from Redis Stream for aggregation
+  - `Websocket::Tick::Parser`: Parses binary tick format
+  - `Websocket::Tick::Aggregator`: Aggregates ticks into candles
+
+- **RuleEvaluationService** (top-level): Orchestrates rule evaluation across instruments, coordinating Parser → Validator → Compiler → Executor pipeline
+
+- **Strategies/**: Strategy execution logic
+  - `Executions::PreRuleService`: Evaluates pre-execution rules
+  - `Executions::EntryRuleService`: Evaluates entry conditions
+  - `Executions::ExitRuleService`: Evaluates exit conditions
+
+- **TechnicalIndicators/**: Technical analysis calculations (auto-discovered by Registry)
+  - Available: `close`, `open`, `high`, `low`, `ltp`, `current_time`, `parse_time`
+  - Add new indicators by creating a class inheriting from `TechnicalIndicators::Base`
+
+### Background Job System
+
+Sidekiq jobs in `app/sidekiq/`:
+
+- **DailyInstrumentDetailImportJob**: Cron job to refresh instrument data daily
+- **TrimTickStreamJob**: Cron job to clean up old tick data from Redis Stream
+- **Strategies/**: Strategy execution jobs
+  - `ScheduleExecutionJob`: Creates daily execution records for deployed strategies
+  - `ScanEntryRuleJob`: Evaluates entry rules against strategy instruments
+  - `ScanExitRuleJob`: Evaluates exit rules against strategy instruments
+- **Zerodha/**: WebSocket management and data processing jobs
+  - `Websocket::StartJob`, `Websocket::StopJob`, `Websocket::HealthCheckJob`, `Websocket::RestartJob`
+  - `SyncHistoricalCandleJob`: Syncs historical candle data from Zerodha
+  - `CandleFlushJob`: Persists aggregated candles to database
+
+Cron jobs configured in `config/schedule.yml` (Sidekiq-Cron settings in `config/initializers/sidekiq-cron.rb`).
+
+### Real-Time Data Pipeline
+
+**WebSocket Architecture:**
+1. **zerodha_ws** processes (bin/zerodha_ws): Supervisors that manage WebSocket connections to Zerodha. Multiple batches run in parallel (`zerodha_ws_1`, `zerodha_ws_2` in Procfile.dev) for subscribing to different instrument sets. Coordinated via Redis keys:
+   - `zerodha:ws{N}:command`: Control commands (start/stop/restart)
+   - `zerodha:ws{N}:running`: Status flag
+   - `zerodha:ws{N}:heartbeat`: Connection health check
+
+2. **Tick Stream Producer**: WebSocket handler writes received ticks to Redis Stream (`stream:ticks`)
+
+3. **Tick Stream Consumer** (bin/tick_stream_consumer): Reads from Redis Stream using consumer group pattern, aggregates ticks into candles
+
+**Redis Streams Setup:**
+- Stream: `stream:ticks`
+- Consumer Group: `candle_group`
+- Initialized in `config/initializers/redis_streams.rb`
+
+### Redis Usage
+
+Access Redis via connection pool: `TradeEqt.redis` (defined in `config/initializers/redis_connection_pool.rb`)
+
+**Environment Variables:**
+- `REDIS_URL`: Main Redis instance (default: redis://localhost:6379/0)
+- `REDIS_WS_URL`: WebSocket coordination Redis (default: redis://localhost:6379/1)
+
+### State Machines (AASM)
+
+Strategy model uses AASM for status workflow:
+- States: `draft` (initial), `deployed`, `inactive`
+- Events: `deploy` (draft/inactive → deployed), `deactivate` (deployed → inactive)
+
+### Error Tracking
+
+Sentry integration configured in `config/initializers/sentry.rb` for both Rails and Sidekiq.
+
+## Key Conventions
+
+### Namespaced Models
+Models use namespace modules for organization:
+- `Instruments::Broker`, `Instruments::Exchange`, `Instruments::HistoricalCandle`
+- `Strategies::Execution`
+- `RuleExecutions::Instrument`
+
+Module files (e.g., `app/models/instruments.rb`) exist alongside namespaced directories.
+
+### Service Objects
+Service objects typically follow the pattern:
+- Class method `call` as entry point
+- Initialize with required parameters
+- Private methods for implementation
+- Return value or raise exception on error
+
+### Testing Libraries
+RSpec, FactoryBot, Faker, WebMock, Capybara, shoulda-matchers, rspec-sidekiq
+
+## Environment Variables
+
+**Required:**
+- Database: `DATABASE_URL` or standard `DB_*` variables
+- Redis: `REDIS_URL`, `REDIS_WS_URL`
+- Zerodha API: Configure via UI in `api_configurations` table
+
+**Optional:**
+- `SENTRY_DSN`: Error tracking
+- `PORT`: Web server port (default: 3000)
+
+## Deployment
+
+Uses Kamal for containerized deployment. Configuration in `.kamal/` directory.
+
+```bash
+bin/kamal deploy         # Deploy to production
+bin/kamal app logs       # View application logs
+```
+
+## Performance Monitoring
+
+- **rails_performance** (enabled in development and production): Access at `/rails/performance`
+- **rack-mini-profiler** (development only): Inline performance metrics
+- **bullet** (development only): Detects N+1 queries and unused eager loading
+
+## Rules DSL
+
+Screeners and strategies use a custom DSL for defining trading rules. The DSL is processed through: `Parser` → `Validator` → `Compiler` → `Executor`.
+
+**Syntax examples:**
+```ruby
+close('day', 1) > 100                    # Close price of previous day candle > 100
+close('day', 0) > open('day', 0)         # Current day close > open (green candle)
+high('5min', 1) > high('5min', 2)        # Higher high pattern
+ltp() > close('day', 1)                  # Last traded price above previous close
+current_time() > parse_time(9, 30)       # After 9:30 AM
+```
+
+**Allowed operators:** `<`, `>`, `<=`, `>=`, `==`, `!=`, `&&`, `||`, `+`, `-`, `*`, `/`, `%`
+
+**Allowed intervals:** `day`, `5min`, `15min`, `30min`, `hour`
+
+**Adding new indicators:** Create a class in `app/services/technical_indicators/` inheriting from `Base` with a `value(*args)` method. It will be auto-discovered by `TechnicalIndicators::Registry`.
+
+**Note on candle data:** The `CandleLoaderService` requires at least `(max_offset + 1)` candles per instrument. When using offset 0 in rules like `close('day', 0)`, the system still loads a minimum of 2 candles to ensure data availability.

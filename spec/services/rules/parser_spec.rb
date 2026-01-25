@@ -96,6 +96,30 @@ RSpec.describe Rules::Parser do
       end
     end
 
+    context 'with float values' do
+      it 'parses float literals' do
+        result = described_class.parse("close('day', 1) > 100.5")
+
+        expect(result[:right]).to eq(100.5)
+        expect(result[:right]).to be_a(Float)
+      end
+    end
+
+    context 'with arithmetic operators' do
+      it 'parses addition' do
+        result = described_class.parse("close('day', 0) + 10 > 100")
+
+        expect(result[:op]).to eq('>')
+        expect(result[:left][:op]).to eq('+')
+      end
+
+      it 'parses multiplication' do
+        result = described_class.parse("close('day', 0) * 1.5 > 100")
+
+        expect(result[:left][:op]).to eq('*')
+      end
+    end
+
     context 'with invalid expressions' do
       it 'raises error for unsupported AST nodes' do
         expect { described_class.parse("class Foo; end") }.to raise_error(RuntimeError, /Unsupported AST node/)

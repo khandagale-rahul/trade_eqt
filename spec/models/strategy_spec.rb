@@ -4,7 +4,8 @@ RSpec.describe Strategy, type: :model do
   describe 'associations' do
     it { should belong_to(:user) }
     it { should belong_to(:screener).optional }
-    it { should have_many(:executions).class_name('Strategies::Execution') }
+    it { should have_one(:todays_execution).class_name('Strategies::Execution') }
+    it { should have_many(:executions).class_name('Strategies::Execution').dependent(:destroy) }
     it { should accept_nested_attributes_for(:pre_rule_execution) }
   end
 
@@ -75,6 +76,73 @@ RSpec.describe Strategy, type: :model do
     it 'returns false when pre_scan_type is not screener_based' do
       strategy = build(:strategy, pre_scan_type: 'custom')
       expect(strategy.is_screener_based?).to be false
+    end
+  end
+
+  describe '#instruments_to_scan' do
+    let(:user) { create(:user) }
+    let(:instrument1) { create(:instrument, :tradeable) }
+    let(:instrument2) { create(:instrument, :tradeable) }
+
+    context 'when custom' do
+      it 'returns instruments from pre_rule_execution' do
+        strategy = create(:strategy, :custom, user: user)
+        RuleExecutions::Instrument.create(rule_execution: strategy.pre_rule_execution, instrument: instrument1)
+        RuleExecutions::Instrument.create(rule_execution: strategy.pre_rule_execution, instrument: instrument2)
+
+        expect(strategy.instruments_to_scan).to include(instrument1, instrument2)
+      end
+    end
+
+    context 'when screener_based' do
+      it 'returns instruments from screener' do
+        screener = create(:screener, user: user)
+        rule_execution = RuleExecution.create(
+          source: screener,
+          system_tag: 'screener_rule',
+          executed_raw_rule: 'rule',
+          executed_at: Time.current
+        )
+        RuleExecutions::Instrument.create(rule_execution: rule_execution, instrument: instrument1)
+
+        strategy = create(:strategy, :screener_based, screener: screener, run_screener_at: Time.current, user: user)
+
+        expect(strategy.instruments_to_scan).to include(instrument1)
+      end
+    end
+
+    context 'when neither custom nor screener_based' do
+      it 'returns empty relation' do
+        strategy = build(:strategy, pre_scan_type: nil, user: user)
+        expect(strategy.instruments_to_scan).to be_empty
+      end
+    end
+  end
+
+  describe '#todays_execution' do
+    let(:user) { create(:user) }
+    let(:strategy) { create(:strategy, :custom, user: user) }
+
+    around do |example|
+      # Use noon local time to ensure date is same in both UTC and local timezone
+      travel_to Date.current.noon do
+        example.run
+      end
+    end
+
+    it 'returns execution initiated today' do
+      todays = Strategies::Execution.create(strategy: strategy, initiated_at: Time.current)
+      Strategies::Execution.create(strategy: strategy, initiated_at: 1.day.ago)
+
+      strategy.reload
+      expect(strategy.todays_execution).to eq(todays)
+    end
+
+    it 'returns nil when no execution initiated today' do
+      Strategies::Execution.create(strategy: strategy, initiated_at: 1.day.ago)
+
+      strategy.reload
+      expect(strategy.todays_execution).to be_nil
     end
   end
 
