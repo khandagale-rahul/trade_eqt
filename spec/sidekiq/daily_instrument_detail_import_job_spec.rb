@@ -21,6 +21,12 @@ RSpec.describe DailyInstrumentDetailImportJob, type: :job do
       allow(Instruments::ImportService).to receive(:new).with(bse_service).and_return(bse_import_service)
       allow(bse_import_service).to receive(:call)
 
+      upstox_service = instance_double(Instruments::Imports::DataProvider::UpstoxMisService)
+      upstox_import_service = instance_double(Instruments::ImportService)
+      allow(Instruments::Imports::DataProvider::UpstoxMisService).to receive(:new).and_return(upstox_service)
+      allow(Instruments::ImportService).to receive(:new).with(upstox_service).and_return(upstox_import_service)
+      allow(upstox_import_service).to receive(:call)
+
       described_class.new.perform
 
       expect(Instruments::Imports::Exchange::NseService).to have_received(:new)
@@ -39,6 +45,12 @@ RSpec.describe DailyInstrumentDetailImportJob, type: :job do
       allow(Instruments::Imports::Exchange::BseService).to receive(:new).and_return(bse_service)
       allow(Instruments::ImportService).to receive(:new).with(bse_service).and_return(bse_import_service)
       allow(bse_import_service).to receive(:call)
+
+      upstox_service = instance_double(Instruments::Imports::DataProvider::UpstoxMisService)
+      upstox_import_service = instance_double(Instruments::ImportService)
+      allow(Instruments::Imports::DataProvider::UpstoxMisService).to receive(:new).and_return(upstox_service)
+      allow(Instruments::ImportService).to receive(:new).with(upstox_service).and_return(upstox_import_service)
+      allow(upstox_import_service).to receive(:call)
 
       described_class.new.perform
 
@@ -68,6 +80,12 @@ RSpec.describe DailyInstrumentDetailImportJob, type: :job do
         allow(Instruments::Imports::Exchange::BseService).to receive(:new).and_return(bse_service)
         allow(Instruments::ImportService).to receive(:new).with(bse_service).and_return(bse_import_service)
         allow(bse_import_service).to receive(:call)
+
+        upstox_service = instance_double(Instruments::Imports::DataProvider::UpstoxMisService)
+        upstox_import_service = instance_double(Instruments::ImportService)
+        allow(Instruments::Imports::DataProvider::UpstoxMisService).to receive(:new).and_return(upstox_service)
+        allow(Instruments::ImportService).to receive(:new).with(upstox_service).and_return(upstox_import_service)
+        allow(upstox_import_service).to receive(:call)
       end
 
       it 'syncs instruments from Zerodha' do
@@ -105,6 +123,12 @@ RSpec.describe DailyInstrumentDetailImportJob, type: :job do
         allow(Instruments::Imports::Exchange::BseService).to receive(:new).and_return(bse_service)
         allow(Instruments::ImportService).to receive(:new).with(bse_service).and_return(bse_import_service)
         allow(bse_import_service).to receive(:call)
+
+        upstox_service = instance_double(Instruments::Imports::DataProvider::UpstoxMisService)
+        upstox_import_service = instance_double(Instruments::ImportService)
+        allow(Instruments::Imports::DataProvider::UpstoxMisService).to receive(:new).and_return(upstox_service)
+        allow(Instruments::ImportService).to receive(:new).with(upstox_service).and_return(upstox_import_service)
+        allow(upstox_import_service).to receive(:call)
       end
 
       it 'does not sync instruments from Zerodha' do

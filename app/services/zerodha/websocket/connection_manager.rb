@@ -11,7 +11,12 @@ class Zerodha::Websocket::ConnectionManager
   end
 
   def call
-    tokens = Instruments::Broker.zerodha.order(:exchange).group_by(&:instrument_id).map { |i, rows| rows[0].token.to_i }
+    tokens = Instruments::Broker.zerodha
+               .joins(:instrument)
+               .merge(Instrument.available_for_trading)
+               .order(:exchange)
+               .group_by(&:instrument_id)
+               .map { |i, rows| rows[0].token.to_i }
     tokens = tokens.sort
     mid = tokens.length / 2
 
