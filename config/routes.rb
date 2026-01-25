@@ -40,5 +40,9 @@ Rails.application.routes.draw do
     post "postback/:user_id/:api_config_id", to: "postback#receive", as: "postback"
   end
 
+  namespace :telegram do
+    post "webhook/:secret", to: "webhook#receive", as: "webhook"
+  end
+
   root "dashboard#index"
 end
