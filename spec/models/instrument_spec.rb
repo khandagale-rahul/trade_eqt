@@ -56,30 +56,8 @@ RSpec.describe Instrument, type: :model do
     let!(:tradeable_instrument) { create(:instrument, :tradeable) }
     let!(:mis_ineligible_instrument) { create(:instrument, mis_eligible: false) }
 
-    context 'when TRADING_ALL_INSTRUMENTS is not set' do
-      before { ENV['TRADING_ALL_INSTRUMENTS'] = nil }
-
-      it 'returns only tradeable instruments (MIS eligible)' do
-        expect(Instrument.available_for_trading).to contain_exactly(tradeable_instrument)
-      end
-    end
-
-    context 'when TRADING_ALL_INSTRUMENTS is "true"' do
-      before { ENV['TRADING_ALL_INSTRUMENTS'] = 'true' }
-      after { ENV['TRADING_ALL_INSTRUMENTS'] = nil }
-
-      it 'returns all active instruments' do
-        expect(Instrument.available_for_trading).to contain_exactly(tradeable_instrument, mis_ineligible_instrument)
-      end
-    end
-
-    context 'when TRADING_ALL_INSTRUMENTS is any other value' do
-      before { ENV['TRADING_ALL_INSTRUMENTS'] = 'false' }
-      after { ENV['TRADING_ALL_INSTRUMENTS'] = nil }
-
-      it 'returns only tradeable instruments (MIS eligible)' do
-        expect(Instrument.available_for_trading).to contain_exactly(tradeable_instrument)
-      end
+    it 'returns only tradeable instruments (MIS eligible)' do
+      expect(Instrument.available_for_trading).to contain_exactly(tradeable_instrument)
     end
   end
 end

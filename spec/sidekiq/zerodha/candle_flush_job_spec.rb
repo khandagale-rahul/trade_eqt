@@ -4,8 +4,8 @@ require 'sidekiq/testing'
 RSpec.describe Zerodha::CandleFlushJob, type: :job do
   describe '#perform' do
     let(:redis_mock) { instance_double(Redis) }
-    let(:bucket) { 1.minute.ago.beginning_of_minute.to_i }
-    let(:pattern) { "zerodha_candle:1m:*:#{bucket}" }
+    let(:bucket) { (5.minutes.ago.to_i / 300) * 300 }
+    let(:pattern) { "zerodha_candle:5m:*:#{bucket}" }
 
     before do
       allow(TradeEqt).to receive(:redis).and_return(redis_mock)
@@ -19,7 +19,7 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
     context 'when there are candle keys in Redis' do
       let!(:instrument) { create(:instrument) }
       let!(:broker) { create(:instruments_broker, instrument: instrument, token: '12345') }
-      let(:keys) { [ "zerodha_candle:1m:12345:#{bucket}" ] }
+      let(:keys) { [ "zerodha_candle:5m:12345:#{bucket}" ] }
       let(:candle_data) { { 'o' => '100.5', 'h' => '101.0', 'l' => '99.5', 'c' => '100.0' } }
 
       before do
@@ -57,7 +57,7 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
 
           candle = Instruments::HistoricalCandle.last
           expect(candle.instrument_id).to eq(instrument.id)
-          expect(candle.interval).to eq('minute')
+          expect(candle.interval).to eq('5minute')
           expect(candle.open.to_s).to eq('100.5')
           expect(candle.high.to_s).to eq('101.0')
           expect(candle.low.to_s).to eq('99.5')
@@ -80,7 +80,7 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
       let!(:instrument2) { create(:instrument) }
       let!(:broker1) { create(:instruments_broker, instrument: instrument1, token: '11111') }
       let!(:broker2) { create(:instruments_broker, instrument: instrument2, token: '22222') }
-      let(:keys) { [ "zerodha_candle:1m:11111:#{bucket}", "zerodha_candle:1m:22222:#{bucket}" ] }
+      let(:keys) { [ "zerodha_candle:5m:11111:#{bucket}", "zerodha_candle:5m:22222:#{bucket}" ] }
       let(:candle_data1) { { 'o' => '100.0', 'h' => '105.0', 'l' => '98.0', 'c' => '103.0' } }
       let(:candle_data2) { { 'o' => '200.0', 'h' => '210.0', 'l' => '195.0', 'c' => '205.0' } }
 
