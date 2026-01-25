@@ -13,7 +13,7 @@ class Screener < ApplicationRecord
   def validate_raw_rules
     ast = Rules::Parser.parse(raw_rules)
     Rules::Validator.call(ast)
-  rescue => e
+  rescue
     errors.add(:base, "Defined rules are are not following Guidelines")
   end
 end

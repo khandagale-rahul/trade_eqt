@@ -37,6 +37,9 @@ class Strategy < ApplicationRecord
             presence: true,
             if: :is_custom?
 
+  validate :validate_entry_rule,
+           :validate_exit_rule
+
   before_save :clear_redundant_pre_scan_data
 
   def is_custom?
@@ -58,6 +61,27 @@ class Strategy < ApplicationRecord
   end
 
   private
+
+  def validate_entry_rule
+    return unless changes.include?(:entry_rule)
+
+    validate_rule(entry_rule)
+  rescue
+    errors.add(:entry_rule, "is not following Guidelines")
+  end
+
+  def validate_exit_rule
+    return unless changes.include?(:exit_rule)
+
+    validate_rule(exit_rule)
+  rescue
+    errors.add(:exit_rule, "is not following Guidelines")
+  end
+
+  def validate_rule(raw_rules)
+    ast = Rules::Parser.parse(raw_rules)
+    Rules::Validator.call(ast)
+  end
 
   def clear_redundant_pre_scan_data
     if is_custom?
