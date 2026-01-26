@@ -1,3 +1,4 @@
+# Instrument Import
 import_daily_instrument_detail:
   cron: "30 8 * * 1-5"
   class: "DailyInstrumentDetailImportJob"
@@ -6,6 +7,7 @@ sync_historical_candles_from_zerodha:
   cron: 0 16 * * 1-5
   class: Zerodha::SyncHistoricalCandleJob
 
+# Websocket
 start_zerodha_websocket:
   cron: 14 9 * * 1-5
   class: Zerodha::Websocket::StartJob
@@ -18,11 +20,12 @@ Zerodha::Websocket::HealthCheckJob:
   cron: "*/1 9-15 * * 1-5"
   class: Zerodha::Websocket::HealthCheckJob
 
+Zerodha::CandleFlushJob:
+  cron: "*/5 9-15 * * 1-5"
+  class: Zerodha::CandleFlushJob
+
+# Maintenance Jobs
 trim_tick_stream:
   namespace: maintenance
   cron: "*/15 9-15 * * 1-5"
   class: TrimTickStreamJob
-
-Zerodha::CandleFlushJob:
-  cron: "*/5 9-15 * * 1-5"
-  class: Zerodha::CandleFlushJob

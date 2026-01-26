@@ -1,7 +1,7 @@
 class Zerodha::CandleFlushJob
   include Sidekiq::Job
 
-  def perform(*args)
+  def perform
     bucket = (5.minutes.ago.to_i / 300) * 300
     pattern = "zerodha_candle:5m:*:#{bucket}"
 
@@ -43,6 +43,9 @@ class Zerodha::CandleFlushJob
     # Only create 15-minute candle at 15-minute boundaries (0, 15, 30, 45)
     if Time.current.min % 15 == 0
       Zerodha::Aggregate15MinuteCandleJob.perform_async
+
+      # sync historical candles for data correction for wrong/missed candles
+      Zerodha::SyncHistoricalCandleJob.perform_in(1.minutes, { from_timestamp: Time.now.change(hour: 9, min: 15).to_s }.stringify_keys)
     end
   end
 end

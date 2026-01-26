@@ -1,7 +1,7 @@
 class DailyInstrumentDetailImportJob
   include Sidekiq::Job
 
-  def perform(*args)
+  def perform
     sync_instruments_from_nse
     sync_instruments_from_bse
     sync_instruments_from_zerodha
