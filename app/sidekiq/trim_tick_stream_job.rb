@@ -1,7 +1,7 @@
 class TrimTickStreamJob
   include Sidekiq::Job
 
-  def perform(*args)
+  def perform
     TradeEqt.redis.xtrim(
       "stream:ticks",
       1_000_000,

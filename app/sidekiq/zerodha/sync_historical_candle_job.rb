@@ -3,12 +3,18 @@ class Zerodha::SyncHistoricalCandleJob
 
   API_RATE_LIMIT = 3
 
-  def perform(from_timestamp: Time.now.change(hour: 9, min: 15), to_timestamp: Time.now)
-    return "Error: Date Range should be less than or equal to 30 days" if ((to_timestamp-from_timestamp)/1.day).round > 30
-    return "Error: Invalid Date Range" if to_timestamp < from_timestamp
+  def perform(options)
+    from_timestamp = options["from_timestamp"].presence ? Time.parse(options["from_timestamp"].to_s) : Time.now.change(hour: 9, min: 15)
+    to_timestamp = options["to_timestamp"].presence ? Time.parse(options["to_timestamp"].to_s) : Time.now
+
+    return Rails.logger.error("Error: Date Range should be less than or equal to 30 days") if ((to_timestamp-from_timestamp)/1.day).round > 30
+    return Rails.logger.error("Error: Invalid Date Range") if to_timestamp < from_timestamp
 
     set_zerodha_api_service
-    return if @zerodha_api_service.nil?
+    if @zerodha_api_service.nil?
+      Rails.logger.error("Zerodha API Configuration is missing")
+      return
+    end
 
     from_timestamp = from_timestamp.strftime("%Y-%m-%d %H:%M:%S")
     to_timestamp = to_timestamp.strftime("%Y-%m-%d %H:%M:%S")
