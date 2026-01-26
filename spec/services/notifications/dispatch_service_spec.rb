@@ -4,7 +4,13 @@ require 'sidekiq/testing'
 RSpec.describe Notifications::DispatchService do
   describe '.call' do
     let(:user) { create(:user) }
-    let(:notification) { create(:notification, recipient: user) }
+    # Build notification without saving to avoid after_commit callback triggering dispatch
+    let(:notification) do
+      Notification.create!(recipient: user, notifiable: user, message: 'Test', type: 'Notification').tap do |n|
+        # Reset job queue after creation since after_commit will have triggered
+        Notifications::Telegram::SendJob.jobs.clear if defined?(Sidekiq::Testing)
+      end
+    end
 
     context 'when user has Telegram notifications enabled' do
       before do
@@ -13,6 +19,8 @@ RSpec.describe Notifications::DispatchService do
 
       it 'enqueues a Telegram send job' do
         Sidekiq::Testing.fake! do
+          # Clear any jobs from notification creation
+          Notifications::Telegram::SendJob.jobs.clear
           expect {
             described_class.call(notification: notification)
           }.to change(Notifications::Telegram::SendJob.jobs, :size).by(1)

@@ -208,6 +208,18 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
           end
         end
       end
+
+      it 'schedules SyncHistoricalCandleJob to run in 1 minute' do
+        Sidekiq::Testing.fake! do
+          travel_to(Time.current.change(min: 15)) do
+            described_class.new.perform
+
+            expect(Zerodha::SyncHistoricalCandleJob.jobs.size).to eq(1)
+            job = Zerodha::SyncHistoricalCandleJob.jobs.first
+            expect(job['args'].first).to have_key('from_timestamp')
+          end
+        end
+      end
     end
 
     context 'when current time is not at a 15-minute boundary' do

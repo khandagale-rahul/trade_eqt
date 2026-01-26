@@ -74,6 +74,54 @@ RSpec.describe Strategies::ScanExitRuleJob, type: :job do
         # Only the exit_rule_execution is created, no instruments linked
         expect(RuleExecutions::Instrument.count).to eq(pre_count)
       end
+
+      context 'notification dispatch' do
+        before do
+          allow(Rails.application.credentials).to receive(:host_url).and_return('https://example.com')
+        end
+
+        it 'creates a RuleExecutionNotification when instruments match' do
+          allow(RuleEvaluationService).to receive_message_chain(:new, :call).and_return([ instrument.id ])
+
+          expect { described_class.new.perform(execution.id) }
+            .to change(RuleExecutionNotification, :count).by(1)
+        end
+
+        it 'sets the correct recipient on the notification' do
+          allow(RuleEvaluationService).to receive_message_chain(:new, :call).and_return([ instrument.id ])
+
+          described_class.new.perform(execution.id)
+
+          notification = RuleExecutionNotification.last
+          expect(notification.recipient).to eq(user)
+        end
+
+        it 'sets the correct message with strategy name and URL' do
+          allow(RuleEvaluationService).to receive_message_chain(:new, :call).and_return([ instrument.id ])
+
+          described_class.new.perform(execution.id)
+
+          notification = RuleExecutionNotification.last
+          expect(notification.message).to include("Exit Rule executed for Strategy: #{strategy.name}")
+          expect(notification.message).to include("https://example.com/strategies/#{strategy.id}")
+        end
+
+        it 'associates notification with the exit rule execution' do
+          allow(RuleEvaluationService).to receive_message_chain(:new, :call).and_return([ instrument.id ])
+
+          described_class.new.perform(execution.id)
+
+          exit_rule_exec = execution.exit_rule_executions.last
+          expect(exit_rule_exec.rule_execution_notifications.count).to eq(1)
+        end
+
+        it 'does not create notification when no instruments match' do
+          allow(RuleEvaluationService).to receive_message_chain(:new, :call).and_return([])
+
+          expect { described_class.new.perform(execution.id) }
+            .not_to change(RuleExecutionNotification, :count)
+        end
+      end
     end
 
     context 'with no entered instruments' do
