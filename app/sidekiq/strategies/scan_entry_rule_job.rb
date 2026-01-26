@@ -16,6 +16,8 @@ class Strategies::ScanEntryRuleJob
     entry_rule_execution = execution.entry_rule_executions.create(executed_at: Time.current, executed_raw_rule: strategy.entry_rule)
     return if instrument_ids.empty?
 
+    dispatch_notification(entry_rule_execution, strategy)
+
     rows = instrument_ids.map do |instrument_id|
       {
         rule_execution_id: entry_rule_execution.id,
@@ -25,5 +27,18 @@ class Strategies::ScanEntryRuleJob
       }
     end
     RuleExecutions::Instrument.insert_all(rows)
+  end
+
+  private
+
+  def dispatch_notification(rule_execution, strategy)
+    url = "#{Rails.application.credentials.host_url}/strategies/#{strategy.id}"
+
+    message = "Entry Rule executed for Strategy: #{strategy.name}. Please visit #{url} to view details."
+
+    rule_execution.rule_execution_notifications.create!(
+      recipient: strategy.user,
+      message: message
+    )
   end
 end
