@@ -15,4 +15,12 @@ class Notification < ApplicationRecord
       transitions from: :pending, to: :sent
     end
   end
+
+  after_commit :dispatch, on: :create
+
+  private
+
+  def dispatch
+    Notifications::DispatchService.call(notification: self)
+  end
 end

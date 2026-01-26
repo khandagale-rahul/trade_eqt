@@ -16,6 +16,8 @@ class Strategies::ScanExitRuleJob
     exit_rule_execution = execution.exit_rule_executions.create(executed_at: Time.current, executed_raw_rule: strategy.exit_rule)
     return if instrument_ids.empty?
 
+    dispatch_notification(exit_rule_execution, strategy)
+
     rows = instrument_ids.map do |instrument_id|
       {
         rule_execution_id: exit_rule_execution.id,
@@ -25,5 +27,18 @@ class Strategies::ScanExitRuleJob
       }
     end
     RuleExecutions::Instrument.insert_all(rows)
+  end
+
+  private
+
+  def dispatch_notification(rule_execution, strategy)
+    url = "#{Rails.application.credentials.host_url}/strategies/#{strategy.id}"
+
+    message = "Exit Rule executed for Strategy: #{strategy.name}. Please visit #{url} to view details."
+
+    rule_execution.rule_execution_notifications.create!(
+      recipient: strategy.user,
+      message: message
+    )
   end
 end
