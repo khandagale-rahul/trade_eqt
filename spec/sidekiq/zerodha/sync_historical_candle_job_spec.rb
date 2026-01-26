@@ -14,28 +14,28 @@ RSpec.describe Zerodha::SyncHistoricalCandleJob, type: :job do
     end
 
     context 'date range validation' do
-      it 'returns error when date range exceeds 30 days' do
+      it 'logs error when date range exceeds 30 days' do
         from_timestamp = 35.days.ago
         to_timestamp = Time.now
 
-        result = described_class.new.perform(
-          from_timestamp: from_timestamp,
-          to_timestamp: to_timestamp
-        )
+        expect(Rails.logger).to receive(:error).with('Error: Date Range should be less than or equal to 30 days')
 
-        expect(result).to eq('Error: Date Range should be less than or equal to 30 days')
+        described_class.new.perform({
+          'from_timestamp' => from_timestamp.to_s,
+          'to_timestamp' => to_timestamp.to_s
+        })
       end
 
-      it 'returns error when to_timestamp is before from_timestamp' do
+      it 'logs error when to_timestamp is before from_timestamp' do
         from_timestamp = Time.now
         to_timestamp = 1.day.ago
 
-        result = described_class.new.perform(
-          from_timestamp: from_timestamp,
-          to_timestamp: to_timestamp
-        )
+        expect(Rails.logger).to receive(:error).with('Error: Invalid Date Range')
 
-        expect(result).to eq('Error: Invalid Date Range')
+        described_class.new.perform({
+          'from_timestamp' => from_timestamp.to_s,
+          'to_timestamp' => to_timestamp.to_s
+        })
       end
     end
 
@@ -71,7 +71,7 @@ RSpec.describe Zerodha::SyncHistoricalCandleJob, type: :job do
         zerodha_api_service = instance_double(Zerodha::ApiService)
         allow(Zerodha::ApiService).to receive(:new).and_return(zerodha_api_service)
 
-        described_class.new.perform(from_timestamp: from_timestamp, to_timestamp: to_timestamp)
+        described_class.new.perform({ 'from_timestamp' => from_timestamp.to_s, 'to_timestamp' => to_timestamp.to_s })
 
         expect(Zerodha::ApiService).to have_received(:new).with(
           api_key: 'test_api_key',
@@ -82,7 +82,7 @@ RSpec.describe Zerodha::SyncHistoricalCandleJob, type: :job do
       it 'processes all instruments' do
         another_instrument = create(:instrument, :tradeable)
 
-        described_class.new.perform(from_timestamp: from_timestamp, to_timestamp: to_timestamp)
+        described_class.new.perform({ 'from_timestamp' => from_timestamp.to_s, 'to_timestamp' => to_timestamp.to_s })
 
         expect(Instruments::HistoricalCandles::ZerodhaImportService).to have_received(:new).with(
           hash_including(instrument: instrument)
@@ -94,7 +94,7 @@ RSpec.describe Zerodha::SyncHistoricalCandleJob, type: :job do
       end
 
       it 'imports candles for 5minute interval' do
-        described_class.new.perform(from_timestamp: from_timestamp, to_timestamp: to_timestamp)
+        described_class.new.perform({ 'from_timestamp' => from_timestamp.to_s, 'to_timestamp' => to_timestamp.to_s })
 
         expect(Instruments::HistoricalCandles::ZerodhaImportService).to have_received(:new).with(
           hash_including(interval: '5minute')
@@ -102,7 +102,7 @@ RSpec.describe Zerodha::SyncHistoricalCandleJob, type: :job do
       end
 
       it 'imports candles for 15minute interval' do
-        described_class.new.perform(from_timestamp: from_timestamp, to_timestamp: to_timestamp)
+        described_class.new.perform({ 'from_timestamp' => from_timestamp.to_s, 'to_timestamp' => to_timestamp.to_s })
 
         expect(Instruments::HistoricalCandles::ZerodhaImportService).to have_received(:new).with(
           hash_including(interval: '15minute')
@@ -110,7 +110,7 @@ RSpec.describe Zerodha::SyncHistoricalCandleJob, type: :job do
       end
 
       it 'imports candles for day interval' do
-        described_class.new.perform(from_timestamp: from_timestamp, to_timestamp: to_timestamp)
+        described_class.new.perform({ 'from_timestamp' => from_timestamp.to_s, 'to_timestamp' => to_timestamp.to_s })
 
         expect(Instruments::HistoricalCandles::ZerodhaImportService).to have_received(:new).with(
           hash_including(interval: 'day')
@@ -118,13 +118,13 @@ RSpec.describe Zerodha::SyncHistoricalCandleJob, type: :job do
       end
 
       it 'calls ImportService for each interval' do
-        described_class.new.perform(from_timestamp: from_timestamp, to_timestamp: to_timestamp)
+        described_class.new.perform({ 'from_timestamp' => from_timestamp.to_s, 'to_timestamp' => to_timestamp.to_s })
 
         expect(import_service).to have_received(:call).at_least(:once)
       end
 
       it 'passes with_oi as false' do
-        described_class.new.perform(from_timestamp: from_timestamp, to_timestamp: to_timestamp)
+        described_class.new.perform({ 'from_timestamp' => from_timestamp.to_s, 'to_timestamp' => to_timestamp.to_s })
 
         expect(Instruments::HistoricalCandles::ZerodhaImportService).to have_received(:new).with(
           hash_including(with_oi: false)
@@ -135,7 +135,7 @@ RSpec.describe Zerodha::SyncHistoricalCandleJob, type: :job do
         expected_from = from_timestamp.strftime('%Y-%m-%d %H:%M:%S')
         expected_to = to_timestamp.strftime('%Y-%m-%d %H:%M:%S')
 
-        described_class.new.perform(from_timestamp: from_timestamp, to_timestamp: to_timestamp)
+        described_class.new.perform({ 'from_timestamp' => from_timestamp.to_s, 'to_timestamp' => to_timestamp.to_s })
 
         expect(Instruments::HistoricalCandles::ZerodhaImportService).to have_received(:new).with(
           hash_including(
@@ -144,13 +144,20 @@ RSpec.describe Zerodha::SyncHistoricalCandleJob, type: :job do
           )
         ).at_least(:once)
       end
+
+      it 'uses default timestamps when not provided' do
+        described_class.new.perform({})
+
+        expect(Instruments::HistoricalCandles::ZerodhaImportService).to have_received(:new).at_least(:once)
+      end
     end
 
     context 'when zerodha API configuration does not exist' do
-      it 'returns early without processing instruments' do
+      it 'logs error and returns early without processing instruments' do
+        expect(Rails.logger).to receive(:error).with('Zerodha API Configuration is missing')
         expect(Instruments::HistoricalCandles::ZerodhaImportService).not_to receive(:new)
 
-        described_class.new.perform
+        described_class.new.perform({})
       end
     end
 
@@ -163,10 +170,11 @@ RSpec.describe Zerodha::SyncHistoricalCandleJob, type: :job do
           oauth_authorized_at: nil)
       end
 
-      it 'returns early without processing instruments' do
+      it 'logs error and returns early without processing instruments' do
+        expect(Rails.logger).to receive(:error).with('Zerodha API Configuration is missing')
         expect(Instruments::HistoricalCandles::ZerodhaImportService).not_to receive(:new)
 
-        described_class.new.perform
+        described_class.new.perform({})
       end
     end
 

@@ -118,8 +118,12 @@ RSpec.describe Notifications::Telegram::SendJob, type: :job do
 
     it 'can be enqueued' do
       Sidekiq::Testing.fake! do
+        # Create notification and clear any jobs from after_commit callback
+        notification_id = notification.id
+        described_class.jobs.clear
+
         expect {
-          described_class.perform_async(notification.id)
+          described_class.perform_async(notification_id)
         }.to change(described_class.jobs, :size).by(1)
       end
     end

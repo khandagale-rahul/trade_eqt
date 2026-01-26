@@ -48,4 +48,40 @@ RSpec.describe Notification, type: :model do
       expect(notification.status).to eq('sent')
     end
   end
+
+  describe 'callbacks' do
+    describe '#dispatch' do
+      let(:user) do
+        User.create!(
+          email_address: 'dispatch_test@example.com',
+          password: 'ValidPassword123!',
+          full_name: 'Test User'
+        )
+      end
+
+      it 'calls Notifications::DispatchService after create commit' do
+        expect(Notifications::DispatchService).to receive(:call).with(notification: an_instance_of(Notification))
+
+        Notification.create!(
+          notifiable: user,
+          recipient: user,
+          message: "Test notification",
+          type: "Notification"
+        )
+      end
+
+      it 'does not call DispatchService on update' do
+        notification = Notification.create!(
+          notifiable: user,
+          recipient: user,
+          message: "Test notification",
+          type: "Notification"
+        )
+
+        expect(Notifications::DispatchService).not_to receive(:call)
+
+        notification.update!(message: "Updated message")
+      end
+    end
+  end
 end

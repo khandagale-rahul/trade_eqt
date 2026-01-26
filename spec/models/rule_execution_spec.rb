@@ -5,6 +5,7 @@ RSpec.describe RuleExecution, type: :model do
     it { should belong_to(:source) }
     it { should have_many(:rule_executions_instruments).class_name('RuleExecutions::Instrument').dependent(:delete_all) }
     it { should have_many(:instruments).through(:rule_executions_instruments) }
+    it { should have_many(:rule_execution_notifications).dependent(:destroy) }
   end
 
   describe 'callbacks' do
