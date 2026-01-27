@@ -1,5 +1,6 @@
 class Zerodha::SyncHistoricalCandleJob
   include Sidekiq::Job
+  sidekiq_options backtrace: true
 
   API_RATE_LIMIT = 3
 

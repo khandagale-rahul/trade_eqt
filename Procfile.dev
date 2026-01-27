@@ -1,6 +1,6 @@
 web: bin/rails server
 
-sidekiq_default: bundle exec sidekiq -q default -c 1
+sidekiq_default: bundle exec sidekiq -q default -c 10
 
 zerodha_ws_1: bundle exec ruby bin/zerodha_ws --batch=1
 zerodha_ws_2: bundle exec ruby bin/zerodha_ws --batch=2

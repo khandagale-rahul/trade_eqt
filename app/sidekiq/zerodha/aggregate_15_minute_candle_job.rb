@@ -1,5 +1,6 @@
 class Zerodha::Aggregate15MinuteCandleJob
   include Sidekiq::Job
+  sidekiq_options backtrace: true
 
   def perform
     # Calculate the 15-minute bucket that just completed
