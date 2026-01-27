@@ -1,4 +1,5 @@
 class StrategiesController < ApplicationController
+  require_non_admin
   before_action :set_strategies
   before_action :set_strategy, only: %i[ show edit update destroy deploy deactivate ]
 

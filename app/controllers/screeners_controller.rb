@@ -1,4 +1,5 @@
 class ScreenersController < ApplicationController
+  require_non_admin
   before_action :set_screener, only: %i[ show edit update destroy scan ]
 
   def index
