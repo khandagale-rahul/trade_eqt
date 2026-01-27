@@ -21,7 +21,7 @@ class DailyInstrumentDetailImportJob
   end
 
   def zerodha_api_service
-    @zerodha_api_config ||= ApiConfiguration.active.find_by(api_name: "zerodha")
+    @zerodha_api_config ||= ApiConfiguration.for_admin.active.find_by(api_name: "zerodha")
     @zerodha_api_service ||= if @zerodha_api_config
       Zerodha::ApiService.new(
         api_key: @zerodha_api_config.api_key,

@@ -38,6 +38,20 @@ Rails.application.routes.draw do
   end
   resources :notifications
 
+  namespace :admin do
+    resources :users, except: [ :show, :destroy ] do
+      member do
+        patch :deactivate
+        patch :activate
+      end
+    end
+    resource :setting, only: [ :show ] do
+      get :telegram_webhook_info
+      post :set_telegram_webhook
+      delete :delete_telegram_webhook
+    end
+  end
+
   namespace :zerodha do
     post "oauth/authorize/:id", to: "oauth#authorize", as: "oauth_authorize"
     get "oauth/callback", to: "oauth#callback", as: "oauth_callback"

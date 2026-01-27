@@ -1,0 +1,41 @@
+%p{style: "color: green"}= notice
+
+- content_for :title, "Users"
+
+.card
+  .card-header
+    .d-flex.justify-content-between.align-items-center
+      %h1.mb-0 Users
+      = link_to new_admin_user_path, class: "btn btn-primary" do
+        %i.fas.fa-plus.me-2
+        New User
+  .card-body
+    - if @users.empty?
+      %p.text-muted No users found.
+    - else
+      .table-responsive
+        %table.table.table-striped.table-bordered.table-hover
+          %thead
+            %tr
+              %th Name
+              %th Email
+              %th Status
+              %th Created
+              %th Actions
+          %tbody
+            - @users.each do |user|
+              %tr
+                %td= user.full_name
+                %td= user.email_address
+                %td
+                  - if user.active?
+                    %span.badge.bg-success Active
+                  - else
+                    %span.badge.bg-secondary Inactive
+                %td= user.created_at.strftime("%b %d, %Y")
+                %td
+                  = link_to "Edit", edit_admin_user_path(user), class: "btn btn-sm btn-warning me-1"
+                  - if user.active?
+                    = link_to "Deactivate", deactivate_admin_user_path(user), data: { turbo_method: :patch, turbo_confirm: "Are you sure you want to deactivate this user?" }, class: "btn btn-sm btn-danger"
+                  - else
+                    = link_to "Activate", activate_admin_user_path(user), data: { turbo_method: :patch }, class: "btn btn-sm btn-success"

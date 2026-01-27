@@ -17,6 +17,10 @@ class ApiConfiguration < ApplicationRecord
     .where.not(access_token: nil)
   }
 
+  scope :for_admin, -> {
+    joins(:user).where(users: { admin: true, active: true })
+  }
+
   def oauth_authorized?
     oauth_authorized_at.present? && access_token.present?
   end
