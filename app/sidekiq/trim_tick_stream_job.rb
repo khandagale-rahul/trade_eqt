@@ -1,5 +1,6 @@
 class TrimTickStreamJob
   include Sidekiq::Job
+  sidekiq_options backtrace: true
 
   def perform
     TradeEqt.redis.xtrim(

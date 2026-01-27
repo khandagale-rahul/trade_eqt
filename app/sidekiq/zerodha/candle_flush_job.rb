@@ -1,5 +1,6 @@
 class Zerodha::CandleFlushJob
   include Sidekiq::Job
+  sidekiq_options backtrace: true
 
   def perform
     bucket = (5.minutes.ago.to_i / 300) * 300
@@ -8,11 +9,13 @@ class Zerodha::CandleFlushJob
     keys = TradeEqt.redis.scan_each(match: pattern).to_a
     mapping = Instruments::Broker.zerodha.pluck(:token, :instrument_id).to_h
 
-    candles = keys.map do |key|
+    candles = []
+    keys.each do |key|
       instrument = key.split(":")[2]
       data = TradeEqt.redis.hgetall(key)
+      next unless mapping.key?(instrument)
 
-      {
+      candles << {
         instrument_id: mapping[instrument],
         interval: Instruments::HistoricalCandle.intervals["5minute"],
         timestamp: Time.at(bucket),
@@ -43,8 +46,10 @@ class Zerodha::CandleFlushJob
     # Only create 15-minute candle at 15-minute boundaries (0, 15, 30, 45)
     if Time.current.min % 15 == 0
       Zerodha::Aggregate15MinuteCandleJob.perform_async
+    end
 
-      # sync historical candles for data correction for wrong/missed candles
+    # sync historical candles for data correction for wrong/missed candles every hour
+    if Time.current.min == 0
       Zerodha::SyncHistoricalCandleJob.perform_in(1.minutes, { from_timestamp: Time.now.change(hour: 9, min: 15).to_s }.stringify_keys)
     end
   end

@@ -1,5 +1,6 @@
 class Zerodha::Websocket::RestartJob
   include Sidekiq::Job
+  sidekiq_options backtrace: true
 
   def perform(options)
     @redis_connection = Redis.new(

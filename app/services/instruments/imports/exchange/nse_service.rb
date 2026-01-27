@@ -5,6 +5,9 @@ class Instruments::Imports::Exchange::NseService
 
   def import
     CSV.parse(get_csv_data(@url), headers: true, strip: true) do |row|
+      series = row[" SERIES"] || row["SERIES"]
+      next unless series == "EQ"
+
       instrument = Instrument.find_or_initialize_by(isin: row["ISIN NUMBER"])
 
       instrument.symbol = row["SYMBOL"]

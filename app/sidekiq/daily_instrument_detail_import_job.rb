@@ -1,5 +1,6 @@
 class DailyInstrumentDetailImportJob
   include Sidekiq::Job
+  sidekiq_options backtrace: true
 
   def perform
     sync_instruments_from_nse

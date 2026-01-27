@@ -1,5 +1,6 @@
 class Zerodha::AggregateDayCandleJob
   include Sidekiq::Job
+  sidekiq_options backtrace: true
 
   MARKET_OPEN_HOUR = 9
   MARKET_OPEN_MINUTE = 15
