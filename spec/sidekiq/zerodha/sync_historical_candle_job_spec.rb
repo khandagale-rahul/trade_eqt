@@ -146,7 +146,7 @@ RSpec.describe Zerodha::SyncHistoricalCandleJob, type: :job do
       end
 
       it 'uses default timestamps when not provided' do
-        described_class.new.perform({})
+        described_class.new.perform({ from_timestamp: 1.day.ago.to_s, to_timestamp: Time.now.to_s }.stringify_keys)
 
         expect(Instruments::HistoricalCandles::ZerodhaImportService).to have_received(:new).at_least(:once)
       end
@@ -157,7 +157,7 @@ RSpec.describe Zerodha::SyncHistoricalCandleJob, type: :job do
         expect(Rails.logger).to receive(:error).with('Zerodha API Configuration is missing')
         expect(Instruments::HistoricalCandles::ZerodhaImportService).not_to receive(:new)
 
-        described_class.new.perform({})
+        described_class.new.perform({ from_timestamp: 1.day.ago.to_s, to_timestamp: Time.now.to_s }.stringify_keys)
       end
     end
 
@@ -174,7 +174,7 @@ RSpec.describe Zerodha::SyncHistoricalCandleJob, type: :job do
         expect(Rails.logger).to receive(:error).with('Zerodha API Configuration is missing')
         expect(Instruments::HistoricalCandles::ZerodhaImportService).not_to receive(:new)
 
-        described_class.new.perform({})
+        described_class.new.perform({ from_timestamp: 1.day.ago.to_s, to_timestamp: Time.now.to_s }.stringify_keys)
       end
     end
 

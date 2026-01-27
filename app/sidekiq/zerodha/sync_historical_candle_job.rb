@@ -3,7 +3,7 @@ class Zerodha::SyncHistoricalCandleJob
 
   API_RATE_LIMIT = 3
 
-  def perform(options)
+  def perform(options = {})
     from_timestamp = options["from_timestamp"].presence ? Time.parse(options["from_timestamp"].to_s) : Time.now.change(hour: 9, min: 15)
     to_timestamp = options["to_timestamp"].presence ? Time.parse(options["to_timestamp"].to_s) : Time.now
 
@@ -51,7 +51,7 @@ class Zerodha::SyncHistoricalCandleJob
   private
 
   def set_zerodha_api_service
-    zerodha_api_config = ApiConfiguration.active.find_by(api_name: "zerodha")
+    zerodha_api_config = ApiConfiguration.for_admin.active.find_by(api_name: "zerodha")
     @zerodha_api_service = if zerodha_api_config
       Zerodha::ApiService.new(
         api_key: zerodha_api_config.api_key,

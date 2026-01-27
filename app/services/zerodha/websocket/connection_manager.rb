@@ -51,7 +51,7 @@ class Zerodha::Websocket::ConnectionManager
                          url: ENV.fetch("REDIS_WS_URL", "redis://localhost:6379/1")
                        )
 
-    api_config = ApiConfiguration.active.zerodha.last
+    api_config = ApiConfiguration.for_admin.active.zerodha.last
     return unless api_config
 
     client = Zerodha::Websocket::EstablishConnection.new(api_config.api_key, api_config.access_token)

@@ -1,0 +1,45 @@
+- content_for :title, "Admin Settings"
+
+.container-fluid
+  .row
+    .col-12
+      - if notice.present?
+        .alert.alert-success.alert-dismissible.fade.show#settings-notice{role: "alert"}
+          = notice
+          %button.btn-close{"aria-label" => "Close", "data-bs-dismiss" => "alert", type: "button"}
+      - if alert.present?
+        .alert.alert-danger.alert-dismissible.fade.show#settings-alert{role: "alert"}
+          = alert
+          %button.btn-close{"aria-label" => "Close", "data-bs-dismiss" => "alert", type: "button"}
+      .card
+        .card-header
+          %h3.card-title Settings
+        .card-body
+          .settings-tabs
+            %button.settings-tab.active{"data-tab" => "notification", "type" => "button"}
+              %i.bi.bi-bell.me-2
+              Notifications
+          .tab-panel.active#notification-panel
+            = render "notification"
+
+:javascript
+  document.addEventListener('click', function(e) {
+    const tab = e.target.closest('.settings-tab');
+    if (!tab) return;
+
+    const targetId = tab.getAttribute('data-tab') + '-panel';
+    const tabs = document.querySelectorAll('.settings-tab');
+    const panels = document.querySelectorAll('.tab-panel');
+
+    tabs.forEach(function(t) { t.classList.remove('active'); });
+    panels.forEach(function(p) { p.classList.remove('active'); });
+
+    // Hide notice on tab change
+    const noticeEl = document.getElementById('settings-notice');
+    if (noticeEl) noticeEl.remove();
+    const alertEl = document.getElementById('settings-alert');
+    if (alertEl) alertEl.remove();
+
+    tab.classList.add('active');
+    document.getElementById(targetId).classList.add('active');
+  });

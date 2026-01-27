@@ -23,6 +23,12 @@ module Authentication
 
     def resume_session
       Current.session ||= find_session_by_cookie
+      if Current.session&.user && !Current.session.user.active?
+        terminate_session
+        return nil
+      end
+
+      Current.session
     end
 
     def find_session_by_cookie

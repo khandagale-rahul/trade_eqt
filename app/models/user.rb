@@ -19,6 +19,7 @@ class User < ApplicationRecord
   validates :telegram_chat_id,
     presence: { message: "is required when Telegram notifications are enabled" },
     if: :telegram_notification_enabled?
+  validate :at_least_one_active_admin, if: :deactivating_admin?
 
   has_many :sessions, dependent: :destroy
   has_many :api_configurations, dependent: :destroy
@@ -43,5 +44,17 @@ class User < ApplicationRecord
       telegram_notification_enabled: false,
       telegram_connect_token: nil
     )
+  end
+
+  private
+
+  def deactivating_admin?
+    admin? && active_changed? && !active?
+  end
+
+  def at_least_one_active_admin
+    return if User.where(admin: true, active: true).where.not(id: id).exists?
+
+    errors.add(:base, "At least one active admin user must exist")
   end
 end

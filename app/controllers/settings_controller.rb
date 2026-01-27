@@ -1,4 +1,6 @@
 class SettingsController < ApplicationController
+  require_non_admin
+
   def show
     @user = current_user
   end

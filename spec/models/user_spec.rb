@@ -109,6 +109,51 @@ RSpec.describe User, type: :model do
         expect(user.errors[:telegram_chat_id]).to include('is required when Telegram notifications are enabled')
       end
     end
+
+    context 'admin deactivation' do
+      it 'allows deactivating admin when another active admin exists' do
+        create(:user, :admin, active: true)
+        admin_to_deactivate = create(:user, :admin, active: true)
+
+        admin_to_deactivate.active = false
+        expect(admin_to_deactivate).to be_valid
+      end
+
+      it 'prevents deactivating the last active admin' do
+        admin = create(:user, :admin, active: true)
+
+        admin.active = false
+        expect(admin).not_to be_valid
+        expect(admin.errors[:base]).to include('At least one active admin user must exist')
+      end
+
+      it 'allows deactivating non-admin users freely' do
+        user = create(:user, active: true)
+
+        user.active = false
+        expect(user).to be_valid
+      end
+
+      it 'allows updating admin without changing active status' do
+        admin = create(:user, :admin, active: true)
+
+        admin.full_name = 'Updated Name'
+        expect(admin).to be_valid
+      end
+
+      it 'does not count inactive admins when checking for remaining admins' do
+        inactive_admin = create(:user, :admin, active: true)
+        last_active_admin = create(:user, :admin, active: true)
+
+        # Deactivate first admin (allowed since second admin exists)
+        inactive_admin.update!(active: false)
+
+        # Now try to deactivate the last active admin (should fail)
+        last_active_admin.active = false
+        expect(last_active_admin).not_to be_valid
+        expect(last_active_admin.errors[:base]).to include('At least one active admin user must exist')
+      end
+    end
   end
 
   describe '#generate_telegram_connect_token!' do
