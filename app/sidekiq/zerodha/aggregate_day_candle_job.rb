@@ -1,6 +1,10 @@
 class Zerodha::AggregateDayCandleJob
   include Sidekiq::Job
-  sidekiq_options backtrace: true
+
+  queue_as :default
+  sidekiq_options backtrace: true,
+                  lock: :until_executed,
+                  on_conflict: { client: :log, server: :reject }
 
   MARKET_OPEN_HOUR = 9
   MARKET_OPEN_MINUTE = 15

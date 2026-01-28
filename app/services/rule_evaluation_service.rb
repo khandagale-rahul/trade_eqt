@@ -1,6 +1,6 @@
 class RuleEvaluationService
   def initialize(instruments:, rules:)
-    @instruments = instruments
+    @instruments = instruments.distinct
     @rules = rules
   end
 
@@ -12,7 +12,7 @@ class RuleEvaluationService
     if are_rules_valid?(ast)
       plan = compile_rules(ast)
 
-      @instruments.find_in_batches(batch_size: 1000).each do |instruments_batch|
+      @instruments.find_in_batches(batch_size: 1500).each do |instruments_batch|
         candle_data = get_candle_data(instruments_batch.map(&:id), plan[:dependencies])
 
         instruments_batch.each do |instrument|
@@ -52,7 +52,7 @@ class RuleEvaluationService
   def is_rule_satisfied?(plan, instrument, candles)
     Rules::Executor.call(
       plan: plan,
-      instrument: instrument,
+      instrument_id: instrument.id,
       data: candles
     )
   end

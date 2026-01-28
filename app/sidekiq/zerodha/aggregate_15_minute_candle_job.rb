@@ -1,6 +1,10 @@
 class Zerodha::Aggregate15MinuteCandleJob
   include Sidekiq::Job
-  sidekiq_options backtrace: true
+
+  queue_as :default
+  sidekiq_options backtrace: true,
+                  lock: :until_executed,
+                  on_conflict: { client: :log, server: :reject }
 
   def perform
     # Calculate the 15-minute bucket that just completed

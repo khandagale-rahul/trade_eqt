@@ -6,6 +6,7 @@ RSpec.describe Instruments::Imports::Exchange::NseService do
       SYMBOL,NAME OF COMPANY, SERIES, DATE OF LISTING, PAID UP VALUE, MARKET LOT, ISIN NUMBER, FACE VALUE
       RELIANCE,Reliance Industries Limited, EQ, 29-Nov-1995, 10, 1, INE002A01018, 10
       TCS,Tata Consultancy Services Limited, EQ, 25-Aug-2004, 1, 1, INE467B01029, 1
+      TESTBE,Test BE Series Company, BE, 10-Jan-2020, 10, 1, INE123B01020, 10
     CSV
   end
 
@@ -47,6 +48,20 @@ RSpec.describe Instruments::Imports::Exchange::NseService do
 
       expect(Instrument.where(isin: 'INE002A01018').count).to eq(1)
       expect(Instrument.where(isin: 'INE467B01029').count).to eq(1)
+    end
+
+    it 'only imports instruments with EQ series' do
+      subject.import
+
+      expect(Instrument.where(isin: 'INE002A01018').count).to eq(1)
+      expect(Instrument.where(isin: 'INE467B01029').count).to eq(1)
+      expect(Instrument.where(isin: 'INE123B01020').count).to eq(0)
+    end
+
+    it 'skips non-EQ series instruments' do
+      expect {
+        subject.import
+      }.to change { Instrument.count }.by(2) # Only RELIANCE and TCS, not TESTBE
     end
 
     context 'when instrument already exists' do

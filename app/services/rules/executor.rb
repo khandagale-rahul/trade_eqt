@@ -17,13 +17,13 @@ module Rules
       "%" => ->(left, right) { left % right }
     }.freeze
 
-    def self.call(plan:, instrument:, data:)
-      new(plan, instrument, data).execute
+    def self.call(plan:, instrument_id:, data:)
+      new(plan, instrument_id, data).execute
     end
 
-    def initialize(plan, instrument, data)
+    def initialize(plan, instrument_id, data)
       @plan = plan
-      @instrument = instrument
+      @instrument_id = instrument_id
       @data = data
       @context = { indicator_cache: {} }
     end
@@ -39,11 +39,25 @@ module Rules
 
       case node[:type]
       when :binary
+        op = node[:op]
+
+        if op == "&&"
+          left = eval_node(node[:left])
+          return false unless left
+          return eval_node(node[:right])
+        end
+
+        if op == "||"
+          left = eval_node(node[:left])
+          return true if left
+          return eval_node(node[:right])
+        end
+
         left = eval_node(node[:left])
         right = eval_node(node[:right])
 
-        operator_fn = OPERATOR_MAP[node[:op]]
-        raise SecurityError, "Invalid operator: #{node[:op]}" unless operator_fn
+        operator_fn = OPERATOR_MAP[op]
+        raise SecurityError, "Invalid operator: #{op}" unless operator_fn
 
         operator_fn.call(left, right)
 
@@ -52,7 +66,7 @@ module Rules
         raise SecurityError, "Unknown indicator: #{node[:name]}" unless indicator_class
 
         indicator_class
-          .new(instrument: @instrument, data: @data, context: @context)
+          .new(instrument_id: @instrument_id, data: @data, context: @context)
           .value(*node[:parameters])
       end
     end

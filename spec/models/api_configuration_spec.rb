@@ -1,6 +1,10 @@
 require 'rails_helper'
 
 RSpec.describe ApiConfiguration, type: :model do
+  let!(:active_user) {
+    create(:user, :admin, active: true)
+  }
+
   describe 'associations' do
     it { should belong_to(:user) }
   end
@@ -86,6 +90,41 @@ RSpec.describe ApiConfiguration, type: :model do
                        token_expires_at: 1.hour.from_now)
 
         expect(ApiConfiguration.active).not_to include(config)
+      end
+    end
+
+    describe '.for_admin' do
+      it 'includes configurations for active admin users' do
+        admin_user = create(:user, :admin, active: true)
+        config = create(:api_configuration, user: admin_user)
+
+        expect(ApiConfiguration.for_admin).to include(config)
+      end
+
+      it 'excludes configurations for non-admin users' do
+        regular_user = create(:user, admin: false, active: true)
+        config = create(:api_configuration, user: regular_user)
+
+        expect(ApiConfiguration.for_admin).not_to include(config)
+      end
+
+      it 'excludes configurations for inactive admin users' do
+        inactive_admin = create(:user, :admin, :inactive)
+        config = create(:api_configuration, user: inactive_admin)
+
+        expect(ApiConfiguration.for_admin).not_to include(config)
+      end
+
+      it 'returns only admin configurations' do
+        admin1 = create(:user, :admin, active: true)
+        admin2 = create(:user, :admin, active: true)
+        regular_user = create(:user, admin: false, active: true)
+
+        admin_config1 = create(:api_configuration, user: admin1)
+        admin_config2 = create(:api_configuration, user: admin2)
+        create(:api_configuration, user: regular_user)
+
+        expect(ApiConfiguration.for_admin).to contain_exactly(admin_config1, admin_config2)
       end
     end
   end

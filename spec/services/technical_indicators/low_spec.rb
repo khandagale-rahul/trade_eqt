@@ -8,7 +8,7 @@ RSpec.describe TechnicalIndicators::Low do
   let(:data) { { 'day' => [ candle_0, candle_1, candle_2 ] } }
   let(:context) { { indicator_cache: {} } }
 
-  subject { described_class.new(instrument: instrument, data: data, context: context) }
+  subject { described_class.new(instrument_id: instrument.id, data: data, context: context) }
 
   describe '#value' do
     it 'returns low price for current candle' do
@@ -36,7 +36,7 @@ RSpec.describe TechnicalIndicators::Low do
 
     it 'normalizes interval to string' do
       symbol_data = { 'day' => [ candle_0 ] }
-      indicator = described_class.new(instrument: instrument, data: symbol_data, context: context)
+      indicator = described_class.new(instrument_id: instrument.id, data: symbol_data, context: context)
 
       expect(indicator.value(:day, 0)).to eq(90.0)
     end

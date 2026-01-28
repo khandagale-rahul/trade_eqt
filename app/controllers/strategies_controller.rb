@@ -72,6 +72,7 @@ class StrategiesController < ApplicationController
     end
 
     def set_prerequisites
+      @instruments = Instrument.available_for_trading.order(:name)
       @screeners = current_user.screeners.order(:name)
       @pre_rule_execution = @strategy.pre_rule_execution || @strategy.build_pre_rule_execution
     end

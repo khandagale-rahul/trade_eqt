@@ -120,6 +120,8 @@ RSpec.describe User, type: :model do
       end
 
       it 'prevents deactivating the last active admin' do
+        # Ensure no other admins exist
+        User.where(admin: true).delete_all
         admin = create(:user, :admin, active: true)
 
         admin.active = false
@@ -142,6 +144,8 @@ RSpec.describe User, type: :model do
       end
 
       it 'does not count inactive admins when checking for remaining admins' do
+        # Ensure no other admins exist
+        User.where(admin: true).delete_all
         inactive_admin = create(:user, :admin, active: true)
         last_active_admin = create(:user, :admin, active: true)
 

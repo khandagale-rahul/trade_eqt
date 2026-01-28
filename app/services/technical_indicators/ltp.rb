@@ -26,7 +26,7 @@ module TechnicalIndicators
       end
 
       def fetch_ltp_from_redis
-        pattern = "zerodha_candle:1m:#{instrument.id}:*"
+        pattern = "zerodha_candle:5m:#{instrument_id}:*"
         keys = TradeEqt.redis.scan_each(match: pattern).to_a
 
         TradeEqt.redis.hgetall(keys[-1])["c"].to_f if keys.any?
@@ -37,7 +37,7 @@ module TechnicalIndicators
       end
 
       def last_close_price
-        close_instance = TechnicalIndicators::Close.new(instrument: instrument, data: data, context: context)
+        close_instance = TechnicalIndicators::Close.new(instrument_id: instrument_id, data: data, context: context)
         close_instance.value("day", 0)
       end
   end

@@ -1,6 +1,11 @@
 class Strategies::ScanEntryRuleJob
   include Sidekiq::Job
 
+  queue_as :default
+  sidekiq_options backtrace: true,
+                  lock: :until_executed,
+                  on_conflict: { client: :log, server: :reject }
+
   def perform(execution_id)
     execution = Strategies::Execution.find_by(id: execution_id)
     strategy = execution.strategy

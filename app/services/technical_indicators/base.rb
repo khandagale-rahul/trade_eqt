@@ -1,9 +1,9 @@
 module TechnicalIndicators
   class Base
-    attr_reader :instrument, :data, :context
+    attr_reader :instrument_id, :data, :context
 
-    def initialize(instrument:, data:, context: {})
-      @instrument = instrument
+    def initialize(instrument_id:, data:, context: {})
+      @instrument_id = instrument_id
       @data       = data
       @context    = context
     end
@@ -38,7 +38,7 @@ module TechnicalIndicators
     end
 
     def cache_fetch(key)
-      key = "#{instrument.id}:#{key}"
+      key = "#{instrument_id}:#{key}"
       cache[key] ||= yield
     end
   end
