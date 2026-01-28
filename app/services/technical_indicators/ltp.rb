@@ -29,11 +29,7 @@ module TechnicalIndicators
         pattern = "zerodha_candle:5m:#{instrument_id}:*"
         keys = TradeEqt.redis.scan_each(match: pattern).to_a
 
-        TradeEqt.redis.hgetall(keys[-1])["c"].to_f if keys.any?
-      rescue Redis::BaseError => e
-        Rails.logger.error("[LTP] Redis fetch failed for #{exchange_token}: #{e.message}")
-        Sentry.capture_exception(e) if defined?(Sentry)
-        last_close_price || 0.0
+        TradeEqt.redis.hget(keys[-1], "c").to_f
       end
 
       def last_close_price
