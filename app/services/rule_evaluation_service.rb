@@ -18,8 +18,14 @@ class RuleEvaluationService
         instruments_batch.each do |instrument|
           next if candle_data[instrument.id].empty?
 
-          if is_rule_satisfied?(plan, instrument, candle_data[instrument.id])
-            filtered_instrument_ids << instrument.id
+          begin
+            if is_rule_satisfied?(plan, instrument, candle_data[instrument.id])
+              filtered_instrument_ids << instrument.id
+            end
+          rescue => e
+            Rails.logger.error("[LTP] Redis fetch failed for #{instrument.id}: #{e.message}")
+            error_details = { method: instrument_id }
+            Sentry.capture_exception(e, extra: error_details) if defined?(Sentry)
           end
         end
       end

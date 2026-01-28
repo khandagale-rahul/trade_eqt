@@ -40,20 +40,18 @@ module Rules
       case node[:type]
       when :binary
         op = node[:op]
+        left = eval_node(node[:left])
 
         if op == "&&"
-          left = eval_node(node[:left])
           return false unless left
           return eval_node(node[:right])
         end
 
         if op == "||"
-          left = eval_node(node[:left])
           return true if left
           return eval_node(node[:right])
         end
 
-        left = eval_node(node[:left])
         right = eval_node(node[:right])
 
         operator_fn = OPERATOR_MAP[op]

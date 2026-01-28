@@ -10,12 +10,12 @@ class Zerodha::AggregateDayCandleJob
   MARKET_OPEN_MINUTE = 15
 
   def perform
-    today_open = Date.current.in_time_zone.change(hour: MARKET_OPEN_HOUR, min: MARKET_OPEN_MINUTE)
+    today_open = Date.current.in_time_zone
 
     # Get all instruments with 5-minute candles today
     instrument_ids = Instruments::HistoricalCandle
       .where(interval: "5minute")
-      .where("timestamp >= ?", today_open)
+      .where("timestamp >= ?", today_open.change(hour: MARKET_OPEN_HOUR, min: MARKET_OPEN_MINUTE))
       .distinct
       .pluck(:instrument_id)
 
@@ -37,7 +37,7 @@ class Zerodha::AggregateDayCandleJob
     day_candle = Instruments::HistoricalCandle.find_or_initialize_by(
       instrument_id: instrument_id,
       interval: "day",
-      timestamp: today_open
+      timestamp: today_open.beginning_of_day
     )
 
     day_candle.assign_attributes(
