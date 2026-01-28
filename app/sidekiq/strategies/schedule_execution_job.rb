@@ -1,6 +1,11 @@
 class Strategies::ScheduleExecutionJob
   include Sidekiq::Job
 
+  queue_as :default
+  sidekiq_options backtrace: true,
+                  lock: :until_executed,
+                  on_conflict: { client: :log, server: :reject }
+
   def perform
     Strategy.deployed.includes(:todays_execution).find_each do |strategy|
       execution = strategy.todays_execution || strategy.create_todays_execution(initiated_at: Time.current)

@@ -8,6 +8,8 @@ RSpec.describe Notifications::Telegram::SendJob, type: :job do
     let(:api_service) { instance_double(Notifications::Telegram::ApiService) }
 
     before do
+      # Clear Sidekiq unique jobs locks
+      Sidekiq.redis { |conn| conn.flushdb }
       allow(Notifications::Telegram::ApiService).to receive(:new).and_return(api_service)
     end
 
@@ -121,6 +123,7 @@ RSpec.describe Notifications::Telegram::SendJob, type: :job do
         # Create notification and clear any jobs from after_commit callback
         notification_id = notification.id
         described_class.jobs.clear
+        Sidekiq.redis { |conn| conn.flushdb }
 
         expect {
           described_class.perform_async(notification_id)

@@ -133,6 +133,32 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
       end
     end
 
+    context 'when candle key has unknown instrument token' do
+      let(:keys) { [ "zerodha_candle:5m:99999:#{bucket}" ] }
+      let(:candle_data) { { 'o' => '100.5', 'h' => '101.0', 'l' => '99.5', 'c' => '100.0' } }
+
+      before do
+        allow(redis_mock).to receive(:scan_each).with(match: pattern).and_return(keys.each)
+        allow(redis_mock).to receive(:hgetall).with(keys.first).and_return(candle_data)
+      end
+
+      it 'skips candles for instruments not in broker mapping' do
+        freeze_time do
+          expect {
+            described_class.new.perform
+          }.not_to change(Instruments::HistoricalCandle, :count)
+        end
+      end
+
+      it 'does not raise an error' do
+        freeze_time do
+          expect {
+            described_class.new.perform
+          }.not_to raise_error
+        end
+      end
+    end
+
     context 'when there are no candle keys in Redis' do
       before do
         allow(redis_mock).to receive(:scan_each).with(match: pattern).and_return([].each)
@@ -147,6 +173,9 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
 
     it 'can be enqueued' do
       Sidekiq::Testing.fake! do
+        described_class.jobs.clear
+        Sidekiq.redis { |conn| conn.flushdb }
+
         expect { described_class.perform_async }.to change(described_class.jobs, :size).by(1)
       end
     end
@@ -158,88 +187,110 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
     before do
       allow(TradeEqt).to receive(:redis).and_return(redis_mock)
       allow(redis_mock).to receive(:scan_each).and_return([].each)
+
+      # Clear job queues
+      Zerodha::CandleFlushJob.clear
+      Zerodha::AggregateDayCandleJob.clear
+      Zerodha::Aggregate15MinuteCandleJob.clear
+      Zerodha::SyncHistoricalCandleJob.clear
+
+      # Clear sidekiq-unique-jobs locks
+      Sidekiq.redis { |conn| conn.flushdb }
     end
 
     it 'always enqueues AggregateDayCandleJob' do
-      Sidekiq::Testing.fake! do
-        described_class.new.perform
+      described_class.new.perform
 
-        expect(Zerodha::AggregateDayCandleJob.jobs.size).to eq(1)
-      end
+      expect(Zerodha::AggregateDayCandleJob.jobs.size).to eq(1)
     end
 
     context 'when current time is at a 15-minute boundary' do
       it 'enqueues Aggregate15MinuteCandleJob at minute 0' do
-        Sidekiq::Testing.fake! do
-          travel_to(Time.current.change(min: 0)) do
-            described_class.new.perform
+        travel_to(Time.current.change(min: 0)) do
+          described_class.new.perform
 
-            expect(Zerodha::Aggregate15MinuteCandleJob.jobs.size).to eq(1)
-          end
+          expect(Zerodha::Aggregate15MinuteCandleJob.jobs.size).to eq(1)
         end
       end
 
       it 'enqueues Aggregate15MinuteCandleJob at minute 15' do
-        Sidekiq::Testing.fake! do
-          travel_to(Time.current.change(min: 15)) do
-            described_class.new.perform
+        travel_to(Time.current.change(min: 15)) do
+          described_class.new.perform
 
-            expect(Zerodha::Aggregate15MinuteCandleJob.jobs.size).to eq(1)
-          end
+          expect(Zerodha::Aggregate15MinuteCandleJob.jobs.size).to eq(1)
         end
       end
 
       it 'enqueues Aggregate15MinuteCandleJob at minute 30' do
-        Sidekiq::Testing.fake! do
-          travel_to(Time.current.change(min: 30)) do
-            described_class.new.perform
+        travel_to(Time.current.change(min: 30)) do
+          described_class.new.perform
 
-            expect(Zerodha::Aggregate15MinuteCandleJob.jobs.size).to eq(1)
-          end
+          expect(Zerodha::Aggregate15MinuteCandleJob.jobs.size).to eq(1)
         end
       end
 
       it 'enqueues Aggregate15MinuteCandleJob at minute 45' do
-        Sidekiq::Testing.fake! do
-          travel_to(Time.current.change(min: 45)) do
-            described_class.new.perform
+        travel_to(Time.current.change(min: 45)) do
+          described_class.new.perform
 
-            expect(Zerodha::Aggregate15MinuteCandleJob.jobs.size).to eq(1)
-          end
+          expect(Zerodha::Aggregate15MinuteCandleJob.jobs.size).to eq(1)
         end
       end
 
-      it 'schedules SyncHistoricalCandleJob to run in 1 minute' do
-        Sidekiq::Testing.fake! do
-          travel_to(Time.current.change(min: 15)) do
-            described_class.new.perform
+      it 'does not schedule SyncHistoricalCandleJob at 15-minute boundaries' do
+        travel_to(Time.current.change(min: 15)) do
+          described_class.new.perform
 
-            expect(Zerodha::SyncHistoricalCandleJob.jobs.size).to eq(1)
-            job = Zerodha::SyncHistoricalCandleJob.jobs.first
-            expect(job['args'].first).to have_key('from_timestamp')
-          end
+          expect(Zerodha::SyncHistoricalCandleJob.jobs.size).to eq(0)
         end
       end
     end
 
     context 'when current time is not at a 15-minute boundary' do
       it 'does not enqueue Aggregate15MinuteCandleJob at minute 5' do
-        Sidekiq::Testing.fake! do
-          travel_to(Time.current.change(min: 5)) do
-            described_class.new.perform
+        travel_to(Time.current.change(min: 5)) do
+          described_class.new.perform
 
-            expect(Zerodha::Aggregate15MinuteCandleJob.jobs.size).to eq(0)
-          end
+          expect(Zerodha::Aggregate15MinuteCandleJob.jobs.size).to eq(0)
         end
       end
 
       it 'does not enqueue Aggregate15MinuteCandleJob at minute 23' do
-        Sidekiq::Testing.fake! do
-          travel_to(Time.current.change(min: 23)) do
-            described_class.new.perform
+        travel_to(Time.current.change(min: 23)) do
+          described_class.new.perform
 
-            expect(Zerodha::Aggregate15MinuteCandleJob.jobs.size).to eq(0)
-          end
+          expect(Zerodha::Aggregate15MinuteCandleJob.jobs.size).to eq(0)
+        end
+      end
+
+      it 'does not schedule SyncHistoricalCandleJob at non-hour boundaries' do
+        travel_to(Time.current.change(min: 23)) do
+          described_class.new.perform
+
+          expect(Zerodha::SyncHistoricalCandleJob.jobs.size).to eq(0)
+        end
+      end
+    end
+
+    context 'when current time is at an hourly boundary' do
+      it 'schedules SyncHistoricalCandleJob at minute 0' do
+        travel_to(Time.current.change(hour: 10, min: 0)) do
+          described_class.new.perform
+
+          expect(Zerodha::SyncHistoricalCandleJob.jobs.size).to eq(1)
+          job = Zerodha::SyncHistoricalCandleJob.jobs.first
+          expect(job['args'].first).to have_key('from_timestamp')
+        end
+      end
+
+      it 'sets from_timestamp to 9:15 AM for sync job' do
+        travel_to(Time.current.change(hour: 14, min: 0)) do
+          described_class.new.perform
+
+          job = Zerodha::SyncHistoricalCandleJob.jobs.first
+          from_timestamp = Time.parse(job['args'].first['from_timestamp'])
+          expect(from_timestamp.hour).to eq(9)
+          expect(from_timestamp.min).to eq(15)
         end
       end
     end

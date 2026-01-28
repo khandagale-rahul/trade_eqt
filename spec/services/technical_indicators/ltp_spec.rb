@@ -6,7 +6,7 @@ RSpec.describe TechnicalIndicators::Ltp do
   let(:data) { { 'day' => [ candle, candle ] } }
   let(:context) { { indicator_cache: {} } }
 
-  subject { described_class.new(instrument: instrument, data: data, context: context) }
+  subject { described_class.new(instrument_id: instrument.id, data: data, context: context) }
 
   describe '#value' do
     context 'during market hours' do

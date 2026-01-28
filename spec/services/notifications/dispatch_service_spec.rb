@@ -4,13 +4,6 @@ require 'sidekiq/testing'
 RSpec.describe Notifications::DispatchService do
   describe '.call' do
     let(:user) { create(:user) }
-    # Build notification without saving to avoid after_commit callback triggering dispatch
-    let(:notification) do
-      Notification.create!(recipient: user, notifiable: user, message: 'Test', type: 'Notification').tap do |n|
-        # Reset job queue after creation since after_commit will have triggered
-        Notifications::Telegram::SendJob.jobs.clear if defined?(Sidekiq::Testing)
-      end
-    end
 
     context 'when user has Telegram notifications enabled' do
       before do
@@ -18,9 +11,22 @@ RSpec.describe Notifications::DispatchService do
       end
 
       it 'enqueues a Telegram send job' do
+        # Use insert_all to bypass all callbacks including after_commit
+        result = Notification.insert_all([{
+          recipient_type: 'User',
+          recipient_id: user.id,
+          notifiable_type: 'User',
+          notifiable_id: user.id,
+          message: 'Test',
+          type: 'Notification',
+          created_at: Time.current,
+          updated_at: Time.current
+        }], returning: [:id])
+        notification = Notification.find(result.rows.first.first)
+
         Sidekiq::Testing.fake! do
-          # Clear any jobs from notification creation
           Notifications::Telegram::SendJob.jobs.clear
+
           expect {
             described_class.call(notification: notification)
           }.to change(Notifications::Telegram::SendJob.jobs, :size).by(1)
@@ -28,7 +34,22 @@ RSpec.describe Notifications::DispatchService do
       end
 
       it 'passes the notification ID to the job' do
+        # Use insert_all to bypass all callbacks including after_commit
+        result = Notification.insert_all([{
+          recipient_type: 'User',
+          recipient_id: user.id,
+          notifiable_type: 'User',
+          notifiable_id: user.id,
+          message: 'Test',
+          type: 'Notification',
+          created_at: Time.current,
+          updated_at: Time.current
+        }], returning: [:id])
+        notification = Notification.find(result.rows.first.first)
+
         Sidekiq::Testing.fake! do
+          Notifications::Telegram::SendJob.jobs.clear
+
           described_class.call(notification: notification)
 
           job = Notifications::Telegram::SendJob.jobs.last
@@ -44,6 +65,9 @@ RSpec.describe Notifications::DispatchService do
 
       it 'does not enqueue a job' do
         Sidekiq::Testing.fake! do
+          notification = Notification.create!(recipient: user, notifiable: user, message: 'Test', type: 'Notification')
+          Notifications::Telegram::SendJob.jobs.clear
+
           expect {
             described_class.call(notification: notification)
           }.not_to change(Notifications::Telegram::SendJob.jobs, :size)
@@ -58,6 +82,9 @@ RSpec.describe Notifications::DispatchService do
 
       it 'does not enqueue a job' do
         Sidekiq::Testing.fake! do
+          notification = Notification.create!(recipient: user, notifiable: user, message: 'Test', type: 'Notification')
+          Notifications::Telegram::SendJob.jobs.clear
+
           expect {
             described_class.call(notification: notification)
           }.not_to change(Notifications::Telegram::SendJob.jobs, :size)
@@ -66,10 +93,10 @@ RSpec.describe Notifications::DispatchService do
     end
 
     context 'when recipient is not a User' do
-      let(:notification) { create(:notification, recipient: nil) }
-
       it 'does not enqueue a job' do
         Sidekiq::Testing.fake! do
+          notification = create(:notification, recipient: nil)
+
           expect {
             described_class.call(notification: notification)
           }.not_to change(Notifications::Telegram::SendJob.jobs, :size)

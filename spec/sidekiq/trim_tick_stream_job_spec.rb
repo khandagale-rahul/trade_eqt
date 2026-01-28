@@ -36,6 +36,9 @@ RSpec.describe TrimTickStreamJob, type: :job do
 
     it 'can be enqueued' do
       Sidekiq::Testing.fake! do
+        described_class.jobs.clear
+        Sidekiq.redis { |conn| conn.flushdb }
+
         expect { described_class.perform_async }.to change(described_class.jobs, :size).by(1)
       end
     end

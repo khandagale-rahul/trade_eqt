@@ -1,6 +1,11 @@
 class Strategies::ScanExitRuleJob
   include Sidekiq::Job
 
+  queue_as :default
+  sidekiq_options backtrace: true,
+                  lock: :until_executed,
+                  on_conflict: { client: :log, server: :reject }
+
   def perform(execution_id)
     execution = Strategies::Execution.find_by(id: execution_id)
     strategy = execution.strategy
@@ -9,7 +14,7 @@ class Strategies::ScanExitRuleJob
     return if entered_instruments.empty?
 
     instrument_ids = RuleEvaluationService.new(
-      instruments: entered_instruments,
+      instruments: entered_instruments.distinct,
       rules: strategy.exit_rule
     ).call
 

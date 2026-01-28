@@ -36,7 +36,7 @@
           .col-md-12.form-group
             = form.fields_for :pre_rule_execution, @pre_rule_execution do |pre_rule_form|
               = form.label :select_instruments, class: 'form-label required'
-              = pre_rule_form.collection_select :instrument_ids, Instrument.order(:name), :id, :name, {}, { multiple: true, data: { controller: "select2" } }
+              = pre_rule_form.collection_select :instrument_ids, @instruments, :id, :name, {}, { multiple: true, data: { controller: "select2" } }
       .row.mb-3
         .col-md-6.form-group
           = form.label :entry_rule, class: "form-label required"

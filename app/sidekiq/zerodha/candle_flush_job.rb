@@ -1,6 +1,10 @@
 class Zerodha::CandleFlushJob
   include Sidekiq::Job
-  sidekiq_options backtrace: true
+
+  queue_as :default
+  sidekiq_options backtrace: true,
+                  lock: :until_executed,
+                  on_conflict: { client: :log, server: :reject }
 
   def perform
     bucket = (5.minutes.ago.to_i / 300) * 300

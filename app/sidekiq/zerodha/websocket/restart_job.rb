@@ -1,5 +1,7 @@
 class Zerodha::Websocket::RestartJob
   include Sidekiq::Job
+
+  queue_as :default
   sidekiq_options backtrace: true
 
   def perform(options)

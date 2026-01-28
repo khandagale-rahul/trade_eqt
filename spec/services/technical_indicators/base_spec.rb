@@ -6,11 +6,11 @@ RSpec.describe TechnicalIndicators::Base do
   let(:data) { { 'day' => [ candle ] } }
   let(:context) { { indicator_cache: {} } }
 
-  subject { described_class.new(instrument: instrument, data: data, context: context) }
+  subject { described_class.new(instrument_id: instrument.id, data: data, context: context) }
 
   describe '#initialize' do
-    it 'sets instrument' do
-      expect(subject.instrument).to eq(instrument)
+    it 'sets instrument_id' do
+      expect(subject.instrument_id).to eq(instrument.id)
     end
 
     it 'sets data' do
@@ -22,7 +22,7 @@ RSpec.describe TechnicalIndicators::Base do
     end
 
     it 'defaults context to empty hash' do
-      indicator = described_class.new(instrument: instrument, data: data)
+      indicator = described_class.new(instrument_id: instrument.id, data: data)
       expect(indicator.context).to eq({})
     end
   end

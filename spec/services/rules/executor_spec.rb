@@ -16,7 +16,7 @@ RSpec.describe Rules::Executor do
           dependencies: {}
         }
 
-        result = described_class.call(plan: plan, instrument: instrument, data: data)
+        result = described_class.call(plan: plan, instrument_id: instrument.id, data: data)
 
         expect(result).to be true
       end
@@ -30,7 +30,7 @@ RSpec.describe Rules::Executor do
           dependencies: {}
         }
 
-        result = described_class.call(plan: plan, instrument: instrument, data: data)
+        result = described_class.call(plan: plan, instrument_id: instrument.id, data: data)
 
         expect(result).to be false
       end
@@ -44,7 +44,7 @@ RSpec.describe Rules::Executor do
           dependencies: {}
         }
 
-        result = described_class.call(plan: plan, instrument: instrument, data: data)
+        result = described_class.call(plan: plan, instrument_id: instrument.id, data: data)
 
         expect(result).to be true
       end
@@ -58,7 +58,7 @@ RSpec.describe Rules::Executor do
           dependencies: {}
         }
 
-        result = described_class.call(plan: plan, instrument: instrument, data: data)
+        result = described_class.call(plan: plan, instrument_id: instrument.id, data: data)
 
         expect(result).to be true
       end
@@ -72,7 +72,7 @@ RSpec.describe Rules::Executor do
           dependencies: {}
         }
 
-        result = described_class.call(plan: plan, instrument: instrument, data: data)
+        result = described_class.call(plan: plan, instrument_id: instrument.id, data: data)
 
         expect(result).to be true
       end
@@ -86,7 +86,7 @@ RSpec.describe Rules::Executor do
           dependencies: {}
         }
 
-        result = described_class.call(plan: plan, instrument: instrument, data: data)
+        result = described_class.call(plan: plan, instrument_id: instrument.id, data: data)
 
         expect(result).to be true
       end
@@ -112,7 +112,7 @@ RSpec.describe Rules::Executor do
           dependencies: {}
         }
 
-        result = described_class.call(plan: plan, instrument: instrument, data: data)
+        result = described_class.call(plan: plan, instrument_id: instrument.id, data: data)
 
         expect(result).to be true
       end
@@ -136,7 +136,59 @@ RSpec.describe Rules::Executor do
           dependencies: {}
         }
 
-        result = described_class.call(plan: plan, instrument: instrument, data: data)
+        result = described_class.call(plan: plan, instrument_id: instrument.id, data: data)
+
+        expect(result).to be true
+      end
+
+      it 'short-circuits AND operator when left is false' do
+        # Left side is false, so right side should not be evaluated
+        # If right side were evaluated, it would cause an error due to missing interval
+        plan = {
+          type: :binary,
+          op: '&&',
+          left: {
+            type: :binary,
+            op: '>',
+            left: { type: :indicator, name: 'close', parameters: [ 'day', 0 ], key: [ 'close', 'day', 0 ] },
+            right: 200
+          },
+          right: {
+            type: :indicator,
+            name: 'close',
+            parameters: [ 'nonexistent', 0 ],
+            key: [ 'close', 'nonexistent', 0 ]
+          },
+          dependencies: {}
+        }
+
+        result = described_class.call(plan: plan, instrument_id: instrument.id, data: data)
+
+        expect(result).to be false
+      end
+
+      it 'short-circuits OR operator when left is true' do
+        # Left side is true, so right side should not be evaluated
+        # If right side were evaluated, it would cause an error due to missing interval
+        plan = {
+          type: :binary,
+          op: '||',
+          left: {
+            type: :binary,
+            op: '>',
+            left: { type: :indicator, name: 'close', parameters: [ 'day', 0 ], key: [ 'close', 'day', 0 ] },
+            right: 100
+          },
+          right: {
+            type: :indicator,
+            name: 'close',
+            parameters: [ 'nonexistent', 0 ],
+            key: [ 'close', 'nonexistent', 0 ]
+          },
+          dependencies: {}
+        }
+
+        result = described_class.call(plan: plan, instrument_id: instrument.id, data: data)
 
         expect(result).to be true
       end
@@ -152,7 +204,7 @@ RSpec.describe Rules::Executor do
           dependencies: {}
         }
 
-        result = described_class.call(plan: plan, instrument: instrument, data: data)
+        result = described_class.call(plan: plan, instrument_id: instrument.id, data: data)
 
         expect(result).to be true
       end
@@ -168,7 +220,7 @@ RSpec.describe Rules::Executor do
           dependencies: {}
         }
 
-        result = described_class.call(plan: plan, instrument: instrument, data: data)
+        result = described_class.call(plan: plan, instrument_id: instrument.id, data: data)
 
         expect(result).to be true
       end
@@ -184,7 +236,7 @@ RSpec.describe Rules::Executor do
           dependencies: {}
         }
 
-        result = described_class.call(plan: plan, instrument: instrument, data: data)
+        result = described_class.call(plan: plan, instrument_id: instrument.id, data: data)
 
         expect(result).to be true
       end
@@ -205,7 +257,7 @@ RSpec.describe Rules::Executor do
           dependencies: {}
         }
 
-        result = described_class.call(plan: plan, instrument: instrument, data: data)
+        result = described_class.call(plan: plan, instrument_id: instrument.id, data: data)
 
         expect(result).to be true # 110 + 10 = 120 > 100
       end
@@ -224,7 +276,7 @@ RSpec.describe Rules::Executor do
           dependencies: {}
         }
 
-        result = described_class.call(plan: plan, instrument: instrument, data: data)
+        result = described_class.call(plan: plan, instrument_id: instrument.id, data: data)
 
         expect(result).to be true # 110 - 20 = 90 < 100
       end
@@ -243,7 +295,7 @@ RSpec.describe Rules::Executor do
           dependencies: {}
         }
 
-        result = described_class.call(plan: plan, instrument: instrument, data: data)
+        result = described_class.call(plan: plan, instrument_id: instrument.id, data: data)
 
         expect(result).to be true # 110 * 2 = 220 > 200
       end
@@ -262,7 +314,7 @@ RSpec.describe Rules::Executor do
           dependencies: {}
         }
 
-        result = described_class.call(plan: plan, instrument: instrument, data: data)
+        result = described_class.call(plan: plan, instrument_id: instrument.id, data: data)
 
         expect(result).to be true # 110 / 2 = 55 == 55
       end
@@ -281,7 +333,7 @@ RSpec.describe Rules::Executor do
           dependencies: {}
         }
 
-        result = described_class.call(plan: plan, instrument: instrument, data: data)
+        result = described_class.call(plan: plan, instrument_id: instrument.id, data: data)
 
         expect(result).to be true # 110 % 100 = 10 == 10
       end
@@ -298,7 +350,7 @@ RSpec.describe Rules::Executor do
         }
 
         expect {
-          described_class.call(plan: plan, instrument: instrument, data: data)
+          described_class.call(plan: plan, instrument_id: instrument.id, data: data)
         }.to raise_error(SecurityError, /Invalid operator/)
       end
     end

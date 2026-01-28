@@ -6,6 +6,7 @@ import_daily_instrument_detail:
 sync_historical_candles_from_zerodha:
   cron: 0 16 * * 1-5
   class: Zerodha::SyncHistoricalCandleJob
+  queue: candle_sync
 
 # Websocket
 start_zerodha_websocket:
@@ -23,6 +24,11 @@ Zerodha::Websocket::HealthCheckJob:
 Zerodha::CandleFlushJob:
   cron: "*/5 9-15 * * 1-5"
   class: Zerodha::CandleFlushJob
+
+#Strategy
+Strategies::ScheduleExecutionJob:
+  cron: "*/5 9-15 * * 1-5"
+  class: Strategies::ScheduleExecutionJob
 
 # Maintenance Jobs
 trim_tick_stream:

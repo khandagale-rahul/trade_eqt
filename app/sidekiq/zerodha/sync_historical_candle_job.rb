@@ -1,6 +1,10 @@
 class Zerodha::SyncHistoricalCandleJob
   include Sidekiq::Job
-  sidekiq_options backtrace: true
+
+  queue_as :candle_sync
+  sidekiq_options backtrace: true,
+                  lock: :until_executed,
+                  on_conflict: { client: :log, server: :reject }
 
   API_RATE_LIMIT = 3
 
