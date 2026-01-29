@@ -40,6 +40,9 @@ module Rules
       case node[:type]
       when :binary
         op = node[:op]
+        operator_fn = OPERATOR_MAP[op]
+        raise SecurityError, "Invalid operator: #{op}" unless operator_fn
+
         left = eval_node(node[:left])
 
         if op == "&&"
@@ -53,9 +56,6 @@ module Rules
         end
 
         right = eval_node(node[:right])
-
-        operator_fn = OPERATOR_MAP[op]
-        raise SecurityError, "Invalid operator: #{op}" unless operator_fn
 
         operator_fn.call(left, right)
 

@@ -26,10 +26,7 @@ module TechnicalIndicators
       end
 
       def fetch_ltp_from_redis
-        pattern = "zerodha_candle:5m:#{instrument_id}:*"
-        keys = TradeEqt.redis.scan_each(match: pattern).to_a
-
-        TradeEqt.redis.hget(keys[-1], "c").to_f
+        TradeEqt.redis.get("zerodha:ltp:#{instrument_id}")&.to_f
       end
 
       def last_close_price

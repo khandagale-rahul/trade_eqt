@@ -12,13 +12,17 @@ class Strategies::ScanExitRuleJob
 
     entered_instruments = execution.entered_instruments
     return if entered_instruments.empty?
+    start_time = Time.now
 
     instrument_ids = RuleEvaluationService.new(
       instruments: entered_instruments.distinct,
       rules: strategy.exit_rule
     ).call
 
-    exit_rule_execution = execution.exit_rule_executions.create(executed_at: Time.current, executed_raw_rule: strategy.exit_rule)
+    exit_rule_execution = execution.exit_rule_executions.create(
+      executed_raw_rule: strategy.exit_rule,
+      execution_time_in_seconds: (Time.now - start_time)
+    )
     return if instrument_ids.empty?
 
     dispatch_notification(exit_rule_execution, strategy)

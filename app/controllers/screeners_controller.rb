@@ -20,6 +20,7 @@ class ScreenersController < ApplicationController
     @screener = current_user.screeners.new(screener_params)
 
     if @screener.save
+      evaluate_rule
       redirect_to @screener, notice: "Screener was successfully created."
     else
       render :new, status: :unprocessable_content
@@ -28,6 +29,7 @@ class ScreenersController < ApplicationController
 
   def update
     if @screener.update(screener_params)
+      evaluate_rule
       redirect_to @screener, notice: "Screener was successfully updated.", status: :see_other
     else
       render :edit, status: :unprocessable_content
@@ -40,25 +42,7 @@ class ScreenersController < ApplicationController
   end
 
   def scan
-    instrument_ids = RuleEvaluationService.new(
-      instruments: Instrument.available_for_trading, rules: @screener.raw_rules
-    ).call
-
-    @screener.rule_execution&.destroy
-
-    if instrument_ids.any?
-      rule_execution = @screener.create_rule_execution(executed_at: Time.current, executed_raw_rule: @screener.raw_rules)
-      rows = instrument_ids.map do |instrument_id|
-        {
-          rule_execution_id: rule_execution.id,
-          instrument_id: instrument_id,
-          created_at: Time.current,
-          updated_at: Time.current
-        }
-      end
-      RuleExecutions::Instrument.insert_all(rows)
-    end
-
+    evaluate_rule
     redirect_to @screener, notice: "Scanned Successfully"
   end
 
@@ -73,5 +57,31 @@ class ScreenersController < ApplicationController
         :status,
         :raw_rules
       ])
+    end
+
+    def evaluate_rule
+      start_time = Time.now
+
+      instrument_ids = RuleEvaluationService.new(
+        instruments: Instrument.available_for_trading,
+        rules: @screener.raw_rules
+      ).call
+
+      rule_execution = @screener.create_rule_execution(
+        executed_raw_rule: @screener.raw_rules,
+        execution_time_in_seconds: (Time.now - start_time)
+      )
+
+      if instrument_ids.any?
+        rows = instrument_ids.map do |instrument_id|
+          {
+            rule_execution_id: rule_execution.id,
+            instrument_id: instrument_id,
+            created_at: Time.current,
+            updated_at: Time.current
+          }
+        end
+        RuleExecutions::Instrument.insert_all(rows)
+      end
     end
 end

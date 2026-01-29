@@ -36,5 +36,6 @@ class Zerodha::Websocket::Tick::Aggregator
       keys: [ key ],
       argv: [ price, Time.now.to_i ]
     )
+    TradeEqt.redis.setex("zerodha:ltp:#{instrument_id}", 900, price)
   end
 end

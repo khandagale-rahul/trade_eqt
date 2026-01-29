@@ -59,7 +59,7 @@ module MarketData
           {
             instrument_ids: @instrument_ids,
             interval: Instruments::HistoricalCandle.intervals[interval],
-            from_time: (max_offset + 10).days.ago,
+            from_time: days_look_back_based_on(interval: interval, max_offset: max_offset),
             limit: max_offset + 1
           }
         ])
@@ -68,6 +68,17 @@ module MarketData
         next if candles.size < (max_offset + 1)
         result[instrument_id][interval] = candles
       end
+    end
+
+    def days_look_back_based_on(interval:, max_offset:)
+      candles_par_day = {
+        "5minute"  => 75,
+        "15minute" => 25,
+        "day" => 1
+      }
+      look_back_days = (max_offset + 10.0) / candles_par_day[interval]
+
+      look_back_days.ceil.days.ago.beginning_of_day
     end
   end
 end

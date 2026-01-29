@@ -23,8 +23,7 @@ class RuleEvaluationService
               filtered_instrument_ids << instrument.id
             end
           rescue => e
-            Rails.logger.error("[LTP] Redis fetch failed for #{instrument.id}: #{e.message}")
-            error_details = { method: instrument_id }
+            error_details = { method: instrument.id }
             Sentry.capture_exception(e, extra: error_details) if defined?(Sentry)
           end
         end
