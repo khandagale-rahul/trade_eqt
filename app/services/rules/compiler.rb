@@ -46,14 +46,21 @@ module Rules
         return
       end
 
-      key = [ node[:fn], node[:parameters][0] ]
-      dependencies[key] ||= 0
-      dependencies[key] = [ dependencies[key], node[:parameters][1], 1 ].max
+      set_ohlc_dependency(node)
     end
 
     def set_default_dependency
       key = [ "close", "day" ]
       dependencies[key] ||= 1
+    end
+
+    # open, high, low, close dependencies
+    def set_ohlc_dependency(node)
+      return unless [ "open", "high", "low", "close" ].include?(node[:fn])
+
+      key = [ node[:fn], node[:parameters][0] ]
+      dependencies[key] ||= 0
+      dependencies[key] = [ dependencies[key], node[:parameters][1], 1 ].max
     end
   end
 end
