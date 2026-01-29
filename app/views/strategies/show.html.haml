@@ -101,13 +101,13 @@
                 %thead.table-light
                   %tr
                     %th No.
-                    %th Executed At
+                    %th Execution Time
                     %th Instruments
                 %tbody
                   - @strategy.todays_execution.entry_rule_executions.order(id: :desc).each_with_index do |execution, index|
                     %tr
                       %td= index + 1
-                      %td= execution.executed_at.strftime("%I:%M:%S %p")
+                      %td= human_duration(execution.execution_time_in_seconds)
                       %td
                         - if execution.instruments.any?
                           %div{"data-controller": "modal"}
@@ -150,13 +150,13 @@
                 %thead.table-light
                   %tr
                     %th No.
-                    %th Executed At
+                    %th Execution Time
                     %th Instruments
                 %tbody
                   - @strategy.todays_execution.exit_rule_executions.order(id: :desc).each_with_index do |execution, index|
                     %tr
                       %td= index + 1
-                      %td= execution.executed_at.strftime("%I:%M:%S %p")
+                      %td= human_duration(execution.execution_time_in_seconds)
                       %td
                         - if execution.instruments.any?
                           %div{"data-controller": "modal"}

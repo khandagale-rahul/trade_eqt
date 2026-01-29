@@ -99,8 +99,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_26_185248) do
 
   create_table "rule_executions", force: :cascade do |t|
     t.datetime "created_at", null: false
-    t.datetime "executed_at", null: false
     t.text "executed_raw_rule", null: false
+    t.decimal "execution_time_in_seconds", precision: 20, scale: 10
     t.bigint "source_id", null: false
     t.string "source_type", null: false
     t.string "system_tag"

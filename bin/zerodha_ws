@@ -48,6 +48,8 @@ class ZerodhaWebsocketSupervisor
 
       sleep 1
     end
+  rescue => e
+    Rails.logger.error "#{e.message}"
   end
 
   private
@@ -91,7 +93,9 @@ class ZerodhaWebsocketSupervisor
   end
 
   def run_websocket
-    Zerodha::Websocket::ConnectionManager.call(batch: @options[:batch])
+    Thread.new do
+      Zerodha::Websocket::ConnectionManager.call(batch: @options[:batch])
+    end
   end
 
   def wait_until_stopped
@@ -103,6 +107,7 @@ class ZerodhaWebsocketSupervisor
   end
 
   def stop_previous_connection
+    Rails.logger.info "[WS] ??????? stopping previous connection"
     @redis.set(redis_ws_command_key, "stop")
 
     wait_until_stopped

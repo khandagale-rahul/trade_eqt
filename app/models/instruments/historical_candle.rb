@@ -19,4 +19,6 @@ class Instruments::HistoricalCandle < ApplicationRecord
             :timestamp,
             :volume,
             presence: true
+
+  scope :todays, -> { where(timestamp: Date.today.beginning_of_day..Date.today.end_of_day) }
 end
