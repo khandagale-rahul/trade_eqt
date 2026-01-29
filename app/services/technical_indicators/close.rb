@@ -5,7 +5,7 @@ module TechnicalIndicators
       offset   = normalize_offset(candle_number)
 
       cache_fetch("close:#{interval}:#{offset}") do
-        candle_at(interval, offset).close
+        candle_at(interval, offset)["close"]
       end
     end
   end
