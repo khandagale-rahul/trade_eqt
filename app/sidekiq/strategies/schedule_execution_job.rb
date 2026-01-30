@@ -1,5 +1,6 @@
 class Strategies::ScheduleExecutionJob
   include Sidekiq::Job
+  include JobLoggable
 
   queue_as :default
   sidekiq_options backtrace: true,
@@ -9,12 +10,25 @@ class Strategies::ScheduleExecutionJob
                   on_conflict: { client: :log, server: :reject }
 
   def perform
+    log_job_start
+    start_time = Time.now
+    scheduled_count = 0
+
     Strategy.deployed.includes(:todays_execution).find_each do |strategy|
       execution = strategy.todays_execution || strategy.create_todays_execution(initiated_at: Time.current)
 
+      job_logger.info({ message: "Scheduling scans for strategy", strategy_id: strategy.id, strategy_name: strategy.name, execution_id: execution.id })
+
       Strategies::ScanEntryRuleJob.perform_async(execution.id)
       Strategies::ScanExitRuleJob.perform_async(execution.id)
+
+      scheduled_count += 1
     end
+
+    log_job_end(start_time: start_time, strategies_scheduled: scheduled_count)
+  rescue => e
+    log_job_error(e)
+    raise
   end
 
   # All instances of this job are the same (no arguments)

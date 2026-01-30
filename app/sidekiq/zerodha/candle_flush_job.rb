@@ -1,5 +1,6 @@
 class Zerodha::CandleFlushJob
   include Sidekiq::Job
+  include JobLoggable
 
   queue_as :default
   sidekiq_options backtrace: true,
@@ -9,10 +10,17 @@ class Zerodha::CandleFlushJob
                   on_conflict: { client: :log, server: :reject }
 
   def perform
+    log_job_start
+    start_time = Time.now
+
     bucket = (5.minutes.ago.to_i / 300) * 300
     pattern = "zerodha_candle:5m:*:#{bucket}"
 
+    job_logger.info({ message: "Flushing candles from Redis", bucket: Time.at(bucket), pattern: pattern })
+
     keys = TradeEqt.redis.scan_each(match: pattern).to_a
+    job_logger.info({ message: "Found Redis keys", key_count: keys.size })
+
     mapping = Instruments::Broker.zerodha.pluck(:token, :instrument_id).to_h
 
     candles = []
@@ -34,13 +42,23 @@ class Zerodha::CandleFlushJob
       }
     end
 
-    Instruments::HistoricalCandle.upsert_all(
-      candles,
-      unique_by: [ :instrument_id, :interval, :timestamp ]
-    ) if candles.any?
+    if candles.any?
+      Instruments::HistoricalCandle.upsert_all(
+        candles,
+        unique_by: [ :instrument_id, :interval, :timestamp ]
+      )
+      job_logger.info({ message: "Flushed candles to database", candle_count: candles.size })
+    else
+      job_logger.info({ message: "No candles to flush" })
+    end
 
     # Chain aggregation jobs
     trigger_aggregation_jobs
+
+    log_job_end(start_time: start_time, candles_flushed: candles.size)
+  rescue => e
+    log_job_error(e)
+    raise
   end
 
   # All instances of this job are the same (no arguments)

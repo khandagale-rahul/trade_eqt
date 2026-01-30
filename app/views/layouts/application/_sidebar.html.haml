@@ -19,6 +19,10 @@
               %i.nav-icon.bi.bi-people
               %p Users
           %hr{style: "color: #c2c7d0;"}
+          %li.nav-item
+            = nav_link(admin_job_logs_path, class: 'nav-link') do
+              %i.nav-icon.bi.bi-file-text
+              %p Job Logs
           %li.nav-item.mt-auto
             = nav_link(admin_setting_path, class: 'nav-link') do
               %i.nav-icon.bi.bi-gear

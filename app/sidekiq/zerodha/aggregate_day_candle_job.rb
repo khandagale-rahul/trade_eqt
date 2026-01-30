@@ -1,5 +1,6 @@
 class Zerodha::AggregateDayCandleJob
   include Sidekiq::Job
+  include JobLoggable
 
   queue_as :default
   sidekiq_options backtrace: true,
@@ -12,7 +13,11 @@ class Zerodha::AggregateDayCandleJob
   MARKET_OPEN_MINUTE = 15
 
   def perform
+    log_job_start
+    start_time = Time.now
+
     today_open = Date.current.in_time_zone
+    job_logger.info({ message: "Aggregating day candles", date: today_open.to_date })
 
     # Get all instruments with 5-minute candles today
     instrument_ids = Instruments::HistoricalCandle
@@ -21,9 +26,19 @@ class Zerodha::AggregateDayCandleJob
       .distinct
       .pluck(:instrument_id)
 
+    job_logger.info({ message: "Found instruments to aggregate", instrument_count: instrument_ids.size })
+
+    candles_created = 0
     instrument_ids.each do |instrument_id|
-      aggregate_day_candle(instrument_id, today_open)
+      if aggregate_day_candle(instrument_id, today_open)
+        candles_created += 1
+      end
     end
+
+    log_job_end(start_time: start_time, candles_created: candles_created)
+  rescue => e
+    log_job_error(e)
+    raise
   end
 
   # All instances of this job are the same (no arguments)
@@ -39,7 +54,7 @@ class Zerodha::AggregateDayCandleJob
       .where("timestamp >= ?", today_open)
       .order(:timestamp)
 
-    return if five_min_candles.empty?
+    return false if five_min_candles.empty?
 
     day_candle = Instruments::HistoricalCandle.find_or_initialize_by(
       instrument_id: instrument_id,
@@ -56,5 +71,6 @@ class Zerodha::AggregateDayCandleJob
     )
 
     day_candle.save!
+    true
   end
 end

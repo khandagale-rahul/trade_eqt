@@ -1,0 +1,209 @@
+- content_for :title, "#{@job_name.titleize} - Job Logs"
+
+.container-fluid
+  .row
+    .col-12
+      .card
+        .card-header
+          %h3.card-title
+            %i.bi.bi-file-text.me-2
+            = @job_name.split("/").last.titleize
+            - if @job_name.include?("/")
+              %small.text-muted
+                = "(#{@job_name.split('/')[0..-2].join('/').titleize})"
+          .card-tools
+            = link_to admin_job_logs_path, class: "btn btn-sm btn-secondary me-2" do
+              %i.bi.bi-arrow-left
+              Back to List
+            = link_to download_admin_job_log_path(@job_name), class: "btn btn-sm btn-primary" do
+              %i.bi.bi-download
+              Download Log
+
+        .card-body
+          / Log metadata
+          .row.mb-3
+            .col-md-3
+              .d-flex.align-items-center
+                %i.bi.bi-file-earmark.me-2
+                %div
+                  %small.text-muted File Size
+                  %div.fw-bold
+                    = "#{@metadata[:size_mb]} MB"
+            .col-md-3
+              .d-flex.align-items-center
+                %i.bi.bi-list-ol.me-2
+                %div
+                  %small.text-muted Total Lines
+                  %div.fw-bold
+                    = number_with_delimiter(@metadata[:line_count])
+            .col-md-3
+              .d-flex.align-items-center
+                %i.bi.bi-clock.me-2
+                %div
+                  %small.text-muted Last Modified
+                  %div.fw-bold
+                    = time_ago_in_words(@metadata[:modified_at])
+                    ago
+            .col-md-3
+              .d-flex.align-items-center
+                %i.bi.bi-bar-chart.me-2
+                %div
+                  %small.text-muted Log Levels
+                  %div
+                    - if @level_stats["ERROR"]&.positive?
+                      %span.badge.bg-danger.me-1
+                        = "#{@level_stats['ERROR']} ERROR"
+                    - if @level_stats["WARN"]&.positive?
+                      %span.badge.bg-warning.text-dark.me-1
+                        = "#{@level_stats['WARN']} WARN"
+                    - if @level_stats["INFO"]&.positive?
+                      %span.badge.bg-info.me-1
+                        = "#{@level_stats['INFO']} INFO"
+
+          %hr
+
+          / Controls
+          = form_with url: admin_job_log_path(@job_name), method: :get, class: "row g-3 mb-3" do |f|
+            .col-md-3
+              %label.form-label Lines to Show
+              = select_tag :lines, options_for_select([["Last 100", 100], ["Last 500", 500], ["Last 1,000", 1000], ["Last 5,000", 5000], ["Last 10,000", 10000]], @lines), class: "form-select"
+            .col-md-3
+              %label.form-label Filter by Level
+              = select_tag :level, options_for_select([["All Levels", ""], ["ERROR", "ERROR"], ["WARN", "WARN"], ["INFO", "INFO"], ["DEBUG", "DEBUG"]], @level_filter), class: "form-select"
+            .col-md-4
+              %label.form-label Search
+              = text_field_tag :search, @search_query, class: "form-control", placeholder: "Search logs..."
+            .col-md-2.d-flex.align-items-end
+              = submit_tag "Apply", class: "btn btn-primary w-100"
+
+          / Auto-refresh controls
+          .mb-3
+            .form-check.form-switch
+              %input.form-check-input#autoRefresh{type: "checkbox"}
+              %label.form-check-label{for: "autoRefresh"}
+                Auto-refresh every 5 seconds
+            %small.text-muted
+              Showing
+              = @log_content.size
+              lines
+              - if @search_query.present?
+                matching "#{@search_query}"
+              - elsif @level_filter.present?
+                with level #{@level_filter}
+
+          / Log content
+          .log-viewer.bg-dark.text-white.p-3{style: "max-height: 600px; overflow-y: auto; font-family: 'Courier New', monospace; font-size: 0.875rem;"}
+            - if @log_content.empty?
+              .text-center.text-muted.py-5
+                %i.bi.bi-inbox.display-4.d-block.mb-2
+                %p No log entries found
+            - else
+              - @log_content.each do |line|
+                .log-line{class: log_line_class(line)}
+                  = line
+
+:css
+  .log-viewer {
+    border-radius: 4px;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+  }
+
+  .log-line {
+    padding: 2px 0;
+    line-height: 1.4;
+  }
+
+  .log-line.error {
+    background-color: rgba(220, 53, 69, 0.2);
+    color: #ff6b6b;
+  }
+
+  .log-line.warn {
+    background-color: rgba(255, 193, 7, 0.2);
+    color: #ffd93d;
+  }
+
+  .log-line.info {
+    color: #a8dadc;
+  }
+
+  .log-line.debug {
+    color: #b8b8b8;
+  }
+
+:javascript
+  (function() {
+    const autoRefreshCheckbox = document.getElementById('autoRefresh');
+    const logViewer = document.querySelector('.log-viewer');
+    let refreshInterval = null;
+
+    // Scroll to bottom initially
+    if (logViewer) {
+      logViewer.scrollTop = logViewer.scrollHeight;
+    }
+
+    if (!autoRefreshCheckbox) return;
+
+    autoRefreshCheckbox.addEventListener('change', function() {
+      if (this.checked) {
+        refreshInterval = setInterval(refreshLogs, 5000);
+      } else {
+        if (refreshInterval) {
+          clearInterval(refreshInterval);
+          refreshInterval = null;
+        }
+      }
+    });
+
+    function refreshLogs() {
+      const jobName = #{@job_name.to_json};
+      const lines = document.querySelector('select[name="lines"]').value;
+
+      fetch(`/admin/job_logs/${jobName}/tail?lines=${lines}`, {
+        headers: {
+          'Accept': 'application/json'
+        }
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          updateLogContent(data.content);
+        }
+      })
+      .catch(error => {
+        console.error('Error refreshing logs:', error);
+      });
+    }
+
+    function updateLogContent(lines) {
+      if (!logViewer) return;
+
+      const wasAtBottom = logViewer.scrollTop + logViewer.clientHeight >= logViewer.scrollHeight - 10;
+
+      logViewer.innerHTML = '';
+
+      if (lines.length === 0) {
+        logViewer.innerHTML = '<div class="text-center text-muted py-5"><i class="bi bi-inbox display-4 d-block mb-2"></i><p>No log entries found</p></div>';
+      } else {
+        lines.forEach(line => {
+          const div = document.createElement('div');
+          div.className = 'log-line ' + getLogLineClass(line);
+          div.textContent = line;
+          logViewer.appendChild(div);
+        });
+      }
+
+      if (wasAtBottom) {
+        logViewer.scrollTop = logViewer.scrollHeight;
+      }
+    }
+
+    function getLogLineClass(line) {
+      if (line.includes('[ERROR]')) return 'error';
+      if (line.includes('[WARN]')) return 'warn';
+      if (line.includes('[INFO]')) return 'info';
+      if (line.includes('[DEBUG]')) return 'debug';
+      return '';
+    }
+  })();

@@ -42,6 +42,9 @@ RSpec.describe Zerodha::Websocket::RestartJob, type: :job do
 
     it 'stores the correct arguments when enqueued' do
       Sidekiq::Testing.fake! do
+        described_class.jobs.clear
+        Sidekiq.redis { |conn| conn.flushdb }
+
         described_class.perform_async({ 'batch' => 1 })
 
         expect(described_class.jobs.last['args']).to eq([ { 'batch' => 1 } ])
