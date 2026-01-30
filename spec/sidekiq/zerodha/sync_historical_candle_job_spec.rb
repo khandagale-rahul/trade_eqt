@@ -18,24 +18,36 @@ RSpec.describe Zerodha::SyncHistoricalCandleJob, type: :job do
         from_timestamp = 35.days.ago
         to_timestamp = Time.now
 
-        expect(Rails.logger).to receive(:error).with('Error: Date Range should be less than or equal to 30 days')
+        job = described_class.new
+        logger = instance_double(Logger)
+        allow(job).to receive(:job_logger).and_return(logger)
+        allow(logger).to receive(:info)
+        allow(logger).to receive(:error)
 
-        described_class.new.perform({
+        job.perform({
           'from_timestamp' => from_timestamp.to_s,
           'to_timestamp' => to_timestamp.to_s
         })
+
+        expect(logger).to have_received(:error).with(hash_including(message: "Date range exceeds 30 days"))
       end
 
       it 'logs error when to_timestamp is before from_timestamp' do
         from_timestamp = Time.now
         to_timestamp = 1.day.ago
 
-        expect(Rails.logger).to receive(:error).with('Error: Invalid Date Range')
+        job = described_class.new
+        logger = instance_double(Logger)
+        allow(job).to receive(:job_logger).and_return(logger)
+        allow(logger).to receive(:info)
+        allow(logger).to receive(:error)
 
-        described_class.new.perform({
+        job.perform({
           'from_timestamp' => from_timestamp.to_s,
           'to_timestamp' => to_timestamp.to_s
         })
+
+        expect(logger).to have_received(:error).with(hash_including(message: "Invalid date range"))
       end
     end
 
@@ -154,10 +166,17 @@ RSpec.describe Zerodha::SyncHistoricalCandleJob, type: :job do
 
     context 'when zerodha API configuration does not exist' do
       it 'logs error and returns early without processing instruments' do
-        expect(Rails.logger).to receive(:error).with('Zerodha API Configuration is missing')
+        job = described_class.new
+        logger = instance_double(Logger)
+        allow(job).to receive(:job_logger).and_return(logger)
+        allow(logger).to receive(:info)
+        allow(logger).to receive(:error)
+
         expect(Instruments::HistoricalCandles::ZerodhaImportService).not_to receive(:new)
 
-        described_class.new.perform({ from_timestamp: 1.day.ago.to_s, to_timestamp: Time.now.to_s }.stringify_keys)
+        job.perform({ from_timestamp: 1.day.ago.to_s, to_timestamp: Time.now.to_s }.stringify_keys)
+
+        expect(logger).to have_received(:error).with(hash_including(message: "Zerodha API Configuration is missing"))
       end
     end
 
@@ -171,10 +190,17 @@ RSpec.describe Zerodha::SyncHistoricalCandleJob, type: :job do
       end
 
       it 'logs error and returns early without processing instruments' do
-        expect(Rails.logger).to receive(:error).with('Zerodha API Configuration is missing')
+        job = described_class.new
+        logger = instance_double(Logger)
+        allow(job).to receive(:job_logger).and_return(logger)
+        allow(logger).to receive(:info)
+        allow(logger).to receive(:error)
+
         expect(Instruments::HistoricalCandles::ZerodhaImportService).not_to receive(:new)
 
-        described_class.new.perform({ from_timestamp: 1.day.ago.to_s, to_timestamp: Time.now.to_s }.stringify_keys)
+        job.perform({ from_timestamp: 1.day.ago.to_s, to_timestamp: Time.now.to_s }.stringify_keys)
+
+        expect(logger).to have_received(:error).with(hash_including(message: "Zerodha API Configuration is missing"))
       end
     end
 

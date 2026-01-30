@@ -1,5 +1,6 @@
 class Notifications::Telegram::SendJob
   include Sidekiq::Job
+  include JobLoggable
 
   queue_as :default
   sidekiq_options backtrace: true,
@@ -9,12 +10,28 @@ class Notifications::Telegram::SendJob
                   on_conflict: { client: :log, server: :reject }
 
   def perform(notification_id)
+    log_job_start(notification_id: notification_id)
+    start_time = Time.now
+
     notification = Notification.find(notification_id)
-    return if notification.sent?
+
+    if notification.sent?
+      job_logger.info({ message: "Notification already sent", notification_id: notification_id })
+      return
+    end
 
     recipient = notification.recipient
-    return unless recipient.is_a?(User) && recipient.telegram_notification_enabled?
-    return if recipient.telegram_chat_id.blank?
+    unless recipient.is_a?(User) && recipient.telegram_notification_enabled?
+      job_logger.info({ message: "Telegram notifications disabled for recipient", notification_id: notification_id, recipient_id: recipient.id })
+      return
+    end
+
+    if recipient.telegram_chat_id.blank?
+      job_logger.warn({ message: "Telegram chat ID missing for recipient", notification_id: notification_id, recipient_id: recipient.id })
+      return
+    end
+
+    job_logger.info({ message: "Sending Telegram notification", notification_id: notification_id, recipient_id: recipient.id, chat_id: recipient.telegram_chat_id })
 
     api_service = Notifications::Telegram::ApiService.new
     response = api_service.send_message(
@@ -22,11 +39,18 @@ class Notifications::Telegram::SendJob
       text: notification.message
     )
 
-    notification.mark_as_sent! if response[:success]
+    if response[:success]
+      notification.mark_as_sent!
+      job_logger.info({ message: "Notification sent successfully", notification_id: notification_id })
+      log_job_end(start_time: start_time, status: "sent")
+    else
+      job_logger.error({ message: "Failed to send notification", notification_id: notification_id, error: response[:error] })
+      log_job_end(start_time: start_time, status: "failed")
+    end
   rescue ActiveRecord::RecordNotFound => e
-    Rails.logger.warn("Telegram notification failed: Notification #{notification_id} not found")
+    job_logger.warn({ message: "Notification not found", notification_id: notification_id })
   rescue => e
-    Rails.logger.error("Telegram notification #{notification_id} failed: #{e.message}")
+    log_job_error(e, notification_id: notification_id)
     Sentry.capture_exception(e) if defined?(Sentry)
     raise
   end

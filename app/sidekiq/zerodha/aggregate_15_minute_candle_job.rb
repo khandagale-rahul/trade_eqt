@@ -1,5 +1,6 @@
 class Zerodha::Aggregate15MinuteCandleJob
   include Sidekiq::Job
+  include JobLoggable
 
   queue_as :default
   sidekiq_options backtrace: true,
@@ -9,9 +10,14 @@ class Zerodha::Aggregate15MinuteCandleJob
                   on_conflict: { client: :log, server: :reject }
 
   def perform
+    log_job_start
+    start_time = Time.now
+
     # Calculate the 15-minute bucket that just completed
     bucket_end = Time.current.beginning_of_minute
     bucket_start = bucket_end - 15.minutes
+
+    job_logger.info({ message: "Aggregating 15-minute candles", bucket_start: bucket_start, bucket_end: bucket_end })
 
     # The 3 5-minute timestamps that make up this 15-minute period
     five_min_timestamps = [
@@ -27,7 +33,12 @@ class Zerodha::Aggregate15MinuteCandleJob
       .having("COUNT(DISTINCT timestamp) = 3")
       .pluck(:instrument_id)
 
-    return if instrument_ids.empty?
+    if instrument_ids.empty?
+      job_logger.info({ message: "No instruments with complete 5-minute candles", bucket_start: bucket_start })
+      return
+    end
+
+    job_logger.info({ message: "Found instruments to aggregate", instrument_count: instrument_ids.size })
 
     # Fetch and aggregate
     candles_to_insert = instrument_ids.filter_map do |instrument_id|
@@ -52,10 +63,18 @@ class Zerodha::Aggregate15MinuteCandleJob
       }
     end
 
-    Instruments::HistoricalCandle.upsert_all(
-      candles_to_insert,
-      unique_by: [ :instrument_id, :interval, :timestamp ]
-    ) if candles_to_insert.any?
+    if candles_to_insert.any?
+      Instruments::HistoricalCandle.upsert_all(
+        candles_to_insert,
+        unique_by: [ :instrument_id, :interval, :timestamp ]
+      )
+      job_logger.info({ message: "Upserted 15-minute candles", candle_count: candles_to_insert.size })
+    end
+
+    log_job_end(start_time: start_time, candles_created: candles_to_insert.size)
+  rescue => e
+    log_job_error(e)
+    raise
   end
 
   # All instances of this job are the same (no arguments)
