@@ -1,5 +1,6 @@
 class TrimTickStreamJob
   include Sidekiq::Job
+  include JobLoggable
 
   queue_as :default
   sidekiq_options backtrace: true,
@@ -9,11 +10,27 @@ class TrimTickStreamJob
                   on_conflict: { client: :log, server: :reject }
 
   def perform
-    TradeEqt.redis.xtrim(
+    log_job_start
+    start_time = Time.now
+
+    job_logger.info({ message: "Trimming tick stream", max_length: 1_000_000 })
+
+    entries_before = TradeEqt.redis.xlen("stream:ticks")
+
+    trimmed = TradeEqt.redis.xtrim(
       "stream:ticks",
       1_000_000,
       approximate: true
     )
+
+    entries_after = TradeEqt.redis.xlen("stream:ticks")
+
+    job_logger.info({ message: "Trimmed tick stream", entries_before: entries_before, entries_after: entries_after, trimmed_count: trimmed })
+
+    log_job_end(start_time: start_time, entries_trimmed: trimmed)
+  rescue => e
+    log_job_error(e)
+    raise
   end
 
   # All instances of this job are the same (no arguments)

@@ -50,6 +50,12 @@ Rails.application.routes.draw do
       post :set_telegram_webhook
       delete :delete_telegram_webhook
     end
+    resources :job_logs, only: [ :index, :show ] do
+      member do
+        get :download
+        get :tail
+      end
+    end
   end
 
   namespace :zerodha do

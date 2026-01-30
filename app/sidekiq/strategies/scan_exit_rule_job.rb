@@ -1,5 +1,6 @@
 class Strategies::ScanExitRuleJob
   include Sidekiq::Job
+  include JobLoggable
 
   queue_as :default
   sidekiq_options backtrace: true,
@@ -9,12 +10,21 @@ class Strategies::ScanExitRuleJob
                   on_conflict: { client: :log, server: :reject }
 
   def perform(execution_id)
+    log_job_start(execution_id: execution_id)
+    start_time = Time.now
+
     execution = Strategies::Execution.find_by(id: execution_id)
     strategy = execution.strategy
 
+    job_logger.info({ message: "Loaded strategy", strategy_id: strategy.id, strategy_name: strategy.name })
+
     entered_instruments = execution.entered_instruments
-    return if entered_instruments.empty?
-    start_time = Time.now
+    if entered_instruments.empty?
+      job_logger.info({ message: "No entered instruments to check for exit", strategy_id: strategy.id })
+      return
+    end
+
+    job_logger.info({ message: "Checking exit rules", instrument_count: entered_instruments.size })
 
     instrument_ids = RuleEvaluationService.new(
       instruments: entered_instruments.distinct,
@@ -25,7 +35,14 @@ class Strategies::ScanExitRuleJob
       executed_raw_rule: strategy.exit_rule,
       execution_time_in_seconds: (Time.now - start_time)
     )
-    return if instrument_ids.empty?
+
+    if instrument_ids.empty?
+      job_logger.info({ message: "No instruments matched exit rules", strategy_id: strategy.id })
+      log_job_end(start_time: start_time, exited_instruments: 0)
+      return
+    end
+
+    job_logger.info({ message: "Instruments matched exit rules", exited_count: instrument_ids.size })
 
     dispatch_notification(exit_rule_execution, strategy)
 
@@ -38,6 +55,11 @@ class Strategies::ScanExitRuleJob
       }
     end
     RuleExecutions::Instrument.insert_all(rows)
+
+    log_job_end(start_time: start_time, exited_instruments: instrument_ids.size)
+  rescue => e
+    log_job_error(e, execution_id: execution_id)
+    raise
   end
 
   # Only execution_id determines uniqueness

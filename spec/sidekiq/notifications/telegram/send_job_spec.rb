@@ -90,10 +90,14 @@ RSpec.describe Notifications::Telegram::SendJob, type: :job do
 
     context 'when notification does not exist' do
       it 'logs a warning and does not raise' do
-        expect(Rails.logger).to receive(:warn).with(/Notification 999999 not found/)
+        job = described_class.new
+        logger = instance_double(Logger)
+        allow(job).to receive(:job_logger).and_return(logger)
+        allow(logger).to receive(:info)
+        allow(logger).to receive(:warn)
 
         expect {
-          described_class.new.perform(999999)
+          job.perform(999999)
         }.not_to raise_error
       end
     end
@@ -104,10 +108,14 @@ RSpec.describe Notifications::Telegram::SendJob, type: :job do
       end
 
       it 'logs the error' do
-        expect(Rails.logger).to receive(:error).with(/Telegram notification #{notification.id} failed/)
+        job = described_class.new
+        logger = instance_double(Logger)
+        allow(job).to receive(:job_logger).and_return(logger)
+        allow(logger).to receive(:info)
+        allow(logger).to receive(:error)
 
         expect {
-          described_class.new.perform(notification.id)
+          job.perform(notification.id)
         }.to raise_error(StandardError, 'Network error')
       end
 

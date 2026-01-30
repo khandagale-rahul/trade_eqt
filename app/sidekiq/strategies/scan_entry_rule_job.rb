@@ -1,5 +1,6 @@
 class Strategies::ScanEntryRuleJob
   include Sidekiq::Job
+  include JobLoggable
 
   queue_as :default
   sidekiq_options backtrace: true,
@@ -9,15 +10,26 @@ class Strategies::ScanEntryRuleJob
                   on_conflict: { client: :log, server: :reject }
 
   def perform(execution_id)
-    return if Time.now.strftime("%H").to_i >= 15
+    log_job_start(execution_id: execution_id)
+    start_time = Time.now
+
+    if Time.now.strftime("%H").to_i >= 15
+      job_logger.info({ message: "Skipping scan - after market hours", execution_id: execution_id })
+      return
+    end
 
     execution = Strategies::Execution.find_by(id: execution_id)
     strategy = execution.strategy
 
-    instruments = strategy.instruments_to_scan
-    return if instruments.empty?
+    job_logger.info({ message: "Loaded strategy", strategy_id: strategy.id, strategy_name: strategy.name })
 
-    start_time = Time.now
+    instruments = strategy.instruments_to_scan
+    if instruments.empty?
+      job_logger.info({ message: "No instruments to scan", strategy_id: strategy.id })
+      return
+    end
+
+    job_logger.info({ message: "Starting rule evaluation", instrument_count: instruments.size })
 
     instrument_ids = RuleEvaluationService.new(
       instruments: instruments,
@@ -28,7 +40,14 @@ class Strategies::ScanEntryRuleJob
       executed_raw_rule: strategy.entry_rule,
       execution_time_in_seconds: (Time.now - start_time)
     )
-    return if instrument_ids.empty?
+
+    if instrument_ids.empty?
+      job_logger.info({ message: "No instruments matched entry rules", strategy_id: strategy.id })
+      log_job_end(start_time: start_time, matched_instruments: 0)
+      return
+    end
+
+    job_logger.info({ message: "Instruments matched entry rules", matched_count: instrument_ids.size })
 
     dispatch_notification(entry_rule_execution, strategy)
 
@@ -41,6 +60,11 @@ class Strategies::ScanEntryRuleJob
       }
     end
     RuleExecutions::Instrument.insert_all(rows)
+
+    log_job_end(start_time: start_time, matched_instruments: instrument_ids.size)
+  rescue => e
+    log_job_error(e, execution_id: execution_id)
+    raise
   end
 
   # Only execution_id determines uniqueness

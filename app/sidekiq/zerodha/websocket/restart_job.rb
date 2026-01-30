@@ -1,5 +1,6 @@
 class Zerodha::Websocket::RestartJob
   include Sidekiq::Job
+  include JobLoggable
 
   queue_as :default
   sidekiq_options backtrace: true,
@@ -9,11 +10,22 @@ class Zerodha::Websocket::RestartJob
                   on_conflict: { client: :log, server: :reject }
 
   def perform(options)
+    log_job_start(batch: options["batch"])
+    start_time = Time.now
+
     @redis_connection = Redis.new(
                           url: ENV.fetch("REDIS_WS_URL", "redis://localhost:6379/1")
                         )
 
-    @redis_connection.set("zerodha:ws#{options['batch']}:command", "restart")
+    batch = options["batch"]
+    job_logger.info({ message: "Dispatching restart command to WebSocket process", batch: batch })
+
+    @redis_connection.set("zerodha:ws#{batch}:command", "restart")
+
+    log_job_end(start_time: start_time, batch: batch)
+  rescue => e
+    log_job_error(e, batch: options["batch"])
+    raise
   end
 
   # Only the batch number determines uniqueness

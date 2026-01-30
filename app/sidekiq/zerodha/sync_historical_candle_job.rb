@@ -1,5 +1,6 @@
 class Zerodha::SyncHistoricalCandleJob
   include Sidekiq::Job
+  include JobLoggable
 
   queue_as :candle_sync
   sidekiq_options backtrace: true,
@@ -11,22 +12,43 @@ class Zerodha::SyncHistoricalCandleJob
   API_RATE_LIMIT = 3
 
   def perform(options = {})
+    log_job_start(options: options)
+    start_time = Time.now
+
     from_timestamp = options["from_timestamp"].presence ? Time.parse(options["from_timestamp"].to_s) : Time.now.change(hour: 9, min: 15)
     to_timestamp = options["to_timestamp"].presence ? Time.parse(options["to_timestamp"].to_s) : Time.now
 
-    return Rails.logger.error("Error: Date Range should be less than or equal to 30 days") if ((to_timestamp-from_timestamp)/1.day).round > 30
-    return Rails.logger.error("Error: Invalid Date Range") if to_timestamp < from_timestamp
+    if ((to_timestamp - from_timestamp) / 1.day).round > 30
+      job_logger.error({ message: "Date range exceeds 30 days", from: from_timestamp, to: to_timestamp })
+      return
+    end
+
+    if to_timestamp < from_timestamp
+      job_logger.error({ message: "Invalid date range", from: from_timestamp, to: to_timestamp })
+      return
+    end
+
+    job_logger.info({ message: "Syncing historical candles", from: from_timestamp, to: to_timestamp })
 
     set_zerodha_api_service
     if @zerodha_api_service.nil?
-      Rails.logger.error("Zerodha API Configuration is missing")
+      job_logger.error({ message: "Zerodha API Configuration is missing" })
       return
     end
 
     from_timestamp = from_timestamp.strftime("%Y-%m-%d %H:%M:%S")
     to_timestamp = to_timestamp.strftime("%Y-%m-%d %H:%M:%S")
 
+    instruments_processed = 0
+    intervals_synced = 0
+
     Instrument.available_for_trading.find_each(batch_size: 100) do |instrument|
+      instruments_processed += 1
+
+      if instruments_processed % 100 == 0
+        job_logger.info({ message: "Progress update", instruments_processed: instruments_processed })
+      end
+
       [
         # "minute",
         # "3minute",
@@ -49,10 +71,16 @@ class Zerodha::SyncHistoricalCandleJob
             )
 
             Instruments::ImportService.new(zerodha_import_service).call
+            intervals_synced += 1
           end
         end
       end
     end
+
+    log_job_end(start_time: start_time, instruments_processed: instruments_processed, intervals_synced: intervals_synced)
+  rescue => e
+    log_job_error(e, options: options)
+    raise
   end
 
   # Define which arguments make the job unique
