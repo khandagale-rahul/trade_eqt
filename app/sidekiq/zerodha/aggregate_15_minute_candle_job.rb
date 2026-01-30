@@ -4,6 +4,8 @@ class Zerodha::Aggregate15MinuteCandleJob
   queue_as :default
   sidekiq_options backtrace: true,
                   lock: :until_executed,
+                  lock_args: :lock_args_method,
+                  lock_timeout: 5.minutes.to_i,
                   on_conflict: { client: :log, server: :reject }
 
   def perform
@@ -54,5 +56,10 @@ class Zerodha::Aggregate15MinuteCandleJob
       candles_to_insert,
       unique_by: [ :instrument_id, :interval, :timestamp ]
     ) if candles_to_insert.any?
+  end
+
+  # All instances of this job are the same (no arguments)
+  def self.lock_args_method
+    []
   end
 end

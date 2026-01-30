@@ -2,6 +2,14 @@ require "sidekiq"
 require "sidekiq-cron"
 require "sidekiq-unique-jobs"
 
+# Configure SidekiqUniqueJobs
+SidekiqUniqueJobs.configure do |config|
+  config.enabled = true
+  config.debug_lua = false
+  config.lock_ttl = 7200 # 2 hours default TTL for locks
+  config.max_history = 1000
+end
+
 Sidekiq.configure_server do |config|
   config.redis = { url: ENV.fetch("REDIS_URL", "redis://localhost:6379/1") }
 
@@ -18,6 +26,9 @@ Sidekiq.configure_server do |config|
   config.server_middleware do |chain|
     chain.add SidekiqUniqueJobs::Middleware::Server
   end
+
+  # Add on_server_init callback for unique jobs
+  SidekiqUniqueJobs::Server.configure(config)
 end
 
 Sidekiq.configure_client do |config|

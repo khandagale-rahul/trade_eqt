@@ -4,6 +4,8 @@ class Strategies::ScheduleExecutionJob
   queue_as :default
   sidekiq_options backtrace: true,
                   lock: :until_executed,
+                  lock_args: :lock_args_method,
+                  lock_timeout: 1.minutes.to_i,
                   on_conflict: { client: :log, server: :reject }
 
   def perform
@@ -13,5 +15,10 @@ class Strategies::ScheduleExecutionJob
       Strategies::ScanEntryRuleJob.perform_async(execution.id)
       Strategies::ScanExitRuleJob.perform_async(execution.id)
     end
+  end
+
+  # All instances of this job are the same (no arguments)
+  def self.lock_args_method
+    []
   end
 end

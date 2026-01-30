@@ -15,6 +15,7 @@ RSpec.describe Zerodha::Websocket::Tick::Aggregator do
     before do
       allow(TradeEqt).to receive(:redis).and_return(redis_mock)
       allow(redis_mock).to receive(:eval)
+      allow(redis_mock).to receive(:setex) # Allow LTP caching
     end
 
     it 'calls Redis eval with Lua script using instrument_id' do

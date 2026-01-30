@@ -26,15 +26,13 @@ RSpec.describe Strategies::Execution, type: :model do
       entry_rule = RuleExecution.create(
         source: execution,
         system_tag: 'entry_rule',
-        executed_raw_rule: 'entry rule',
-        executed_at: Time.current
+        executed_raw_rule: 'entry rule'
       )
 
       exit_rule = RuleExecution.create(
         source: execution,
         system_tag: 'exit_rule',
-        executed_raw_rule: 'exit rule',
-        executed_at: Time.current
+        executed_raw_rule: 'exit rule'
       )
 
       execution.reload
@@ -49,16 +47,14 @@ RSpec.describe Strategies::Execution, type: :model do
       entry_rule = RuleExecution.create(
         source: execution,
         system_tag: 'entry_rule',
-        executed_raw_rule: 'entry rule',
-        executed_at: Time.current
+        executed_raw_rule: 'entry rule'
       )
       RuleExecutions::Instrument.create(rule_execution: entry_rule, instrument: instrument)
 
       exit_rule = RuleExecution.create(
         source: execution,
         system_tag: 'exit_rule',
-        executed_raw_rule: 'exit rule',
-        executed_at: Time.current
+        executed_raw_rule: 'exit rule'
       )
       RuleExecutions::Instrument.create(rule_execution: exit_rule, instrument: instrument)
 

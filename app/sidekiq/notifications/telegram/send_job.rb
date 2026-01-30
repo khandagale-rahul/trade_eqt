@@ -4,6 +4,8 @@ class Notifications::Telegram::SendJob
   queue_as :default
   sidekiq_options backtrace: true,
                   lock: :until_executed,
+                  lock_args: :lock_args_method,
+                  lock_timeout: 1.minutes.to_i,
                   on_conflict: { client: :log, server: :reject }
 
   def perform(notification_id)
@@ -27,5 +29,10 @@ class Notifications::Telegram::SendJob
     Rails.logger.error("Telegram notification #{notification_id} failed: #{e.message}")
     Sentry.capture_exception(e) if defined?(Sentry)
     raise
+  end
+
+  # Only notification_id determines uniqueness
+  def self.lock_args_method(notification_id)
+    [ notification_id ]
   end
 end

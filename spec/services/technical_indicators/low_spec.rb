@@ -2,9 +2,9 @@ require 'rails_helper'
 
 RSpec.describe TechnicalIndicators::Low do
   let(:instrument) { create(:instrument) }
-  let(:candle_0) { double('candle_0', low: 90.0) }
-  let(:candle_1) { double('candle_1', low: 85.0) }
-  let(:candle_2) { double('candle_2', low: 80.0) }
+  let(:candle_0) { { "low" => 90.0 } }
+  let(:candle_1) { { "low" => 85.0 } }
+  let(:candle_2) { { "low" => 80.0 } }
   let(:data) { { 'day' => [ candle_0, candle_1, candle_2 ] } }
   let(:context) { { indicator_cache: {} } }
 

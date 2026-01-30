@@ -22,6 +22,13 @@ RSpec.describe Strategies::ScanEntryRuleJob, type: :job do
       let(:execution) { Strategies::Execution.create(strategy: strategy, initiated_at: Time.current) }
       let(:instrument) { create(:instrument, :tradeable) }
 
+      around do |example|
+        # Freeze time to 10 AM to ensure the job runs (it returns early after 3 PM)
+        travel_to(Time.zone.local(2024, 1, 15, 10, 0, 0)) do
+          example.run
+        end
+      end
+
       before do
         RuleExecutions::Instrument.create(
           rule_execution: strategy.pre_rule_execution,
@@ -140,6 +147,13 @@ RSpec.describe Strategies::ScanEntryRuleJob, type: :job do
     end
 
     context 'with invalid execution_id' do
+      around do |example|
+        # Freeze time to 10 AM to ensure the job runs (it returns early after 3 PM)
+        travel_to(Time.zone.local(2024, 1, 15, 10, 0, 0)) do
+          example.run
+        end
+      end
+
       it 'handles missing execution gracefully' do
         expect { described_class.new.perform(999999) }.to raise_error(NoMethodError)
       end

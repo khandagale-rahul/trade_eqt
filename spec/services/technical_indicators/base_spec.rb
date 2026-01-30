@@ -2,7 +2,7 @@ require 'rails_helper'
 
 RSpec.describe TechnicalIndicators::Base do
   let(:instrument) { create(:instrument) }
-  let(:candle) { double('candle', open: 100.0, high: 120.0, low: 90.0, close: 110.0) }
+  let(:candle) { { "open" => 100.0, "high" => 120.0, "low" => 90.0, "close" => 110.0 } }
   let(:data) { { 'day' => [ candle ] } }
   let(:context) { { indicator_cache: {} } }
 

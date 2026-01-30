@@ -4,6 +4,8 @@ class Zerodha::SyncHistoricalCandleJob
   queue_as :candle_sync
   sidekiq_options backtrace: true,
                   lock: :until_executed,
+                  lock_args: :lock_args_method,
+                  lock_timeout: 30.minutes.to_i,
                   on_conflict: { client: :log, server: :reject }
 
   API_RATE_LIMIT = 3
@@ -51,6 +53,14 @@ class Zerodha::SyncHistoricalCandleJob
         end
       end
     end
+  end
+
+  # Define which arguments make the job unique
+  def self.lock_args_method(options = {})
+    [
+      options["from_timestamp"],
+      options["to_timestamp"]
+    ]
   end
 
   private

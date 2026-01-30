@@ -12,7 +12,7 @@ RSpec.describe Notifications::DispatchService do
 
       it 'enqueues a Telegram send job' do
         # Use insert_all to bypass all callbacks including after_commit
-        result = Notification.insert_all([{
+        result = Notification.insert_all([ {
           recipient_type: 'User',
           recipient_id: user.id,
           notifiable_type: 'User',
@@ -21,7 +21,7 @@ RSpec.describe Notifications::DispatchService do
           type: 'Notification',
           created_at: Time.current,
           updated_at: Time.current
-        }], returning: [:id])
+        } ], returning: [ :id ])
         notification = Notification.find(result.rows.first.first)
 
         Sidekiq::Testing.fake! do
@@ -35,7 +35,7 @@ RSpec.describe Notifications::DispatchService do
 
       it 'passes the notification ID to the job' do
         # Use insert_all to bypass all callbacks including after_commit
-        result = Notification.insert_all([{
+        result = Notification.insert_all([ {
           recipient_type: 'User',
           recipient_id: user.id,
           notifiable_type: 'User',
@@ -44,7 +44,7 @@ RSpec.describe Notifications::DispatchService do
           type: 'Notification',
           created_at: Time.current,
           updated_at: Time.current
-        }], returning: [:id])
+        } ], returning: [ :id ])
         notification = Notification.find(result.rows.first.first)
 
         Sidekiq::Testing.fake! do
