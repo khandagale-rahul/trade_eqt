@@ -30,8 +30,6 @@ module MarketData
     end
 
     def preload_interval(interval, max_offset, result)
-      start_time = Time.current
-
       int_array_type =
         ActiveRecord::ConnectionAdapters::PostgreSQL::OID::Array.new(
           ActiveRecord::Type::Integer.new
@@ -86,14 +84,11 @@ module MarketData
           )
         ]
       )
-      p "till raw sql >>>>>>>>>>>>> #{Time.now - start_time}"
 
       rows.to_a.group_by { |r| r["instrument_id"] }.each do |instrument_id, candles|
         next if candles.size < (max_offset + 1)
         result[instrument_id][interval] = candles
       end
-
-      p "preload interval +++++++++++ >>>>>>>>>>>>> #{Time.now - start_time}"
     end
 
     def days_look_back_based_on(interval:, max_offset:)

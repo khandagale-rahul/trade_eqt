@@ -26,8 +26,7 @@ RSpec.describe Strategies::ScanExitRuleJob, type: :job do
         entry_rule_execution = RuleExecution.create(
           source: execution,
           system_tag: 'entry_rule',
-          executed_raw_rule: strategy.entry_rule,
-          executed_at: Time.current
+          executed_raw_rule: strategy.entry_rule
         )
         RuleExecutions::Instrument.create(
           rule_execution: entry_rule_execution,

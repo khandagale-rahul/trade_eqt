@@ -50,7 +50,7 @@ RSpec.describe Zerodha::AggregateDayCandleJob, type: :job do
       it "aggregates OHLCV correctly" do
         described_class.new.perform
 
-        candle = Instruments::HistoricalCandle.find_by(interval: "day", instrument: instrument, timestamp: today_open)
+        candle = Instruments::HistoricalCandle.find_by(interval: "day", instrument: instrument, timestamp: today_open.beginning_of_day)
         expect(candle.open).to eq(100.0)
         expect(candle.high).to eq(110.0)
         expect(candle.low).to eq(98.0)
@@ -58,11 +58,11 @@ RSpec.describe Zerodha::AggregateDayCandleJob, type: :job do
         expect(candle.volume).to eq(4500)
       end
 
-      it "sets the timestamp to market open time" do
+      it "sets the timestamp to beginning of day" do
         described_class.new.perform
 
         candle = Instruments::HistoricalCandle.find_by(interval: "day", instrument: instrument)
-        expect(candle.timestamp).to eq(today_open)
+        expect(candle.timestamp).to eq(today_open.beginning_of_day)
       end
     end
 

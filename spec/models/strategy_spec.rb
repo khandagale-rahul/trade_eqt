@@ -100,8 +100,7 @@ RSpec.describe Strategy, type: :model do
         rule_execution = RuleExecution.create(
           source: screener,
           system_tag: 'screener_rule',
-          executed_raw_rule: 'rule',
-          executed_at: Time.current
+          executed_raw_rule: 'rule'
         )
         RuleExecutions::Instrument.create(rule_execution: rule_execution, instrument: instrument1)
 

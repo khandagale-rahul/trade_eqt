@@ -4,6 +4,8 @@ class Strategies::ScanEntryRuleJob
   queue_as :default
   sidekiq_options backtrace: true,
                   lock: :until_executed,
+                  lock_args: :lock_args_method,
+                  lock_timeout: 1.minutes.to_i,
                   on_conflict: { client: :log, server: :reject }
 
   def perform(execution_id)
@@ -39,6 +41,11 @@ class Strategies::ScanEntryRuleJob
       }
     end
     RuleExecutions::Instrument.insert_all(rows)
+  end
+
+  # Only execution_id determines uniqueness
+  def self.lock_args_method(execution_id)
+    [ execution_id ]
   end
 
   private

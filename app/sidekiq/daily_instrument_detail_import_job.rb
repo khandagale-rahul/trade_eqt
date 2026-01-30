@@ -4,6 +4,8 @@ class DailyInstrumentDetailImportJob
   queue_as :default
   sidekiq_options backtrace: true,
                   lock: :until_executed,
+                  lock_args: :lock_args_method,
+                  lock_timeout: 10.minutes.to_i,
                   on_conflict: { client: :log, server: :reject }
 
   def perform
@@ -11,6 +13,11 @@ class DailyInstrumentDetailImportJob
     sync_instruments_from_bse
     sync_instruments_from_zerodha
     sync_mis_eligibility_from_upstox
+  end
+
+  # All instances of this job are the same (no arguments)
+  def self.lock_args_method
+    []
   end
 
   private

@@ -4,6 +4,8 @@ class Zerodha::Websocket::HealthCheckJob
   queue_as :default
   sidekiq_options backtrace: true,
                   lock: :until_executed,
+                  lock_args: :lock_args_method,
+                  lock_timeout: 1.minute.to_i,
                   on_conflict: { client: :log, server: :reject }
 
   def perform
@@ -19,6 +21,11 @@ class Zerodha::Websocket::HealthCheckJob
         end
       end
     end
+  end
+
+  # Define that all instances of this job are the same (no arguments to differentiate)
+  def self.lock_args_method
+    []
   end
 
   private
