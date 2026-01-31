@@ -42,6 +42,7 @@ RSpec.describe Zerodha::Websocket::HealthCheckJob, type: :job do
         allow(TradingDay).to receive(:open?).and_return(true)
       end
 
+      it 'connects to WebSocket Redis' do
         travel_to(current_time) do
           described_class.new.perform
         end
@@ -51,12 +52,14 @@ RSpec.describe Zerodha::Websocket::HealthCheckJob, type: :job do
         )
       end
 
+      context 'during trading hours' do
         let(:trading_time) { Time.zone.local(2024, 1, 15, 10, 30, 0) }
 
         before do
           allow(TradingDay).to receive(:active?).and_return(true)
         end
 
+        context 'when heartbeats are recent' do
           it 'does not trigger restart' do
             travel_to(trading_time) do
               allow(redis_mock).to receive(:get).with('zerodha:ws1:heartbeat').and_return((trading_time.to_i - 5).to_s)
@@ -69,6 +72,7 @@ RSpec.describe Zerodha::Websocket::HealthCheckJob, type: :job do
           end
         end
 
+        context 'when batch 1 heartbeat is stale' do
           it 'triggers restart for batch 1' do
             travel_to(trading_time) do
               allow(redis_mock).to receive(:get).with('zerodha:ws1:heartbeat').and_return((trading_time.to_i - 15).to_s)
@@ -96,6 +100,7 @@ RSpec.describe Zerodha::Websocket::HealthCheckJob, type: :job do
           end
         end
 
+        context 'when batch 2 heartbeat is stale' do
           it 'triggers restart for batch 2' do
             travel_to(trading_time) do
               allow(redis_mock).to receive(:get).with('zerodha:ws1:heartbeat').and_return((trading_time.to_i - 5).to_s)
@@ -108,6 +113,7 @@ RSpec.describe Zerodha::Websocket::HealthCheckJob, type: :job do
           end
         end
 
+        context 'when both heartbeats are stale' do
           it 'triggers restart for both batches' do
             travel_to(trading_time) do
               allow(redis_mock).to receive(:get).with('zerodha:ws1:heartbeat').and_return((trading_time.to_i - 15).to_s)
@@ -121,6 +127,7 @@ RSpec.describe Zerodha::Websocket::HealthCheckJob, type: :job do
           end
         end
 
+        context 'when heartbeats are missing' do
           it 'triggers restart for batches with nil heartbeat' do
             travel_to(trading_time) do
               allow(redis_mock).to receive(:get).with('zerodha:ws1:heartbeat').and_return(nil)
@@ -135,6 +142,7 @@ RSpec.describe Zerodha::Websocket::HealthCheckJob, type: :job do
         end
       end
 
+      context 'outside trading hours' do
         let(:non_trading_time) { Time.zone.local(2024, 1, 15, 8, 0, 0) }
 
         before do
