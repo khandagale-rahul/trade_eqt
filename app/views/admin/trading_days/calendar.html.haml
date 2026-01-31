@@ -1,0 +1,113 @@
+- content_for :title, "Trading Calendar - #{Date::MONTHNAMES[@month]} #{@year}"
+
+.card
+  .card-header
+    .d-flex.justify-content-between.align-items-center
+      %h1.mb-0
+        Trading Calendar - #{Date::MONTHNAMES[@month]} #{@year}
+      .btn-group
+        = link_to admin_trading_days_path(year: @year), class: "btn btn-secondary me-2" do
+          %i.fas.fa-list.me-2
+          List View
+        = link_to new_admin_trading_day_path, class: "btn btn-primary" do
+          %i.fas.fa-plus.me-2
+          Add Exception
+
+  .card-body
+    .d-flex.justify-content-between.mb-4.align-items-center
+      - prev_month = @month == 1 ? 12 : @month - 1
+      - prev_year = @month == 1 ? @year - 1 : @year
+      = link_to calendar_admin_trading_days_path(year: prev_year, month: prev_month), class: "btn btn-sm btn-outline-secondary" do
+        %i.fas.fa-chevron-left
+        = "#{Date::MONTHNAMES[prev_month]} #{prev_year}"
+
+      .d-flex.gap-2
+        = form_with url: calendar_admin_trading_days_path, method: :get, local: true, class: "d-flex gap-2" do |f|
+          = f.select :month, (1..12).map { |m| [Date::MONTHNAMES[m], m] }, { selected: @month }, class: "form-select form-select-sm", onchange: "this.form.submit()"
+          = f.select :year, (Date.current.year - 2..Date.current.year + 2).to_a, { selected: @year }, class: "form-select form-select-sm", onchange: "this.form.submit()"
+
+      - next_month = @month == 12 ? 1 : @month + 1
+      - next_year = @month == 12 ? @year + 1 : @year
+      = link_to calendar_admin_trading_days_path(year: next_year, month: next_month), class: "btn btn-sm btn-outline-secondary" do
+        = "#{Date::MONTHNAMES[next_month]} #{next_year}"
+        %i.fas.fa-chevron-right
+
+    .alert.alert-info
+      %strong Legend:
+      %span.badge.bg-success.ms-2 Active Trading Day
+      %span.badge.bg-danger.ms-2 Market Closed
+      %span.badge.bg-info.ms-2 Exception (click to toggle)
+
+    %table.table.table-bordered.calendar-table
+      %thead
+        %tr
+          %th.text-center Monday
+          %th.text-center Tuesday
+          %th.text-center Wednesday
+          %th.text-center Thursday
+          %th.text-center Friday
+          %th.text-center Saturday
+          %th.text-center Sunday
+      %tbody
+        - calendar_start = @start_date.beginning_of_week(:monday)
+        - calendar_end = @end_date.end_of_week(:monday)
+        - (calendar_start..calendar_end).each_slice(7) do |week|
+          %tr
+            - week.each do |date|
+              - in_month = date.month == @month
+              - exception = @exceptions[date]
+              - is_default_trading_day = date.wday.between?(1, 5)
+              - is_active = exception ? exception.active : is_default_trading_day
+              - today = date == Date.current
+
+              - if in_month
+                - cell_class = is_active ? "bg-success bg-opacity-10" : "bg-danger bg-opacity-10"
+                - cell_class += today ? " current-calender-day" : ""
+
+                %td.text-center.calendar-day{ class: cell_class, data: { controller: "trading-day", trading_day_date_value: date.to_s, action: "click->trading-day#toggle" }, style: "cursor: pointer; vertical-align: top;" }
+                  .d-flex.flex-column.h-100
+                    .d-flex.justify-content-between.align-items-start.mb-2
+                      %strong= date.day
+                      - if exception
+                        %span.badge.bg-info{ style: "font-size: 0.7rem;" } Exception
+
+                    - if exception && exception.description.present?
+                      .small.text-wrap
+                        = exception.description
+                    - else
+                      .small.text-muted
+                        = is_active ? "Trading Day" : "Market Closed"
+              - else
+                %td.text-center.bg-secondary.bg-opacity-10{ style: "vertical-align: top;" }
+
+:css
+  .calendar-table {
+    table-layout: fixed;
+    width: 100%;
+  }
+  .calendar-table td {
+    width: 14.28%;
+    height: 120px;
+    padding: 0.5rem;
+    position: relative;
+  }
+  .calendar-table td:hover {
+    opacity: 0.8;
+    box-shadow: 0 0 10px rgba(0,0,0,0.2);
+  }
+  .calendar-day {
+    transition: all 0.2s ease;
+  }
+  .current-calender-day {
+    border: 5px solid skyblue !important;
+  }
+  @media (min-width: 768px) {
+    .calendar-table td {
+      height: 140px;
+    }
+  }
+  @media (min-width: 1200px) {
+    .calendar-table td {
+      height: 160px;
+    }
+  }

@@ -1,0 +1,30 @@
+= form_with model: [:admin, @trading_day], local: true do |f|
+  - if @trading_day.errors.any?
+    .alert.alert-danger
+      %h4
+        = "#{pluralize(@trading_day.errors.count, "error")} prohibited this trading day from being saved:"
+      %ul
+        - @trading_day.errors.full_messages.each do |message|
+          %li= message
+
+  .mb-3
+    = f.label :date, class: "form-label"
+    = f.date_field :date, class: "form-control", required: true
+
+  .mb-3
+    = f.label :active, class: "form-label"
+    .form-check.form-switch
+      = f.check_box :active, class: "form-check-input", id: "trading_day_active"
+      = f.label :active, "Market Active on this date", class: "form-check-label", for: "trading_day_active"
+
+  .mb-3
+    = f.label :category, class: "form-label"
+    = f.select :category, TradingDay.categories.keys.map { |k| [k.humanize, k] }, {}, class: "form-select"
+
+  .mb-3
+    = f.label :description, class: "form-label"
+    = f.text_field :description, class: "form-control", placeholder: "e.g., Republic Day, Special Saturday Session"
+
+  .actions
+    = f.submit class: "btn btn-primary"
+    = link_to "Cancel", admin_trading_days_path, class: "btn btn-secondary"

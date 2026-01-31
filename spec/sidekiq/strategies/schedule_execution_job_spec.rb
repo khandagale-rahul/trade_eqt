@@ -16,7 +16,32 @@ RSpec.describe Strategies::ScheduleExecutionJob, type: :job do
       end
     end
 
+    context 'when market is closed' do
+      before do
+        allow(TradingDay).to receive(:open?).and_return(false)
+      end
+
+      it 'does not create any executions' do
+        user = create(:user)
+        create(:strategy, :custom, user: user, status: :deployed)
+
+        expect { described_class.new.perform }.not_to change(Strategies::Execution, :count)
+      end
+
+      it 'logs warning message' do
+        job = described_class.new
+        allow(job).to receive(:jid).and_return("test-jid")
+
+        expect(job.job_logger).to receive(:warn).with("Market is closed today")
+
+        job.perform
+      end
+    end
+
     context 'with deployed strategies' do
+      before do
+        allow(TradingDay).to receive(:open?).and_return(true)
+      end
       let(:user) { create(:user) }
       let!(:deployed_strategy) { create(:strategy, :custom, user: user, status: :deployed) }
       let!(:draft_strategy) { create(:strategy, :custom, user: user, status: :draft) }
