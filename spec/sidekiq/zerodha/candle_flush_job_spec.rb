@@ -41,6 +41,7 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
         allow(TradingDay).to receive(:open?).and_return(true)
       end
 
+      context 'when processing single candle' do
         let!(:instrument) { create(:instrument) }
         let!(:broker) { create(:instruments_broker, instrument: instrument, token: '12345') }
         let(:keys) { [ "zerodha_candle:5m:12345:#{bucket}" ] }
@@ -51,6 +52,7 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
           allow(redis_mock).to receive(:hgetall).with(keys.first).and_return(candle_data)
         end
 
+        it 'scans Redis for candle keys' do
           freeze_time do
             described_class.new.perform
 
@@ -97,6 +99,7 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
           end
         end
 
+        context 'when candle already exists' do
           let!(:existing_candle) do
             create(:instruments_historical_candle,
               instrument: instrument,
@@ -131,6 +134,7 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
         end
       end
 
+      context 'when processing multiple candles' do
         let!(:instrument1) { create(:instrument) }
         let!(:instrument2) { create(:instrument) }
         let!(:broker1) { create(:instruments_broker, instrument: instrument1, token: '11111') }
@@ -154,6 +158,7 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
         end
       end
 
+      context 'when broker token is not found' do
         let(:keys) { [ "zerodha_candle:5m:99999:#{bucket}" ] }
         let(:candle_data) { { 'o' => '100.5', 'h' => '101.0', 'l' => '99.5', 'c' => '100.0' } }
 
@@ -206,6 +211,7 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
     let(:redis_mock) { instance_double(Redis) }
 
     before do
+      allow(TradingDay).to receive(:open?).and_return(true)
       allow(TradeEqt).to receive(:redis).and_return(redis_mock)
       allow(redis_mock).to receive(:scan_each).and_return([].each)
 

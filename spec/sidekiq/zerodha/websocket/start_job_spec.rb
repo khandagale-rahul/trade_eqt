@@ -39,6 +39,7 @@ RSpec.describe Zerodha::Websocket::StartJob, type: :job do
         allow(TradingDay).to receive(:open?).and_return(true)
       end
 
+      it 'connects to WebSocket Redis' do
         described_class.new.perform
 
         expect(Redis).to have_received(:new).with(

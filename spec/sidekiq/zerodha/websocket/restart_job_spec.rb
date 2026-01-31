@@ -39,6 +39,7 @@ RSpec.describe Zerodha::Websocket::RestartJob, type: :job do
         allow(TradingDay).to receive(:open?).and_return(true)
       end
 
+      it 'connects to WebSocket Redis' do
         described_class.new.perform({ 'batch' => 1 })
 
         expect(Redis).to have_received(:new).with(
@@ -61,6 +62,9 @@ RSpec.describe Zerodha::Websocket::RestartJob, type: :job do
 
     it 'can be enqueued with options' do
       Sidekiq::Testing.fake! do
+        described_class.jobs.clear
+        Sidekiq.redis { |conn| conn.flushdb }
+
         expect { described_class.perform_async({ 'batch' => 1 }) }.to change(described_class.jobs, :size).by(1)
       end
     end
