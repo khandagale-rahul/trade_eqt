@@ -10,6 +10,11 @@ class TrimTickStreamJob
                   on_conflict: { client: :log, server: :reject }
 
   def perform
+    unless TradingDay.open?
+      job_logger.warn "Market is closed today"
+      return
+    end
+
     log_job_start
     start_time = Time.now
 

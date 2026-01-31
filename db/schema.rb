@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_01_26_185248) do
+ActiveRecord::Schema[8.1].define(version: 2026_01_30_170857) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -165,6 +165,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_26_185248) do
     t.datetime "updated_at", null: false
     t.index ["status"], name: "index_strategies_executions_on_status"
     t.index ["strategy_id"], name: "index_strategies_executions_on_strategy_id"
+  end
+
+  create_table "trading_days", force: :cascade do |t|
+    t.boolean "active", null: false
+    t.integer "category", default: 0
+    t.datetime "created_at", null: false
+    t.date "date", null: false
+    t.string "description"
+    t.datetime "updated_at", null: false
+    t.index ["date", "active"], name: "index_trading_days_on_date_and_active"
+    t.index ["date"], name: "index_trading_days_on_date", unique: true
   end
 
   create_table "users", force: :cascade do |t|

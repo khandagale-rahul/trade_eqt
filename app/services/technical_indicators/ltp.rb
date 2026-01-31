@@ -4,7 +4,7 @@ module TechnicalIndicators
     MARKET_CLOSE_TIME = { hour: 15, min: 30 }.freeze
 
     def value
-      if is_market_open?
+      if is_active_trading_day?
         fetch_ltp_from_redis
       else
         last_close_price
@@ -13,16 +13,16 @@ module TechnicalIndicators
 
     private
 
-      def market_hours
-        now = Time.now
-        @market_hours ||= [ now.change(MARKET_OPEN_TIME), now.change(MARKET_CLOSE_TIME) ]
-      end
+      def is_active_trading_day?
+        current_date = Time.zone.now
 
-      def is_market_open?
-        return false unless Time.now.strftime("%A").in?(%w[Monday Tuesday Wednesday Thursday Friday])
+        cache = TradeEqt.redis.get("is_active_trading_day:#{current_date.beginning_of_day.to_i}")
+        return cache == "true" if cache.present?
 
-        market_open, market_close = market_hours
-        Time.now.between?(market_open, market_close)
+        is_active = TradingDay.active?(current_date)
+        TradeEqt.redis.setex("is_active_trading_day:#{current_date.beginning_of_day.to_i}", 5.minutes.to_i, is_active.to_s)
+
+        is_active
       end
 
       def fetch_ltp_from_redis

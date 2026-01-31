@@ -56,6 +56,15 @@ Rails.application.routes.draw do
         get :tail
       end
     end
+    resources :trading_days do
+      collection do
+        get :calendar
+        post :toggle
+      end
+      member do
+        patch :toggle_exception
+      end
+    end
   end
 
   namespace :zerodha do

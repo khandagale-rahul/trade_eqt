@@ -14,24 +14,49 @@ RSpec.describe Zerodha::Websocket::RestartJob, type: :job do
       expect(described_class.ancestors).to include(Sidekiq::Job)
     end
 
-    it 'connects to the WebSocket Redis instance' do
-      described_class.new.perform({ 'batch' => 1 })
+    context 'when market is closed' do
+      before do
+        allow(TradingDay).to receive(:open?).and_return(false)
+      end
 
-      expect(Redis).to have_received(:new).with(
-        url: ENV.fetch('REDIS_WS_URL', 'redis://localhost:6379/1')
-      )
+      it 'does not send restart command' do
+        expect(redis_mock).not_to receive(:set)
+        described_class.new.perform({ 'batch' => 1 })
+      end
+
+      it 'logs warning message' do
+        job = described_class.new
+        allow(job).to receive(:jid).and_return("test-jid")
+
+        expect(job.job_logger).to receive(:warn).with("Market is closed today")
+
+        job.perform({ 'batch' => 1 })
+      end
     end
 
-    it 'sets restart command for the specified batch' do
-      described_class.new.perform({ 'batch' => 1 })
+    context 'when market is open' do
+      before do
+        allow(TradingDay).to receive(:open?).and_return(true)
+      end
 
-      expect(redis_mock).to have_received(:set).with('zerodha:ws1:command', 'restart')
-    end
+        described_class.new.perform({ 'batch' => 1 })
 
-    it 'sets restart command for batch 2 when specified' do
-      described_class.new.perform({ 'batch' => 2 })
+        expect(Redis).to have_received(:new).with(
+          url: ENV.fetch('REDIS_WS_URL', 'redis://localhost:6379/1')
+        )
+      end
 
-      expect(redis_mock).to have_received(:set).with('zerodha:ws2:command', 'restart')
+      it 'sets restart command for the specified batch' do
+        described_class.new.perform({ 'batch' => 1 })
+
+        expect(redis_mock).to have_received(:set).with('zerodha:ws1:command', 'restart')
+      end
+
+      it 'sets restart command for batch 2 when specified' do
+        described_class.new.perform({ 'batch' => 2 })
+
+        expect(redis_mock).to have_received(:set).with('zerodha:ws2:command', 'restart')
+      end
     end
 
     it 'can be enqueued with options' do

@@ -10,6 +10,11 @@ class Zerodha::Websocket::HealthCheckJob
                   on_conflict: { client: :log, server: :reject }
 
   def perform
+    unless TradingDay.open?
+      job_logger.warn "Market is closed today"
+      return
+    end
+
     log_job_start
     start_time = Time.now
 
@@ -17,7 +22,7 @@ class Zerodha::Websocket::HealthCheckJob
                           url: ENV.fetch("REDIS_WS_URL", "redis://localhost:6379/1")
                         )
 
-    if should_be_running?
+    if TradingDay.active?
       job_logger.info({ message: "WebSocket processes should be running, checking health" })
       unhealthy_batches = 0
 
@@ -51,10 +56,6 @@ class Zerodha::Websocket::HealthCheckJob
   end
 
   private
-
-  def should_be_running?
-    TradingSession.active?
-  end
 
   def heartbeat_missed?(batch)
     last = @redis_connection.get("zerodha:ws#{batch}:heartbeat").to_i

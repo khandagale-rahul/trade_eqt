@@ -12,6 +12,11 @@ class Zerodha::SyncHistoricalCandleJob
   API_RATE_LIMIT = 3
 
   def perform(options = {})
+    unless TradingDay.open?
+      job_logger.warn "Market is closed today"
+      return
+    end
+
     log_job_start(options: options)
     start_time = Time.now
 
