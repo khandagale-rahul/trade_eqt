@@ -13,7 +13,31 @@ RSpec.describe Zerodha::SyncHistoricalCandleJob, type: :job do
       end
     end
 
+    context 'when market is closed' do
+      before do
+        allow(TradingDay).to receive(:open?).and_return(false)
+      end
+
+      it 'does not process instruments' do
+        expect(Instruments::HistoricalCandles::ZerodhaImportService).not_to receive(:new)
+
+        described_class.new.perform({ from_timestamp: 1.day.ago.to_s, to_timestamp: Time.now.to_s }.stringify_keys)
+      end
+
+      it 'logs warning message' do
+        job = described_class.new
+        allow(job).to receive(:jid).and_return("test-jid")
+
+        expect(job.job_logger).to receive(:warn).with("Market is closed today")
+
+        job.perform({ from_timestamp: 1.day.ago.to_s, to_timestamp: Time.now.to_s }.stringify_keys)
+      end
+    end
+
     context 'date range validation' do
+      before do
+        allow(TradingDay).to receive(:open?).and_return(true)
+      end
       it 'logs error when date range exceeds 30 days' do
         from_timestamp = 35.days.ago
         to_timestamp = Time.now
@@ -73,6 +97,7 @@ RSpec.describe Zerodha::SyncHistoricalCandleJob, type: :job do
       end
 
       before do
+        allow(TradingDay).to receive(:open?).and_return(true)
         allow_any_instance_of(described_class).to receive(:sleep)
         allow(Instruments::HistoricalCandles::ZerodhaImportService).to receive(:new).and_return(zerodha_import_service)
         allow(Instruments::ImportService).to receive(:new).with(zerodha_import_service).and_return(import_service)
@@ -165,6 +190,10 @@ RSpec.describe Zerodha::SyncHistoricalCandleJob, type: :job do
     end
 
     context 'when zerodha API configuration does not exist' do
+      before do
+        allow(TradingDay).to receive(:open?).and_return(true)
+      end
+
       it 'logs error and returns early without processing instruments' do
         job = described_class.new
         logger = instance_double(Logger)
@@ -181,6 +210,9 @@ RSpec.describe Zerodha::SyncHistoricalCandleJob, type: :job do
     end
 
     context 'when zerodha API configuration exists but is not active' do
+      before do
+        allow(TradingDay).to receive(:open?).and_return(true)
+      end
       let!(:api_config) do
         create(:api_configuration,
           api_name: :zerodha,

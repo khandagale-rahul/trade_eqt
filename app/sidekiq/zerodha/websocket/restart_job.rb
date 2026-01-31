@@ -10,6 +10,11 @@ class Zerodha::Websocket::RestartJob
                   on_conflict: { client: :log, server: :reject }
 
   def perform(options)
+    unless TradingDay.open?
+      job_logger.warn "Market is closed today"
+      return
+    end
+
     log_job_start(batch: options["batch"])
     start_time = Time.now
 
