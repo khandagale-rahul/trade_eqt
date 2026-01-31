@@ -23,9 +23,6 @@
     - if @trading_days.empty?
       .alert.alert-info
         %i.fas.fa-info-circle.me-2
-        No exceptions defined for #{@year}. All weekdays will be treated as trading days.
-        = link_to "Import holidays", import_holidays_admin_trading_days_path(year: @year), method: :post, class: "alert-link", data: { turbo_confirm: "Import NSE/BSE holidays for #{@year}?" }
-        or
         = link_to "view calendar", calendar_admin_trading_days_path(year: @year), class: "alert-link"
         to add exceptions.
     - else
@@ -52,13 +49,11 @@
                 %td
                   %span.badge.bg-info= td.category.humanize
                 %td= td.description
-                %td.text-nowrap
+                %td.d-flex
                   = button_to toggle_exception_admin_trading_day_path(td), method: :patch, class: "btn btn-sm btn-primary me-1", data: { turbo_confirm: "Toggle status for #{td.date.strftime('%b %d, %Y')}?" } do
                     %i.fas.fa-exchange-alt
                     Toggle
                   = link_to edit_admin_trading_day_path(td), class: "btn btn-sm btn-warning me-1" do
                     %i.fas.fa-edit
-                    Edit
                   = button_to admin_trading_day_path(td), method: :delete, class: "btn btn-sm btn-danger", data: { turbo_confirm: "Remove this exception? The day will revert to default behavior." } do
                     %i.fas.fa-trash
-                    Delete
