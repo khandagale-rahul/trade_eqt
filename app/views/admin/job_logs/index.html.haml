@@ -1,4 +1,4 @@
-- content_for :title, "Sidekiq Job Logs"
+- content_for :title, "Job Logs"
 
 .container-fluid
   .row
@@ -7,9 +7,7 @@
         .card-header
           %h3.card-title
             %i.bi.bi-file-text.me-2
-            Sidekiq Job Logs
-          .card-tools
-            = link_to "Rake Tasks Docs", "#", class: "btn btn-sm btn-outline-primary", data: { bs_toggle: "modal", bs_target: "#rakeTasks" }
+            Job Logs
         .card-body
           - if @job_logs.empty?
             .alert.alert-info
@@ -77,32 +75,3 @@
                               Download
                           - else
                             %span.text-muted No logs yet
-
-/ Rake Tasks Modal
-.modal.fade#rakeTasks{tabindex: "-1"}
-  .modal-dialog.modal-lg
-    .modal-content
-      .modal-header
-        %h5.modal-title Rake Tasks for Log Management
-        %button.btn-close{type: "button", data: { bs_dismiss: "modal" }}
-      .modal-body
-        %p Use these rake tasks to manage Sidekiq job logs:
-        %pre.bg-light.p-3
-          :preserve
-            # Rotate all job logs (environment-aware)
-            rake sidekiq_logs:rotate
-
-            # List all job logs with metadata
-            rake sidekiq_logs:list
-
-            # Show last N lines of a specific job log
-            rake sidekiq_logs:tail[daily_instrument_detail_import_job,100]
-            rake sidekiq_logs:tail[strategies/scan_entry_rule_job,50]
-
-            # Show statistics for all logs
-            rake sidekiq_logs:stats
-
-            # Clean up old compressed logs (production only)
-            rake sidekiq_logs:cleanup
-      .modal-footer
-        %button.btn.btn-secondary{type: "button", data: { bs_dismiss: "modal" }} Close

@@ -5,5 +5,4 @@
     %h1
       Edit Trading Day Exception
       %small.text-muted= @trading_day.date.strftime("%b %d, %Y")
-  .card-body
-    = render "form", trading_day: @trading_day
+  = render "form", trading_day: @trading_day
