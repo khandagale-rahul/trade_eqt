@@ -2,6 +2,7 @@ module Zerodha
   class OauthController < ApplicationController
     ALLOWED_OAUTH_HOSTS = [ "kite.zerodha.com" ].freeze
 
+    allow_unauthenticated_access only: [ :callback ]
     before_action :set_api_configuration, only: [ :authorize ]
 
     def authorize
@@ -11,10 +12,6 @@ module Zerodha
       end
 
       state = SecureRandom.hex(32)
-
-      session[:oauth_state] = state
-      session[:oauth_api_config_id] = @api_configuration.id
-
       @api_configuration.update(oauth_state: state)
 
       authorization_url = ::Zerodha::OauthService.build_authorization_url(
@@ -36,16 +33,15 @@ module Zerodha
     def callback
       state = params[:state]
 
-      unless state.present? && state == session[:oauth_state]
+      unless state.present?
         redirect_to root_path, alert: "Invalid OAuth state. Please try again."
         return
       end
 
-      api_config_id = session[:oauth_api_config_id]
-      api_configuration = current_user.api_configurations.find_by(id: api_config_id, oauth_state: params[:state])
+      api_configuration = ApiConfiguration.find_by(oauth_state: state)
 
       unless api_configuration
-        redirect_to root_path, alert: "API configuration not found."
+        redirect_to root_path, alert: "API configuration not found or state expired."
         return
       end
 
@@ -64,9 +60,6 @@ module Zerodha
           oauth_authorized_at: Time.current,
           oauth_state: nil
         )
-
-        session.delete(:oauth_state)
-        session.delete(:oauth_api_config_id)
 
         redirect_to root_path, notice: "Successfully authorized with Zerodha!"
       else
