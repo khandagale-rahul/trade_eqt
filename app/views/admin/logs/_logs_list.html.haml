@@ -1,0 +1,63 @@
+- if @logs.empty?
+  .alert.alert-info.mt-3
+    %i.bi.bi-info-circle.me-2
+    No job logs found. Logs will appear here after jobs start running.
+- else
+  .table-responsive.mt-3
+    %table.table.table-hover
+      %thead
+        %tr
+          %th Job Name
+          %th Size
+          %th Lines
+          %th Log Levels
+          %th Last Modified
+          %th Actions
+      %tbody
+        - @logs.group_by { |log| log[:namespace] }.each do |namespace, logs|
+          - if namespace.present?
+            %tr.table-secondary
+              %td.fw-bold{colspan: 6}
+                %i.bi.bi-folder.me-2
+                = namespace
+          - logs.each do |log|
+            %tr
+              %td
+                = link_to log[:display_name], admin_log_path(log[:name], active_tab: @active_tab), class: "text-decoration-none"
+              %td
+                - if log[:metadata][:exists]
+                  %span.badge.bg-secondary
+                    = "#{log[:metadata][:size_mb]} MB"
+                - else
+                  %span.text-muted Not created
+              %td
+                - if log[:metadata][:exists]
+                  = number_with_delimiter(log[:metadata][:line_count])
+                - else
+                  %span.text-muted -
+              %td
+                - if log[:level_stats].any?
+                  - if log[:level_stats]["ERROR"]&.positive?
+                    %span.badge.bg-danger.me-1
+                      = "#{log[:level_stats]['ERROR']} ERROR"
+                  - if log[:level_stats]["WARN"]&.positive?
+                    %span.badge.bg-warning.text-dark.me-1
+                      = "#{log[:level_stats]['WARN']} WARN"
+                  - if log[:level_stats]["INFO"]&.positive?
+                    %span.badge.bg-info.me-1
+                      = "#{log[:level_stats]['INFO']} INFO"
+                - else
+                  %span.text-muted -
+              %td
+                - if log[:metadata][:modified_at]
+                  = time_ago_in_words(log[:metadata][:modified_at])
+                  ago
+                - else
+                  %span.text-muted -
+              %td
+                - if log[:metadata][:exists]
+                  = link_to download_admin_log_path(log[:name], active_tab: @active_tab), class: "btn btn-sm btn-secondary", data: { turbo: false } do
+                    %i.bi.bi-download
+                    Download
+                - else
+                  %span.text-muted No logs yet

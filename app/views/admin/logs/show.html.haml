@@ -1,0 +1,157 @@
+- content_for :title, "#{@job_name.titleize} - Job Logs"
+
+.container-fluid
+  .row
+    .col-12
+      .card
+        .card-header
+          %h3.card-title
+            %i.bi.bi-file-text.me-2
+            = @job_name.split("/").last.titleize
+            - if @job_name.include?("/")
+              %small.text-muted
+                = "(#{@job_name.split('/')[0..-2].join('/').titleize})"
+          .card-tools
+            = link_to admin_logs_path, class: "btn btn-sm btn-secondary me-2" do
+              %i.bi.bi-arrow-left
+              Back to List
+            = link_to download_admin_log_path(@job_name), class: "btn btn-sm btn-primary", data: { turbo: false } do
+              %i.bi.bi-download
+              Download Log
+          %br
+          %hr
+          = render "file_info"
+
+        .card-body
+          .my-3
+            = render "search_form"
+          %hr
+          .my-3
+            .form-check.form-switch.float-end
+              %input.form-check-input#autoRefresh{type: "checkbox"}
+              %label.form-check-label{for: "autoRefresh"}
+                Auto-refresh every 5 seconds
+            %small.text-muted
+              Showing
+              = @log_content.size
+              lines
+              - if @search_query.present?
+                matching "#{@search_query}"
+              - elsif @level_filter.present?
+                with level #{@level_filter}
+
+          .log-viewer.bg-dark.text-white.p-3{style: "max-height: 600px; overflow-y: auto; font-family: 'Courier New', monospace; font-size: 0.875rem;"}
+            - if @log_content.empty?
+              .text-center.text-muted.py-5
+                %i.bi.bi-inbox.display-4.d-block.mb-2
+                %p No log entries found
+            - else
+              - @log_content.each do |line|
+                .log-line{class: log_line_class(line)}
+                  = line
+
+:css
+  .log-viewer {
+    border-radius: 4px;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+  }
+
+  .log-line {
+    padding: 2px 0;
+    line-height: 1.4;
+  }
+
+  .log-line.error {
+    background-color: rgba(220, 53, 69, 0.2);
+    color: #ff6b6b;
+  }
+
+  .log-line.warn {
+    background-color: rgba(255, 193, 7, 0.2);
+    color: #ffd93d;
+  }
+
+  .log-line.info {
+    color: #a8dadc;
+  }
+
+  .log-line.debug {
+    color: #b8b8b8;
+  }
+
+:javascript
+  (function() {
+    const autoRefreshCheckbox = document.getElementById('autoRefresh');
+    const logViewer = document.querySelector('.log-viewer');
+    let refreshInterval = null;
+
+    // Scroll to bottom initially
+    if (logViewer) {
+      logViewer.scrollTop = logViewer.scrollHeight;
+    }
+
+    if (!autoRefreshCheckbox) return;
+
+    autoRefreshCheckbox.addEventListener('change', function() {
+      if (this.checked) {
+        refreshInterval = setInterval(refreshLogs, 5000);
+      } else {
+        if (refreshInterval) {
+          clearInterval(refreshInterval);
+          refreshInterval = null;
+        }
+      }
+    });
+
+    function refreshLogs() {
+      const jobName = #{@job_name.to_json};
+      const lines = document.querySelector('select[name="lines"]').value;
+
+      fetch(`/admin/job_logs/${jobName}/tail?lines=${lines}`, {
+        headers: {
+          'Accept': 'application/json'
+        }
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          updateLogContent(data.content);
+        }
+      })
+      .catch(error => {
+        console.error('Error refreshing logs:', error);
+      });
+    }
+
+    function updateLogContent(lines) {
+      if (!logViewer) return;
+
+      const wasAtBottom = logViewer.scrollTop + logViewer.clientHeight >= logViewer.scrollHeight - 10;
+
+      logViewer.innerHTML = '';
+
+      if (lines.length === 0) {
+        logViewer.innerHTML = '<div class="text-center text-muted py-5"><i class="bi bi-inbox display-4 d-block mb-2"></i><p>No log entries found</p></div>';
+      } else {
+        lines.forEach(line => {
+          const div = document.createElement('div');
+          div.className = 'log-line ' + getLogLineClass(line);
+          div.textContent = line;
+          logViewer.appendChild(div);
+        });
+      }
+
+      if (wasAtBottom) {
+        logViewer.scrollTop = logViewer.scrollHeight;
+      }
+    }
+
+    function getLogLineClass(line) {
+      if (line.includes('[ERROR]')) return 'error';
+      if (line.includes('[WARN]')) return 'warn';
+      if (line.includes('[INFO]')) return 'info';
+      if (line.includes('[DEBUG]')) return 'debug';
+      return '';
+    }
+  })();

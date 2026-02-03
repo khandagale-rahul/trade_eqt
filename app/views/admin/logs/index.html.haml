@@ -1,0 +1,26 @@
+- content_for :title, "Logs"
+
+.container-fluid
+  .row
+    .col-12
+      .card
+        .card-header
+          %h3.card-title
+            %i.bi.bi-file-text.me-2
+            Logs
+        .card-body
+          .settings-tabs
+            = link_to admin_logs_path(tab: "job"), class: "settings-tab #{'active' if @active_tab == 'job'}" do
+              %i.bi.bi-briefcase.me-2
+              Job Logs
+            = link_to admin_logs_path(tab: "service"), class: "settings-tab #{'active' if @active_tab == 'service'}" do
+              %i.bi.bi-briefcase.me-2
+              Service Logs
+
+          .tab-panel.active
+            = render "logs_list"
+
+:css
+  .settings-tab {
+    text-decoration: none;
+  }

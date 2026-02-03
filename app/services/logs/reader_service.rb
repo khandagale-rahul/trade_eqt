@@ -1,13 +1,22 @@
 # frozen_string_literal: true
 
-module SidekiqLogs
-  # Service for reading and analyzing Sidekiq job log files
+module Logs
+  # Common service for reading and analyzing log files (both job logs and service logs)
   class ReaderService
-    attr_reader :log_file_path
+    attr_reader :log_file_path, :log_type
 
-    def initialize(job_name)
-      @job_name = job_name
-      @log_file_path = Rails.root.join("log", "sidekiq", "#{job_name}.log")
+    LOG_DIRECTORIES = {
+      job: Rails.root.join("log", "sidekiq"),
+      service: Rails.root.join("log", "services")
+    }.freeze
+
+    def initialize(name, log_type:)
+      @name = name
+      @log_type = log_type
+      @log_dir = LOG_DIRECTORIES.fetch(log_type) do
+        raise ArgumentError, "Invalid log_type: #{log_type}. Must be one of: #{LOG_DIRECTORIES.keys.join(', ')}"
+      end
+      @log_file_path = @log_dir.join("#{name}.log")
     end
 
     # Check if log file exists
@@ -124,24 +133,66 @@ module SidekiqLogs
     end
 
     # Get lines in a specific range
-    def read_range(start_line:, end_line:)
-      return [] unless exists?
+    # def read_range(start_line:, end_line:)
+    #   return [] unless exists?
 
-      lines = []
-      current_line = 0
+    #   lines = []
+    #   current_line = 0
 
-      File.foreach(@log_file_path) do |line|
-        current_line += 1
-        next if current_line < start_line
-        break if current_line > end_line
+    #   File.foreach(@log_file_path) do |line|
+    #     current_line += 1
+    #     next if current_line < start_line
+    #     break if current_line > end_line
 
-        lines << line.chomp
+    #     lines << line.chomp
+    #   end
+
+    #   lines
+    # rescue StandardError => e
+    #   Rails.logger.error "Error reading range from #{@log_file_path}: #{e.message}"
+    #   []
+    # end
+
+    # Class method to list all available logs of a specific type
+    def self.all_logs(log_type)
+      log_dir = LOG_DIRECTORIES.fetch(log_type) do
+        raise ArgumentError, "Invalid log_type: #{log_type}. Must be one of: #{LOG_DIRECTORIES.keys.join(', ')}"
       end
 
-      lines
-    rescue StandardError => e
-      Rails.logger.error "Error reading range from #{@log_file_path}: #{e.message}"
-      []
+      return [] unless log_dir.exist?
+
+      log_files = Dir.glob(log_dir.join("**", "*.log")).sort
+
+      log_files.map do |log_file|
+        relative_path = Pathname.new(log_file)
+                               .relative_path_from(log_dir)
+                               .to_s
+                               .sub(/\.log$/, "")
+
+        reader = new(relative_path, log_type: log_type)
+
+        {
+          name: relative_path,
+          display_name: relative_path.split("/").last.titleize,
+          namespace: relative_path.include?("/") ? relative_path.split("/")[0..-2].join("/").titleize : nil,
+          metadata: reader.metadata,
+          level_stats: reader.level_stats
+        }
+      end
+    end
+
+    # Convenience class methods
+    def self.all_job_logs
+      all_logs(:job)
+    end
+
+    def self.all_service_logs
+      all_logs(:service)
+    end
+
+    # Convenience class method to get log directory for a type
+    def self.log_dir_for(log_type)
+      LOG_DIRECTORIES.fetch(log_type)
     end
 
     private
