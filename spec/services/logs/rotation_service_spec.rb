@@ -2,7 +2,7 @@
 
 require "rails_helper"
 
-RSpec.describe SidekiqLogs::RotationService do
+RSpec.describe Logs::RotationService do
   let(:log_dir) { Rails.root.join("log", "sidekiq", "test") }
   let(:log_file) { log_dir.join("test_job.log") }
 

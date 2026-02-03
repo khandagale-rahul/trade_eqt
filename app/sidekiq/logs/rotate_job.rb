@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # Cron job to rotate Sidekiq job log files
-class SidekiqLogs::RotateJob
+class Logs::RotateJob
   include Sidekiq::Job
   include JobLoggable
 
@@ -19,7 +19,7 @@ class SidekiqLogs::RotateJob
 
     job_logger.info({ message: "Starting log rotation for all Sidekiq jobs" })
 
-    SidekiqLogs::RotationService.rotate_all
+    Logs::RotationService.rotate_all
 
     log_job_end(start_time: start_time)
   rescue => e

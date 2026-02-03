@@ -4,7 +4,7 @@ namespace :sidekiq_logs do
   desc "Rotate all Sidekiq job log files"
   task rotate: :environment do
     puts "Rotating Sidekiq job logs..."
-    SidekiqLogs::RotationService.rotate_all
+    Logs::RotationService.rotate_all
     puts "Log rotation completed."
   end
 
@@ -74,7 +74,7 @@ namespace :sidekiq_logs do
     end
 
     puts "Cleaning up old compressed log files..."
-    SidekiqLogs::RotationService.cleanup_old_logs
+    Logs::RotationService.cleanup_old_logs
     puts "Cleanup completed."
   end
 

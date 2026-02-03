@@ -1,15 +1,11 @@
 # frozen_string_literal: true
 
-module SidekiqLogs
-  # Service for rotating Sidekiq job log files
-  # Supports two strategies:
-  # - Development: Line-count based rotation (50,000 lines, keep 3 files)
-  # - Production: Daily rotation with gzip compression (30-day retention)
+module Logs
   class RotationService
     class << self
-      # Rotate all job log files based on environment configuration
       def rotate_all
         log_files = Dir.glob(Rails.root.join("log", "sidekiq", "**", "*.log"))
+        log_files += Dir.glob(Rails.root.join("log", "services", "*.log"))
 
         log_files.each do |log_file|
           rotate(log_file)

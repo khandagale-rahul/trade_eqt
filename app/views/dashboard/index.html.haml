@@ -1,4 +1,10 @@
 - content_for :title, "Dashboard"
 
 .container-fluid
+  - if current_user.admin?
+    .clearfix
+      .mb-3.float-end
+        = link_to sidekiq_web_path, class: "btn btn-secondary", target: '_blank' do
+          %i.fas.fa-tachometer-alt
+          Sidekiq Dashboard
   = render 'api_configurations'

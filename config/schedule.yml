@@ -36,7 +36,7 @@ trim_tick_stream:
   cron: "*/15 9-15 * * *"
   class: TrimTickStreamJob
 
-rotate_sidekiq_logs:
+rotate_logs:
   namespace: maintenance
-  cron: "0 * * * *"
-  class: SidekiqLogs::RotateJob
+  cron: "0 8 * * *"
+  class: Logs::RotateJob
