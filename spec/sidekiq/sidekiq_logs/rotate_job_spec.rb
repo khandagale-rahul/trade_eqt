@@ -2,7 +2,7 @@
 
 require "rails_helper"
 
-RSpec.describe SidekiqLogs::RotateJob, type: :job do
+RSpec.describe Logs::RotateJob, type: :job do
   describe "#perform" do
     context "when market is closed" do
       before do
@@ -10,7 +10,7 @@ RSpec.describe SidekiqLogs::RotateJob, type: :job do
       end
 
       it "does not call RotationService" do
-        expect(SidekiqLogs::RotationService).not_to receive(:rotate_all)
+        expect(Logs::RotationService).not_to receive(:rotate_all)
         described_class.new.perform
       end
 
@@ -30,12 +30,12 @@ RSpec.describe SidekiqLogs::RotateJob, type: :job do
       end
 
       it "calls RotationService.rotate_all" do
-        expect(SidekiqLogs::RotationService).to receive(:rotate_all)
+        expect(Logs::RotationService).to receive(:rotate_all)
         described_class.new.perform
       end
 
       it "logs job execution" do
-        allow(SidekiqLogs::RotationService).to receive(:rotate_all)
+        allow(Logs::RotationService).to receive(:rotate_all)
 
         job = described_class.new
         allow(job).to receive(:jid).and_return("test-jid")
@@ -48,7 +48,7 @@ RSpec.describe SidekiqLogs::RotateJob, type: :job do
       end
 
       it "logs errors when rotation fails" do
-        allow(SidekiqLogs::RotationService).to receive(:rotate_all).and_raise(StandardError, "Rotation failed")
+        allow(Logs::RotationService).to receive(:rotate_all).and_raise(StandardError, "Rotation failed")
 
         job = described_class.new
         allow(job).to receive(:jid).and_return("test-jid")

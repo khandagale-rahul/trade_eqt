@@ -79,7 +79,7 @@ Rails.application.configure do
   # config.generators.apply_rubocop_autocorrect_after_generate!
 
   # Sidekiq job log rotation settings
-  config.x.sidekiq_logs.rotation_strategy = :line_count
+  config.x.sidekiq_logs.rotation_strategy = :daily
   config.x.sidekiq_logs.rotation_threshold = 50_000
   config.x.sidekiq_logs.keep_rotated = 3
 end
