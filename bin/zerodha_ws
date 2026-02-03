@@ -4,6 +4,8 @@ require_relative "../config/environment"
 require "optparse"
 
 class ZerodhaWebsocketSupervisor
+  include ServiceLoggable
+
   COOL_DOWN = 5
 
   def initialize
@@ -13,12 +15,12 @@ class ZerodhaWebsocketSupervisor
 
     set_default_options
     parse_options
-    set_logger_file
+    set_service_name
   end
 
   def run
-    Rails.logger.info "[WS] Supervisor started"
-    Rails.logger.info redis_ws_command_key
+    log_service_start(batch: @options[:batch])
+    log_info "Redis command key: #{redis_ws_command_key}"
 
     loop do
       command = @redis.get(redis_ws_command_key)
@@ -27,12 +29,12 @@ class ZerodhaWebsocketSupervisor
       when "start"
         stop_previous_connection
 
-        Rails.logger.info "[WS] Start requested"
+        log_info "Start requested"
         run_websocket
       when "restart"
-        Rails.logger.info "[WS] Restart requested"
+        log_info "Restart requested"
         if description = @redis.get("#{redis_ws_command_key}:description")
-          Rails.logger.info "[WS] description: #{description}"
+          log_info "Restart description: #{description}"
           @redis.del("#{redis_ws_command_key}:description")
         end
         stop_previous_connection
@@ -40,7 +42,7 @@ class ZerodhaWebsocketSupervisor
         @redis.set(redis_ws_command_key, "start")
       when "stop"
         if @redis.get(redis_ws_status_key) == "1"
-          Rails.logger.info "[WS] received Stop Request (No Action from this worker)"
+          log_info "Received Stop Request (No Action from this worker)"
         end
         sleep COOL_DOWN
         delete_ws_command
@@ -49,17 +51,13 @@ class ZerodhaWebsocketSupervisor
       sleep 1
     end
   rescue => e
-    Rails.logger.error "#{e.message}"
+    log_service_error(e, batch: @options[:batch])
   end
 
   private
 
-  def set_logger_file
-    log_file = File.open(Rails.root.join("log/zerodha_ws_#{@options[:batch]}.log"), "a")
-    log_file.sync = true
-
-    logger = Logger.new(log_file)
-    Rails.logger = logger
+  def set_service_name
+    @service_name = "zerodha_ws_#{@options[:batch]}"
   end
 
   def set_default_options
@@ -107,7 +105,7 @@ class ZerodhaWebsocketSupervisor
   end
 
   def stop_previous_connection
-    Rails.logger.info "[WS] ??????? stopping previous connection"
+    log_info "Stopping previous connection"
     @redis.set(redis_ws_command_key, "stop")
 
     wait_until_stopped

@@ -1,6 +1,5 @@
 #!/usr/bin/env ruby
 require_relative "../config/environment"
 
-puts "Starting TickStreamConsumer..."
-
+# Logging is handled by ServiceLoggable in StreamConsumer
 Zerodha::Websocket::Tick::StreamConsumer.start

@@ -1,4 +1,4 @@
-- content_for :title, "#{@job_name.titleize} - Job Logs"
+- content_for :title, "#{@service_name.titleize} - Service Logs"
 
 .container-fluid
   .row
@@ -6,16 +6,16 @@
       .card
         .card-header
           %h3.card-title
-            %i.bi.bi-file-text.me-2
-            = @job_name.split("/").last.titleize
-            - if @job_name.include?("/")
+            %i.bi.bi-hdd-stack.me-2
+            = @service_name.split("/").last.titleize
+            - if @service_name.include?("/")
               %small.text-muted
-                = "(#{@job_name.split('/')[0..-2].join('/').titleize})"
+                = "(#{@service_name.split('/')[0..-2].join('/').titleize})"
           .card-tools
-            = link_to admin_job_logs_path, class: "btn btn-sm btn-secondary me-2" do
+            = link_to admin_logs_path(tab: "service_logs"), class: "btn btn-sm btn-secondary me-2" do
               %i.bi.bi-arrow-left
               Back to List
-            = link_to download_admin_job_log_path(@job_name), class: "btn btn-sm btn-primary" do
+            = link_to download_admin_logs_path(name: @service_name), class: "btn btn-sm btn-primary" do
               %i.bi.bi-download
               Download Log
 
@@ -63,7 +63,7 @@
           %hr
 
           / Controls
-          = form_with url: admin_job_log_path(@job_name), method: :get, class: "row g-3 mb-3" do |f|
+          = form_with url: service_log_admin_logs_path(name: @service_name), method: :get, class: "row g-3 mb-3" do |f|
             .col-md-3
               %label.form-label Lines to Show
               = select_tag :lines, options_for_select([["Last 100", 100], ["Last 500", 500], ["Last 1,000", 1000], ["Last 5,000", 5000], ["Last 10,000", 10000]], @lines), class: "form-select"
@@ -157,10 +157,10 @@
     });
 
     function refreshLogs() {
-      const jobName = #{@job_name.to_json};
+      const serviceName = #{@service_name.to_json};
       const lines = document.querySelector('select[name="lines"]').value;
 
-      fetch(`/admin/job_logs/${jobName}/tail?lines=${lines}`, {
+      fetch(`/admin/job_logs/tail_service_log?name=${encodeURIComponent(serviceName)}&lines=${lines}`, {
         headers: {
           'Accept': 'application/json'
         }
