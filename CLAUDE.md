@@ -8,7 +8,7 @@ TradeEqt is a Rails-based equity trading strategy execution platform that integr
 
 **Tech Stack:**
 - Ruby 3.4.5
-- Rails 8.1.1
+- Rails 8.1.2
 - PostgreSQL
 - Redis (caching, Sidekiq, WebSocket coordination, Redis Streams)
 - Sidekiq (background jobs + cron)
@@ -20,9 +20,10 @@ TradeEqt is a Rails-based equity trading strategy execution platform that integr
 
 ### Starting the Application
 ```bash
-bin/dev                          # Start all processes (web, sidekiq, zerodha_ws_1, zerodha_ws_2, tick_stream_consumer)
+bin/dev                          # Start all processes (web, 2x sidekiq, 2x zerodha_ws, tick_stream_consumer)
 bin/rails server                 # Start web server only
-bundle exec sidekiq -q default   # Start background job processor (default queue)
+bundle exec sidekiq -q default -c 10        # Default job queue (10 concurrent workers)
+bundle exec sidekiq -q candle_sync -c 1     # Candle sync queue (1 worker, rate-limited)
 ```
 
 ### Database
@@ -47,7 +48,7 @@ bundle exec rubocop              # Run linter (Omakase Ruby style)
 bundle exec rubocop -a           # Auto-fix violations
 bin/brakeman                     # Security scan (Rails vulnerabilities)
 bin/importmap audit              # Check for vulnerable JS dependencies
-bin/ci                           # Run full CI pipeline (setup, rubocop, brakeman, importmap audit, rspec, db:seed)
+bin/ci                           # Run full CI pipeline (setup, rubocop, importmap audit, brakeman, rspec, db:seed:replant)
 ```
 
 ## Architecture
@@ -126,6 +127,12 @@ Sidekiq jobs in `app/sidekiq/`:
 
 Cron jobs configured in `config/schedule.yml` (Sidekiq-Cron settings in `config/initializers/sidekiq-cron.rb`).
 
+**Sidekiq Queues:**
+- `default` (10 workers): All jobs except candle sync
+- `candle_sync` (1 worker): `SyncHistoricalCandleJob` only — intentionally single-threaded due to Zerodha API rate limits
+
+**Cron Namespaces:** `default` and `maintenance`. Jobs in `config/schedule.yml` with `namespace: maintenance` (e.g., `TrimTickStreamJob`, `Logs::RotateJob`) won't appear in the default Sidekiq-Cron UI tab.
+
 ### Real-Time Data Pipeline
 
 **WebSocket Architecture:**
@@ -161,9 +168,22 @@ Access Redis via connection pool: `TradeEqt.redis` (defined in `config/initializ
 - States: `pending` (initial), `sent`
 - Events: `mark_as_sent` (pending → sent)
 
+### Logging
+
+Per-job and per-service structured logging via two concerns:
+
+- **JobLoggable** (Sidekiq jobs): Writes to `log/sidekiq/{job_name}.log`. Use `log_job_start`, `log_job_end`, `log_job_error` helpers. Format: `[timestamp] [JobName] [severity] [JID:xxx] message | key=value`
+- **ServiceLoggable** (bin scripts like `zerodha_ws`): Writes to `log/services/{service_name}.log`. Use `log_info`, `log_warn`, `log_error` helpers. Format: `[timestamp] [ServiceName] [severity] [PID:xxx] message | key=value`
+
+Logs are viewable and downloadable via the admin UI at `/admin/logs` (two tabs: job / service). `Logs::RotateJob` rotates them daily at 08:00.
+
 ### Error Tracking
 
 Sentry integration configured in `config/initializers/sentry.rb` for both Rails and Sidekiq.
+
+### Work In Progress
+
+- `Zerodha::PostbackController` (untracked): Receives order status postbacks from Zerodha. The `process_postback` method is a stub — order recording and notification dispatch are not yet implemented.
 
 ## Key Conventions
 
@@ -184,6 +204,12 @@ Service objects typically follow the pattern:
 
 ### Testing Libraries
 RSpec, FactoryBot, Faker, WebMock, Capybara, shoulda-matchers, rspec-sidekiq
+
+### Testing Notes
+- `TradingDay.open?` gates whether `ScheduleExecutionJob` actually enqueues entry/exit scans. Seed or create `TradingDay` records in tests that exercise strategy execution.
+- `ApiConfiguration` encrypts `api_key`, `api_secret`, `access_token` — use factories rather than setting raw values.
+- `Rack::Attack` has a localhost safelist active in development, so rate limits won't fire locally unless you disable it.
+- `bin/ci` uses Rails 8's `ActiveSupport::ContinuousIntegration` (configured in `config/ci.rb`), which stops on first failure by default.
 
 ## Environment Variables
 

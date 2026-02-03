@@ -1,0 +1,12 @@
+{
+  "ignored_warnings": [
+    {
+      "type": "SendFile",
+      "message": "Parameter value used in file name",
+      "fingerprint": "55bc6a2cfcadd4703895e0a93db66ed66e8ed3492a39bbe73d50a55d7a00362a",
+      "file": "app/controllers/admin/logs_controller.rb",
+      "line": 48,
+      "note": "Path traversal is prevented by ReaderService#initialize which calls expand_path and asserts the resolved path stays within the log directory."
+    }
+  ]
+}

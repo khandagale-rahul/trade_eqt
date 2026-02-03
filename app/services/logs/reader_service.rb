@@ -16,7 +16,10 @@ module Logs
       @log_dir = LOG_DIRECTORIES.fetch(log_type) do
         raise ArgumentError, "Invalid log_type: #{log_type}. Must be one of: #{LOG_DIRECTORIES.keys.join(', ')}"
       end
-      @log_file_path = @log_dir.join("#{name}.log")
+      @log_file_path = @log_dir.join("#{name}.log").expand_path
+      unless @log_file_path.to_s.start_with?(@log_dir.to_s + "/")
+        raise ArgumentError, "Invalid log name: #{name}"
+      end
     end
 
     # Check if log file exists
@@ -133,25 +136,25 @@ module Logs
     end
 
     # Get lines in a specific range
-    # def read_range(start_line:, end_line:)
-    #   return [] unless exists?
+    def read_range(start_line:, end_line:)
+      return [] unless exists?
 
-    #   lines = []
-    #   current_line = 0
+      lines = []
+      current_line = 0
 
-    #   File.foreach(@log_file_path) do |line|
-    #     current_line += 1
-    #     next if current_line < start_line
-    #     break if current_line > end_line
+      File.foreach(@log_file_path) do |line|
+        current_line += 1
+        next if current_line < start_line
+        break if current_line > end_line
 
-    #     lines << line.chomp
-    #   end
+        lines << line.chomp
+      end
 
-    #   lines
-    # rescue StandardError => e
-    #   Rails.logger.error "Error reading range from #{@log_file_path}: #{e.message}"
-    #   []
-    # end
+      lines
+    rescue StandardError => e
+      Rails.logger.error "Error reading range from #{@log_file_path}: #{e.message}"
+      []
+    end
 
     # Class method to list all available logs of a specific type
     def self.all_logs(log_type)
