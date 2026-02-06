@@ -1,0 +1,165 @@
+require "rails_helper"
+
+RSpec.describe Orders::Adapters::ZerodhaAdapter do
+  let(:api_config) do
+    create(:api_configuration,
+           api_key: "test_api_key",
+           api_secret: "test_api_secret",
+           access_token: "test_access_token",
+           oauth_authorized_at: Time.current,
+           token_expires_at: 1.day.from_now)
+  end
+  let(:adapter) { described_class.new(api_config) }
+
+  describe "#build_payload" do
+    let(:instrument) { create(:instrument, :tradeable, symbol: "RELIANCE") }
+    let(:order) do
+      build(:order,
+            instrument: instrument,
+            api_configuration: api_config,
+            transaction_type: "buy",
+            order_type: "market",
+            product_type: "intraday",
+            quantity: 10,
+            exchange: "nse",
+            tag: "TEST123")
+    end
+
+    it "builds the correct payload" do
+      payload = adapter.build_payload(order)
+
+      expect(payload[:variety]).to eq("regular")
+      expect(payload[:tradingsymbol]).to eq("RELIANCE")
+      expect(payload[:exchange]).to eq("NSE")
+      expect(payload[:transaction_type]).to eq("BUY")
+      expect(payload[:order_type]).to eq("MARKET")
+      expect(payload[:quantity]).to eq(10)
+      expect(payload[:product]).to eq("MIS")
+      expect(payload[:tag]).to eq("TEST123")
+    end
+
+    it "maps INTRADAY to MIS" do
+      order.product_type = :intraday
+      payload = adapter.build_payload(order)
+      expect(payload[:product]).to eq("MIS")
+    end
+
+    it "maps DELIVERY to CNC" do
+      order.product_type = :delivery
+      payload = adapter.build_payload(order)
+      expect(payload[:product]).to eq("CNC")
+    end
+
+    it "maps DELIVERY to CNC for delivery orders" do
+      order.product_type = :delivery
+      payload = adapter.build_payload(order)
+      expect(payload[:product]).to eq("CNC")
+    end
+
+    it "maps SL_M to SL-M" do
+      order.order_type = :sl_m
+      order.trigger_price = 99.50
+      payload = adapter.build_payload(order)
+      expect(payload[:order_type]).to eq("SL-M")
+    end
+
+    it "includes price for LIMIT orders" do
+      order.order_type = :limit
+      order.price = 100.50
+      payload = adapter.build_payload(order)
+      expect(payload[:price]).to eq(100.50)
+    end
+
+    it "includes trigger_price for SL orders" do
+      order.order_type = :sl
+      order.price = 100.00
+      order.trigger_price = 99.50
+      payload = adapter.build_payload(order)
+      expect(payload[:trigger_price]).to eq(99.50)
+    end
+
+    it "excludes nil values" do
+      payload = adapter.build_payload(order)
+      expect(payload).not_to have_key(:price)
+      expect(payload).not_to have_key(:trigger_price)
+    end
+  end
+
+  describe "#place_order" do
+    let(:instrument) { create(:instrument, :tradeable, symbol: "RELIANCE") }
+    let(:order) do
+      create(:order,
+             instrument: instrument,
+             api_configuration: api_config,
+             transaction_type: "buy",
+             order_type: "market",
+             product_type: "intraday",
+             quantity: 10,
+             exchange: "nse")
+    end
+
+    context "when API returns success" do
+      before do
+        stub_request(:post, "https://api.kite.trade/orders/regular")
+          .to_return(
+            status: 200,
+            body: { status: "success", data: { order_id: "220101000001" } }.to_json,
+            headers: { "Content-Type" => "application/json" }
+          )
+      end
+
+      it "returns success with order_id" do
+        result = adapter.place_order(order)
+
+        expect(result[:success]).to be true
+        expect(result[:order_id]).to eq("220101000001")
+        expect(result[:raw_response]).to be_present
+      end
+    end
+
+    context "when API returns error" do
+      before do
+        stub_request(:post, "https://api.kite.trade/orders/regular")
+          .to_return(
+            status: 400,
+            body: { status: "error", message: "Insufficient margin" }.to_json,
+            headers: { "Content-Type" => "application/json" }
+          )
+      end
+
+      it "returns failure with message" do
+        result = adapter.place_order(order)
+
+        expect(result[:success]).to be false
+        expect(result[:message]).to include("Unable to place order")
+      end
+    end
+  end
+
+  describe "#cancel_order" do
+    let(:order) do
+      create(:order, :open,
+             api_configuration: api_config,
+             broker_order_id: "220101000001",
+             broker_params: { "variety" => "regular" })
+    end
+
+    context "when API returns success" do
+      before do
+        stub_request(:delete, "https://api.kite.trade/orders/regular/220101000001")
+          .to_return(
+            status: 200,
+            body: { status: "success", data: { order_id: "220101000001" } }.to_json,
+            headers: { "Content-Type" => "application/json" }
+          )
+      end
+
+      it "returns success" do
+        result = adapter.cancel_order(order)
+
+        expect(result[:success]).to be true
+        expect(result[:order_id]).to eq("220101000001")
+      end
+    end
+  end
+end

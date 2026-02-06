@@ -61,6 +61,16 @@ class Strategies::ScanEntryRuleJob
     end
     RuleExecutions::Instrument.insert_all(rows)
 
+    if strategy.auto_execute?
+      job_logger.info({ message: "Auto-executing orders for entry signals", instrument_count: instrument_ids.size })
+      Orders::StrategyExecutionJob.perform_async(
+        execution.id,
+        entry_rule_execution.id,
+        "entry",
+        instrument_ids
+      )
+    end
+
     log_job_end(start_time: start_time, matched_instruments: instrument_ids.size)
   rescue => e
     log_job_error(e, execution_id: execution_id)

@@ -26,6 +26,7 @@ class User < ApplicationRecord
   has_many :screeners, dependent: :destroy
   has_many :strategies, dependent: :destroy
   has_many :notifications, as: :recipient, dependent: :delete_all
+  has_many :orders, dependent: :destroy
 
   def generate_telegram_connect_token!
     update!(telegram_connect_token: SecureRandom.urlsafe_base64(32))

@@ -3,6 +3,7 @@ class Strategy < ApplicationRecord
 
   belongs_to :user
   belongs_to :screener, optional: true
+  belongs_to :api_configuration, optional: true
 
   has_one :pre_rule_execution, -> { where(system_tag: "pre_rule", executed_raw_rule: "na") },
           class_name: "RuleExecution",
@@ -13,6 +14,7 @@ class Strategy < ApplicationRecord
           class_name: "Strategies::Execution"
 
   has_many :executions, class_name: "Strategies::Execution", dependent: :destroy
+  has_many :orders, dependent: :nullify
 
   accepts_nested_attributes_for :pre_rule_execution
 
@@ -36,9 +38,17 @@ class Strategy < ApplicationRecord
   validates :pre_rule_execution,
             presence: true,
             if: :is_custom?
+  validates :api_configuration,
+            presence: true,
+            if: :auto_execute?
+  validates :fixed_quantity,
+            presence: true,
+            numericality: { greater_than: 0, only_integer: true },
+            if: :fixed_quantity_mode?
 
   validate :validate_entry_rule,
            :validate_exit_rule
+  validate :validate_api_configuration_belongs_to_user
 
   before_save :clear_redundant_pre_scan_data
 
@@ -48,6 +58,14 @@ class Strategy < ApplicationRecord
 
   def is_screener_based?
     pre_scan_type == "screener_based"
+  end
+
+  def auto_execute?
+    auto_execute == true
+  end
+
+  def fixed_quantity_mode?
+    quantity_mode == "fixed"
   end
 
   def instruments_to_scan
@@ -91,5 +109,12 @@ class Strategy < ApplicationRecord
     elsif is_screener_based?
       self.pre_rule_execution = nil
     end
+  end
+
+  def validate_api_configuration_belongs_to_user
+    return unless api_configuration.present?
+    return if api_configuration.user_id == user_id
+
+    errors.add(:api_configuration, "must belong to the same user")
   end
 end
