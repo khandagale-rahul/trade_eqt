@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_01_30_170857) do
+ActiveRecord::Schema[8.1].define(version: 2026_02_03_172839) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -97,6 +97,67 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_30_170857) do
     t.index ["recipient_type", "recipient_id"], name: "index_notifications_on_recipient"
   end
 
+  create_table "order_status_histories", force: :cascade do |t|
+    t.datetime "changed_at", null: false
+    t.datetime "created_at", null: false
+    t.string "from_status"
+    t.bigint "order_id", null: false
+    t.jsonb "raw_postback", default: {}
+    t.string "status_message"
+    t.string "to_status", null: false
+    t.datetime "updated_at", null: false
+    t.index ["order_id", "changed_at"], name: "index_order_status_histories_on_order_id_and_changed_at"
+    t.index ["order_id"], name: "index_order_status_histories_on_order_id"
+  end
+
+  create_table "orders", force: :cascade do |t|
+    t.bigint "api_configuration_id", null: false
+    t.decimal "average_price", precision: 15, scale: 2
+    t.string "broker_order_id"
+    t.jsonb "broker_params", default: {}
+    t.jsonb "broker_response", default: {}
+    t.integer "cancelled_quantity", default: 0
+    t.datetime "created_at", null: false
+    t.integer "disclosed_quantity", default: 0
+    t.integer "exchange", null: false
+    t.string "exchange_order_id"
+    t.datetime "exchange_timestamp"
+    t.integer "filled_quantity", default: 0
+    t.bigint "instrument_id", null: false
+    t.datetime "last_updated_at"
+    t.jsonb "metadata", default: {}
+    t.integer "order_type", null: false
+    t.bigint "parent_order_id"
+    t.integer "pending_quantity"
+    t.datetime "placed_at"
+    t.decimal "price", precision: 15, scale: 2
+    t.integer "product_type", null: false
+    t.integer "quantity", null: false
+    t.bigint "rule_executions_instrument_id"
+    t.string "status", default: "pending", null: false
+    t.datetime "status_changed_at"
+    t.string "status_message"
+    t.bigint "strategies_execution_id"
+    t.bigint "strategy_id"
+    t.string "tag", limit: 20
+    t.integer "transaction_type", null: false
+    t.decimal "trigger_price", precision: 15, scale: 2
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.integer "validity", null: false
+    t.index ["api_configuration_id"], name: "index_orders_on_api_configuration_id"
+    t.index ["broker_order_id"], name: "index_orders_on_broker_order_id"
+    t.index ["instrument_id"], name: "index_orders_on_instrument_id"
+    t.index ["parent_order_id"], name: "index_orders_on_parent_order_id"
+    t.index ["rule_executions_instrument_id"], name: "index_orders_on_rule_executions_instrument_id"
+    t.index ["status"], name: "index_orders_on_status"
+    t.index ["strategies_execution_id"], name: "index_orders_on_strategies_execution_id"
+    t.index ["strategy_id", "status"], name: "index_orders_on_strategy_id_and_status"
+    t.index ["strategy_id"], name: "index_orders_on_strategy_id"
+    t.index ["user_id", "status"], name: "index_orders_on_user_id_and_status"
+    t.index ["user_id"], name: "index_orders_on_user_id"
+  end
+
   create_table "rule_executions", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.text "executed_raw_rule", null: false
@@ -138,18 +199,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_30_170857) do
   end
 
   create_table "strategies", force: :cascade do |t|
+    t.bigint "api_configuration_id"
+    t.boolean "auto_execute", default: false, null: false
     t.datetime "created_at", null: false
     t.integer "daily_max_entry", default: 5, null: false
     t.text "description"
     t.text "entry_rule"
     t.text "exit_rule"
+    t.integer "fixed_quantity"
     t.string "name"
+    t.string "order_type", default: "MARKET"
     t.string "pre_scan_type"
+    t.string "product_type", default: "INTRADAY"
+    t.string "quantity_mode", default: "lot_size"
     t.time "run_screener_at"
     t.bigint "screener_id"
     t.string "status", null: false
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
+    t.index ["api_configuration_id"], name: "index_strategies_on_api_configuration_id"
     t.index ["screener_id"], name: "index_strategies_on_screener_id"
     t.index ["user_id"], name: "index_strategies_on_user_id"
   end
@@ -165,6 +233,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_30_170857) do
     t.datetime "updated_at", null: false
     t.index ["status"], name: "index_strategies_executions_on_status"
     t.index ["strategy_id"], name: "index_strategies_executions_on_strategy_id"
+  end
+
+  create_table "trades", force: :cascade do |t|
+    t.jsonb "broker_data", default: {}
+    t.datetime "created_at", null: false
+    t.string "exchange_reference_number"
+    t.bigint "order_id", null: false
+    t.decimal "price", precision: 15, scale: 2, null: false
+    t.integer "quantity", null: false
+    t.string "reference_number"
+    t.datetime "traded_at", null: false
+    t.integer "transaction_type", null: false
+    t.datetime "updated_at", null: false
+    t.index ["order_id"], name: "index_trades_on_order_id"
   end
 
   create_table "trading_days", force: :cascade do |t|
@@ -198,11 +280,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_30_170857) do
   add_foreign_key "instruments_brokers", "instruments"
   add_foreign_key "instruments_exchanges", "instruments"
   add_foreign_key "instruments_historical_candles", "instruments"
+  add_foreign_key "order_status_histories", "orders"
+  add_foreign_key "orders", "api_configurations"
+  add_foreign_key "orders", "instruments"
+  add_foreign_key "orders", "orders", column: "parent_order_id"
+  add_foreign_key "orders", "rule_executions_instruments"
+  add_foreign_key "orders", "strategies"
+  add_foreign_key "orders", "strategies_executions"
+  add_foreign_key "orders", "users"
   add_foreign_key "rule_executions_instruments", "instruments"
   add_foreign_key "rule_executions_instruments", "rule_executions"
   add_foreign_key "screeners", "users"
   add_foreign_key "sessions", "users"
+  add_foreign_key "strategies", "api_configurations"
   add_foreign_key "strategies", "screeners"
   add_foreign_key "strategies", "users"
   add_foreign_key "strategies_executions", "strategies"
+  add_foreign_key "trades", "orders"
 end

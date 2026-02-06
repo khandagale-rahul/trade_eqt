@@ -1,6 +1,9 @@
 class ApiConfiguration < ApplicationRecord
   belongs_to :user
 
+  has_many :orders, dependent: :restrict_with_error
+  has_many :strategies, dependent: :nullify
+
   encrypts :api_key
   encrypts :api_secret
   encrypts :access_token

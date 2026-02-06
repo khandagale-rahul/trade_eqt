@@ -12,4 +12,6 @@ class Strategies::Execution < ApplicationRecord
            as: :source,
            dependent: :destroy
   has_many :exited_instruments, through: :exit_rule_executions, source: :instruments
+
+  has_many :orders, foreign_key: :strategies_execution_id, dependent: :nullify
 end

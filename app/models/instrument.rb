@@ -4,6 +4,7 @@ class Instrument < ApplicationRecord
   has_many :instruments_exchanges, class_name: "Instruments::Exchange", dependent: :delete_all
   has_many :instruments_brokers, class_name: "Instruments::Broker", dependent: :delete_all
   has_many :historical_candles, class_name: "Instruments::HistoricalCandle", dependent: :delete_all
+  has_many :orders, dependent: :restrict_with_error
 
   scope :mis_eligible, -> { where(mis_eligible: true) }
   scope :mis_ineligible, -> { where(mis_eligible: false) }
