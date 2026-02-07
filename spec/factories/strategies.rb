@@ -26,5 +26,21 @@ FactoryBot.define do
     trait :screener_based do
       pre_scan_type { "screener_based" }
     end
+
+    trait :live do
+      association :api_configuration
+      status { :live }
+      order_type { :market }
+      product_type { :intraday }
+      quantity { 1 }
+    end
+
+    trait :simulation do
+      association :api_configuration
+      status { :simulation }
+      order_type { :market }
+      product_type { :intraday }
+      quantity { 1 }
+    end
   end
 end

@@ -16,22 +16,53 @@ RSpec.describe Strategy, type: :model do
       expect(strategy.status).to eq('draft')
     end
 
-    describe 'deploy event' do
-      it 'transitions from draft to deployed' do
-        strategy.deploy
-        expect(strategy.status).to eq('deployed')
+    describe 'go_simulation event' do
+      it 'transitions from draft to simulation' do
+        strategy.go_simulation
+        expect(strategy.status).to eq('simulation')
       end
 
-      it 'transitions from inactive to deployed' do
+      it 'transitions from inactive to simulation' do
         strategy.update(status: :inactive)
-        strategy.deploy
-        expect(strategy.status).to eq('deployed')
+        strategy.go_simulation
+        expect(strategy.status).to eq('simulation')
+      end
+
+      it 'transitions from live to simulation' do
+        strategy.update(status: :live)
+        strategy.go_simulation
+        expect(strategy.status).to eq('simulation')
+      end
+    end
+
+    describe 'go_live event' do
+      it 'transitions from draft to live' do
+        strategy.go_live
+        expect(strategy.status).to eq('live')
+      end
+
+      it 'transitions from inactive to live' do
+        strategy.update(status: :inactive)
+        strategy.go_live
+        expect(strategy.status).to eq('live')
+      end
+
+      it 'transitions from simulation to live' do
+        strategy.update(status: :simulation)
+        strategy.go_live
+        expect(strategy.status).to eq('live')
       end
     end
 
     describe 'deactivate event' do
-      it 'transitions from deployed to inactive' do
-        strategy.deploy
+      it 'transitions from simulation to inactive' do
+        strategy.update(status: :simulation)
+        strategy.deactivate
+        expect(strategy.status).to eq('inactive')
+      end
+
+      it 'transitions from live to inactive' do
+        strategy.update(status: :live)
         strategy.deactivate
         expect(strategy.status).to eq('inactive')
       end
@@ -51,6 +82,72 @@ RSpec.describe Strategy, type: :model do
 
       it 'validates presence of pre_rule_execution' do
         expect(strategy).to validate_presence_of(:pre_rule_execution)
+      end
+    end
+
+    context 'when in active mode (simulation or live)' do
+      let(:user) { create(:user) }
+
+      it 'requires api_configuration' do
+        strategy = build(:strategy, :custom, user: user, status: :simulation, quantity: 1, order_type: :market, product_type: :intraday)
+        strategy.api_configuration = nil
+        expect(strategy).not_to be_valid
+        expect(strategy.errors[:api_configuration]).to include("can't be blank")
+      end
+
+      it 'requires quantity' do
+        strategy = build(:strategy, :custom, :live, user: user, quantity: nil)
+        expect(strategy).not_to be_valid
+        expect(strategy.errors[:quantity]).to include("can't be blank")
+      end
+
+      it 'requires quantity to be greater than 0' do
+        strategy = build(:strategy, :custom, :live, user: user, quantity: 0)
+        expect(strategy).not_to be_valid
+        expect(strategy.errors[:quantity]).to include("must be greater than 0")
+      end
+
+      it 'requires quantity to be an integer' do
+        strategy = build(:strategy, :custom, :simulation, user: user, quantity: 1.5)
+        expect(strategy).not_to be_valid
+        expect(strategy.errors[:quantity]).to include("must be an integer")
+      end
+
+      it 'requires order_type' do
+        strategy = build(:strategy, :custom, :live, user: user, order_type: nil)
+        expect(strategy).not_to be_valid
+        expect(strategy.errors[:order_type]).to include("can't be blank")
+      end
+
+      it 'requires product_type' do
+        strategy = build(:strategy, :custom, :simulation, user: user, product_type: nil)
+        expect(strategy).not_to be_valid
+        expect(strategy.errors[:product_type]).to include("can't be blank")
+      end
+    end
+
+    context 'when in draft (not active mode)' do
+      let(:user) { create(:user) }
+
+      it 'does not require api_configuration' do
+        strategy = build(:strategy, :custom, user: user)
+        strategy.api_configuration = nil
+        expect(strategy).to be_valid
+      end
+
+      it 'does not require quantity' do
+        strategy = build(:strategy, :custom, user: user, quantity: nil)
+        expect(strategy).to be_valid
+      end
+
+      it 'does not require order_type' do
+        strategy = build(:strategy, :custom, user: user, order_type: nil)
+        expect(strategy).to be_valid
+      end
+
+      it 'does not require product_type' do
+        strategy = build(:strategy, :custom, user: user, product_type: nil)
+        expect(strategy).to be_valid
       end
     end
   end

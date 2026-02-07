@@ -200,18 +200,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_03_172839) do
 
   create_table "strategies", force: :cascade do |t|
     t.bigint "api_configuration_id"
-    t.boolean "auto_execute", default: false, null: false
     t.datetime "created_at", null: false
     t.integer "daily_max_entry", default: 5, null: false
     t.text "description"
     t.text "entry_rule"
     t.text "exit_rule"
-    t.integer "fixed_quantity"
     t.string "name"
-    t.string "order_type", default: "MARKET"
+    t.integer "order_type"
     t.string "pre_scan_type"
-    t.string "product_type", default: "INTRADAY"
-    t.string "quantity_mode", default: "lot_size"
+    t.integer "product_type"
+    t.integer "quantity"
     t.time "run_screener_at"
     t.bigint "screener_id"
     t.string "status", null: false

@@ -4,17 +4,13 @@
 
 .card
   .card-header
-    %h1
+    .card-title
       = @strategy.name
-      Strategy
+    .float-end
+      = render 'status', strategy: @strategy
   .card-body
     %table.table.table-bordered
       %tbody
-        %tr
-          %th{style: "width: 20%"} Strategy Name
-          %td
-            = @strategy.name
-            = render 'status', strategy: @strategy
         %tr
           %th Entry Rule
           %td= @strategy.entry_rule
@@ -69,6 +65,23 @@
         %tr
           %th Description
           %td= (simple_format(@strategy.description) rescue nil)
+        %tr
+          %th Order Configuration
+          %td
+            %table.table.table-sm.table-bordered.table-striped.mb-0{style: "max-width: 500px"}
+              %tbody
+                %tr
+                  %th{style: "width: 40%"} Broker API:
+                  %td= @strategy.api_configuration&.api_name&.humanize || "Not Set"
+                %tr
+                  %th Order Type:
+                  %td= @strategy.order_type&.titleize
+                %tr
+                  %th Product Type:
+                  %td= @strategy.product_type&.titleize
+                %tr
+                  %th Quantity:
+                  %td= @strategy.quantity
   .card-footer
     .float-start
       = link_to edit_strategy_path(@strategy), class: "btn btn-warning me-2" do
@@ -101,12 +114,14 @@
                 %thead.table-light
                   %tr
                     %th No.
-                    %th Execution Time
+                    %th Execution Created At
+                    %th Execution Duration
                     %th Instruments
                 %tbody
                   - @strategy.todays_execution.entry_rule_executions.order(id: :desc).each_with_index do |execution, index|
                     %tr
                       %td= index + 1
+                      %td= execution.created_at.strftime("%I:%M:%S %p")
                       %td= human_duration(execution.execution_time_in_seconds)
                       %td
                         - if execution.instruments.any?
@@ -150,12 +165,14 @@
                 %thead.table-light
                   %tr
                     %th No.
+                    %th Execution Created At
                     %th Execution Time
                     %th Instruments
                 %tbody
                   - @strategy.todays_execution.exit_rule_executions.order(id: :desc).each_with_index do |execution, index|
                     %tr
                       %td= index + 1
+                      %td= execution.created_at.strftime("%I:%M:%S %p")
                       %td= human_duration(execution.execution_time_in_seconds)
                       %td
                         - if execution.instruments.any?

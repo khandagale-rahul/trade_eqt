@@ -1,0 +1,15 @@
+.col-md-12.form-group
+  .form-check
+    = form.radio_button :status, "draft", class: "form-check-input", data: { action: "change->strategies#toggleOrderConfig" }
+    = form.label :execution_mode_, "Move to Draft", class: "form-check-label"
+  .form-check
+    = form.radio_button :status, "simulation", class: "form-check-input", data: { action: "change->strategies#toggleOrderConfig" }
+    = form.label :execution_mode_simulation, "Run Simulation", class: "form-check-label"
+    %small.form-text.text-muted (Simulation tracks entry/exit signals without placing actual orders.)
+  .form-check
+    = form.radio_button :status, "live", class: "form-check-input", data: { action: "change->strategies#toggleOrderConfig" }
+    = form.label :execution_mode_live, "Go Live", class: "form-check-label"
+    %small.form-text.text-muted (Live places real orders with the broker.)
+  .form-check
+    = form.radio_button :status, "deactivate", class: "form-check-input", data: { action: "change->strategies#toggleOrderConfig" }
+    = form.label :execution_mode_live, "Deactivate", class: "form-check-label"

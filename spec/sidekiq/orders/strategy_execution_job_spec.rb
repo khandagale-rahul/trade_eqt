@@ -25,10 +25,9 @@ RSpec.describe Orders::StrategyExecutionJob, type: :job do
                api_secret: "test_secret")
       end
       let(:strategy) do
-        create(:strategy, :custom,
+        create(:strategy, :custom, :live,
                user: user,
                api_configuration: api_config,
-               auto_execute: true,
                daily_max_entry: 10)
       end
       let(:execution) { Strategies::Execution.create!(strategy: strategy, initiated_at: Time.current) }
@@ -104,10 +103,9 @@ RSpec.describe Orders::StrategyExecutionJob, type: :job do
                access_token: nil)
       end
       let(:strategy) do
-        create(:strategy, :custom,
+        create(:strategy, :custom, :live,
                user: user,
-               api_configuration: api_config,
-               auto_execute: true)
+               api_configuration: api_config)
       end
       let(:execution) { Strategies::Execution.create!(strategy: strategy, initiated_at: Time.current) }
       let(:instrument) { create(:instrument, :tradeable) }
@@ -132,10 +130,9 @@ RSpec.describe Orders::StrategyExecutionJob, type: :job do
                token_expires_at: 1.day.ago)
       end
       let(:strategy) do
-        create(:strategy, :custom,
+        create(:strategy, :custom, :live,
                user: user,
-               api_configuration: api_config,
-               auto_execute: true)
+               api_configuration: api_config)
       end
       let(:execution) { Strategies::Execution.create!(strategy: strategy, initiated_at: Time.current) }
       let(:instrument) { create(:instrument, :tradeable) }
@@ -159,10 +156,9 @@ RSpec.describe Orders::StrategyExecutionJob, type: :job do
                api_secret: "test_secret")
       end
       let(:strategy) do
-        create(:strategy, :custom,
+        create(:strategy, :custom, :live,
                user: user,
-               api_configuration: api_config,
-               auto_execute: true)
+               api_configuration: api_config)
       end
       let(:execution) { Strategies::Execution.create!(strategy: strategy, initiated_at: Time.current) }
       let(:instrument) { create(:instrument, :tradeable) }

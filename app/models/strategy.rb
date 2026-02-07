@@ -5,6 +5,9 @@ class Strategy < ApplicationRecord
   belongs_to :screener, optional: true
   belongs_to :api_configuration, optional: true
 
+  enum :order_type, Order.order_types, prefix: true
+  enum :product_type, Order.product_types, prefix: true
+
   has_one :pre_rule_execution, -> { where(system_tag: "pre_rule", executed_raw_rule: "na") },
           class_name: "RuleExecution",
           as: :source,
@@ -18,16 +21,22 @@ class Strategy < ApplicationRecord
 
   accepts_nested_attributes_for :pre_rule_execution
 
+  scope :active_for_execution, -> { where(status: [ :simulation, :live ]) }
+
   aasm column: :status do
     state :draft, initial: true
-    state :deployed, :inactive
+    state :simulation, :live, :inactive
 
-    event :deactivate do
-      transitions from: [ :deployed ], to: :inactive
+    event :go_simulation do
+      transitions from: [ :draft, :inactive, :live ], to: :simulation
     end
 
-    event :deploy do
-      transitions from: [ :draft, :inactive ], to: :deployed
+    event :go_live do
+      transitions from: [ :draft, :inactive, :simulation ], to: :live
+    end
+
+    event :deactivate do
+      transitions from: [ :simulation, :live ], to: :inactive
     end
   end
 
@@ -40,11 +49,15 @@ class Strategy < ApplicationRecord
             if: :is_custom?
   validates :api_configuration,
             presence: true,
-            if: :auto_execute?
-  validates :fixed_quantity,
+            if: :active_mode?
+  validates :quantity,
             presence: true,
             numericality: { greater_than: 0, only_integer: true },
-            if: :fixed_quantity_mode?
+            if: :active_mode?
+  validates :order_type,
+            :product_type,
+            presence: true,
+            if: :active_mode?
 
   validate :validate_entry_rule,
            :validate_exit_rule
@@ -52,20 +65,16 @@ class Strategy < ApplicationRecord
 
   before_save :clear_redundant_pre_scan_data
 
+  def active_mode?
+    simulation? || live?
+  end
+
   def is_custom?
     pre_scan_type == "custom"
   end
 
   def is_screener_based?
     pre_scan_type == "screener_based"
-  end
-
-  def auto_execute?
-    auto_execute == true
-  end
-
-  def fixed_quantity_mode?
-    quantity_mode == "fixed"
   end
 
   def instruments_to_scan

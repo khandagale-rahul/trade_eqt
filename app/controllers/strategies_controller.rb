@@ -43,11 +43,14 @@ class StrategiesController < ApplicationController
   end
 
   def deploy
-    if @strategy.may_deploy?
-      @strategy.deploy!
-      flash[:notice] = "Strategy deployed successfully."
+    mode = params[:mode]
+    event = mode == "live" ? :go_live : :go_simulation
+
+    if @strategy.send("may_#{event}?")
+      @strategy.send("#{event}!")
+      flash[:notice] = "Strategy activated in #{mode} mode."
     else
-      flash[:alert] = "Strategy cannot be deployed from its current state."
+      flash[:alert] = @strategy.errors.any? ? @strategy.errors.full_messages.join(", ") : "Strategy cannot be activated from its current state."
     end
     redirect_to strategies_path
   end
@@ -86,6 +89,10 @@ class StrategiesController < ApplicationController
         :pre_scan_type,
         :screener_id,
         :run_screener_at,
+        :api_configuration_id,
+        :order_type,
+        :product_type,
+        :quantity,
         pre_rule_execution_attributes: [
           :id,
           instrument_ids: []

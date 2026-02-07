@@ -56,7 +56,7 @@ class Strategies::ScanExitRuleJob
     end
     RuleExecutions::Instrument.insert_all(rows)
 
-    if strategy.auto_execute?
+    if strategy.live?
       job_logger.info({ message: "Auto-executing orders for exit signals", instrument_count: instrument_ids.size })
       Orders::StrategyExecutionJob.perform_async(
         execution.id,
