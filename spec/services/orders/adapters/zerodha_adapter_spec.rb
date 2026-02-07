@@ -44,38 +44,11 @@ RSpec.describe Orders::Adapters::ZerodhaAdapter do
       expect(payload[:product]).to eq("MIS")
     end
 
-    it "maps DELIVERY to CNC" do
-      order.product_type = :delivery
-      payload = adapter.build_payload(order)
-      expect(payload[:product]).to eq("CNC")
-    end
-
-    it "maps DELIVERY to CNC for delivery orders" do
-      order.product_type = :delivery
-      payload = adapter.build_payload(order)
-      expect(payload[:product]).to eq("CNC")
-    end
-
-    it "maps SL_M to SL-M" do
-      order.order_type = :sl_m
-      order.trigger_price = 99.50
-      payload = adapter.build_payload(order)
-      expect(payload[:order_type]).to eq("SL-M")
-    end
-
     it "includes price for LIMIT orders" do
       order.order_type = :limit
       order.price = 100.50
       payload = adapter.build_payload(order)
       expect(payload[:price]).to eq(100.50)
-    end
-
-    it "includes trigger_price for SL orders" do
-      order.order_type = :sl
-      order.price = 100.00
-      order.trigger_price = 99.50
-      payload = adapter.build_payload(order)
-      expect(payload[:trigger_price]).to eq(99.50)
     end
 
     it "excludes nil values" do

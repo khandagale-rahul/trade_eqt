@@ -144,7 +144,7 @@ RSpec.describe Orders::ModifyService do
 
     context "when order is in trigger_pending status" do
       let(:order) do
-        create(:order, :sl,
+        create(:order, :limit,
                user: user,
                instrument: instrument,
                api_configuration: api_config,

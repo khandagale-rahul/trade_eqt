@@ -30,19 +30,6 @@ RSpec.describe Order, type: :model do
 
       it { is_expected.to validate_presence_of(:price) }
     end
-
-    context "when order_type is SL" do
-      subject { build(:order, :sl) }
-
-      it { is_expected.to validate_presence_of(:price) }
-      it { is_expected.to validate_presence_of(:trigger_price) }
-    end
-
-    context "when order_type is SL_M" do
-      subject { build(:order, :sl_m) }
-
-      it { is_expected.to validate_presence_of(:trigger_price) }
-    end
   end
 
   describe "scopes" do

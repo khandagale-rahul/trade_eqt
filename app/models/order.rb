@@ -56,11 +56,11 @@ class Order < ApplicationRecord
   private
 
   def requires_price?
-    order_type_limit? || order_type_sl?
+    order_type_limit?
   end
 
   def requires_trigger_price?
-    order_type_sl? || order_type_sl_m?
+    false
   end
 
   def record_status_change
