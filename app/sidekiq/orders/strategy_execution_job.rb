@@ -76,9 +76,9 @@ class Orders::StrategyExecutionJob
       strategies_execution: execution,
       rule_executions_instrument: rule_exec_instrument,
       transaction_type: signal_type == "entry" ? "buy" : "sell",
-      order_type: (strategy.order_type || "market").downcase,
-      product_type: (strategy.product_type || "intraday").downcase,
-      quantity: calculate_quantity(instrument, strategy),
+      order_type: strategy.order_type || :market,
+      product_type: strategy.product_type || :intraday,
+      quantity: strategy.quantity,
       exchange: "nse",
       validity: "day",
       tag: "ST#{strategy.id}"[0, 20]
@@ -92,13 +92,5 @@ class Orders::StrategyExecutionJob
   rescue => e
     job_logger.error({ message: "Order creation failed", instrument_id: instrument_id, error: e.message })
     false
-  end
-
-  def calculate_quantity(instrument, strategy)
-    if strategy.fixed_quantity_mode?
-      strategy.fixed_quantity
-    else
-      instrument.instruments_exchanges.find_by(exchange: :nse)&.lot_size || 1
-    end
   end
 end

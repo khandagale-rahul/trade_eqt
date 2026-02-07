@@ -101,3 +101,51 @@ dialog.modal-dialog .modal-footer {
 .tab-panel.active {
   display: block;
 }
+
+/* Live execution indicator */
+@keyframes live-broadcast {
+  0% {
+    box-shadow: 0 0 0 0 rgba(1, 146, 20, 0.7),
+                0 0 0 0 rgba(1, 146, 20, 0.7);
+  }
+  40% {
+    box-shadow: 0 0 0 8px rgba(13, 110, 253, 0),
+                0 0 0 0 rgba(1, 112, 66, 0.7);
+  }
+  80% {
+    box-shadow: 0 0 0 12px rgba(13, 110, 253, 0),
+                0 0 0 12px rgba(13, 110, 253, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(13, 110, 253, 0),
+                0 0 0 15px rgba(13, 110, 253, 0);
+  }
+}
+
+.live-indicator {
+  display: inline-block;
+  width: 17px;
+  height: 17px;
+  background-color: #01ac61;
+  border-radius: 50%;
+  animation: live-broadcast 2s ease-out infinite;
+  vertical-align: middle;
+  position: relative;
+}
+
+/* Simulation execution indicator */
+@keyframes simulation-rotate {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.simulation-indicator {
+  display: inline-block;
+  width: 17px;
+  height: 17px;
+  border: 3px dashed #aa8003;
+  border-radius: 50%;
+  animation: simulation-rotate 2s linear infinite;
+  vertical-align: middle;
+  box-sizing: border-box;
+}

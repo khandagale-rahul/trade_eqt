@@ -1,0 +1,37 @@
+= form.hidden_field :pre_scan_type, value: 'custom'
+-# .row.mb-3
+-#   .col-md-6.form-group
+-#     = label_tag :instrument_filter, 'Instrument Filter', class: "required form-label"
+-#     %br
+-#     .row
+-#       .col-md-6
+-#         = form.radio_button :pre_scan_type, 'screener_based', data: { action: "change->strategies#instrumentFilterSelect" }
+-#         = form.label :pre_scan_type_screener_based, 'Screener Based'
+-#       .col-md-6
+-#         = form.radio_button :pre_scan_type, 'custom', data: { action: "change->strategies#instrumentFilterSelect" }
+-#         = form.label :pre_scan_type_custom, 'Custom Selection'
+-# #screener_field
+-#   .row.mb-3
+-#     .col-md-6.form-group
+-#       = form.label :select_screener, class: 'form-label'
+-#       = form.collection_select :screener_id, @screeners, :id, :name, {}, class: "form-control", data: { controller: "select2" }
+-#     .col-md-2.form-group
+-#       = form.label :run_screener_at, class: 'form-label required'
+-#       = form.time_field :run_screener_at, class: 'form-control'
+#custom
+  .form-group
+    = form.fields_for :pre_rule_execution, @pre_rule_execution do |pre_rule_form|
+      = form.label :select_instruments, class: 'form-label required'
+      = pre_rule_form.collection_select :instrument_ids, @instruments, :id, :name, {}, { multiple: true, data: { controller: "select2" } }
+
+:css
+  .select2-selection--multiple-custom {
+    max-height: calc(100vh - 300px) !important;
+    overflow-y: auto !important;
+  }
+
+  .select2-selection--multiple-custom .select2-selection__rendered {
+    max-height: calc(100vh - 400px);
+    overflow-y: auto;
+    display: block !important;
+  }

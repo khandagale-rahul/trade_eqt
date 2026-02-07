@@ -13,9 +13,9 @@ class Order < ApplicationRecord
   has_many :order_notifications, as: :notifiable, class_name: "OrderNotification", dependent: :destroy
 
   enum :transaction_type, { buy: 1, sell: 2 }, prefix: true
-  enum :order_type, { market: 1, limit: 2, sl: 3, sl_m: 4 }, prefix: true
-  enum :product_type, { intraday: 1, delivery: 2 }, prefix: true
-  enum :validity, { day: 1, ioc: 2, ttl: 3 }, prefix: true
+  enum :order_type, { market: 1, limit: 2 }, prefix: true # sl: 3, sl_m: 4
+  enum :product_type, { intraday: 1 }, prefix: true # delivery: 2
+  enum :validity, { day: 1 }, prefix: true # ioc: 2, ttl: 3
   enum :exchange, { nse: 1, bse: 2 }, prefix: true
 
   validates :transaction_type, :order_type, :product_type, :quantity, :exchange, :validity, presence: true

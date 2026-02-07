@@ -29,7 +29,7 @@ class ScreenersController < ApplicationController
 
   def update
     if @screener.update(screener_params)
-      evaluate_rule
+      @screener.status != "active" ? @screener.rule_execution&.destroy : evaluate_rule
       redirect_to @screener, notice: "Screener was successfully updated.", status: :see_other
     else
       render :edit, status: :unprocessable_content

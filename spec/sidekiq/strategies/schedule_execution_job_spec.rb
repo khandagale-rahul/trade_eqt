@@ -23,7 +23,8 @@ RSpec.describe Strategies::ScheduleExecutionJob, type: :job do
 
       it 'does not create any executions' do
         user = create(:user)
-        create(:strategy, :custom, user: user, status: :deployed)
+        api_config = create(:api_configuration, user: user)
+        create(:strategy, :custom, :simulation, user: user, api_configuration: api_config)
 
         expect { described_class.new.perform }.not_to change(Strategies::Execution, :count)
       end
@@ -38,12 +39,13 @@ RSpec.describe Strategies::ScheduleExecutionJob, type: :job do
       end
     end
 
-    context 'with deployed strategies' do
+    context 'with active strategies' do
       before do
         allow(TradingDay).to receive(:open?).and_return(true)
       end
       let(:user) { create(:user) }
-      let!(:deployed_strategy) { create(:strategy, :custom, user: user, status: :deployed) }
+      let(:api_config) { create(:api_configuration, user: user) }
+      let!(:deployed_strategy) { create(:strategy, :custom, :simulation, user: user, api_configuration: api_config) }
       let!(:draft_strategy) { create(:strategy, :custom, user: user, status: :draft) }
 
       around do |example|
@@ -52,7 +54,7 @@ RSpec.describe Strategies::ScheduleExecutionJob, type: :job do
         end
       end
 
-      it 'creates execution for deployed strategies only' do
+      it 'creates execution for active strategies only' do
         expect { described_class.new.perform }.to change(Strategies::Execution, :count).by(1)
       end
 
@@ -82,7 +84,7 @@ RSpec.describe Strategies::ScheduleExecutionJob, type: :job do
       end
     end
 
-    context 'with no deployed strategies' do
+    context 'with no active strategies' do
       it 'does not create any executions' do
         expect { described_class.new.perform }.not_to change(Strategies::Execution, :count)
       end

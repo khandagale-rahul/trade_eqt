@@ -9,48 +9,44 @@
   .card
     .card-body
       .row.mb-3
-        .col-md-6.form-group
-          = form.label :name, class: "required form-label"
-          = form.text_field :name, class: "form-control", placeholder: "Enter strategy name", required: true
-      .row.mb-3
-        .col-md-6.form-group
-          = form.label :entry_rule, class: "form-label required"
-          = form.text_area :entry_rule, class: "form-control", rows: 4, placeholder: "Enter strategy entry rule"
-        .col-md-6.form-group
-          = form.label :exit_rule, class: "form-label required"
-          = form.text_area :exit_rule, class: "form-control", rows: 4, placeholder: "Enter strategy exit rule"
-      = form.hidden_field :pre_scan_type, value: 'custom'
-      -# .row.mb-3
-      -#   .col-md-6.form-group
-      -#     = label_tag :instrument_filter, 'Instrument Filter', class: "required form-label"
-      -#     %br
-      -#     .row
-      -#       .col-md-6
-      -#         = form.radio_button :pre_scan_type, 'screener_based', data: { action: "change->strategies#instrumentFilterSelect" }
-      -#         = form.label :pre_scan_type_screener_based, 'Screener Based'
-      -#       .col-md-6
-      -#         = form.radio_button :pre_scan_type, 'custom', data: { action: "change->strategies#instrumentFilterSelect" }
-      -#         = form.label :pre_scan_type_custom, 'Custom Selection'
-      #screener_field
-        .row.mb-3
-          .col-md-6.form-group
-            = form.label :select_screener, class: 'form-label'
-            = form.collection_select :screener_id, @screeners, :id, :name, {}, class: "form-control", data: { controller: "select2" }
-          .col-md-2.form-group
-            = form.label :run_screener_at, class: 'form-label required'
-            = form.time_field :run_screener_at, class: 'form-control'
-      #custom
-        .row.mb-3
-          .col-md-12.form-group
-            = form.fields_for :pre_rule_execution, @pre_rule_execution do |pre_rule_form|
-              = form.label :select_instruments, class: 'form-label required'
-              = pre_rule_form.collection_select :instrument_ids, @instruments, :id, :name, {}, { multiple: true, data: { controller: "select2" } }
+        .col-md-6
+          .card.card-primary.card-outline.mb-4
+            .card-body
+              .form-group.mb-3
+                = form.label :name, class: "required form-label"
+                = form.text_field :name, class: "form-control", placeholder: "Enter strategy name", required: true
+              .form-group.mb-3
+                = form.label :description, class: "form-label required"
+                = form.text_area :description, class: "form-control", rows: 2, placeholder: "Enter strategy description"
+          %hr
+          .card.card-warning.card-outline.mb-4
+            .card-header
+              .card-title
+                Rules
+            .card-body
+              .form-group.mb-3
+                = form.label :entry_rule, class: "form-label required"
+                = form.text_area :entry_rule, class: "form-control", rows: 4, placeholder: "Enter strategy entry rule"
+              .form-group.mb-3
+                = form.label :exit_rule, class: "form-label required"
+                = form.text_area :exit_rule, class: "form-control", rows: 4, placeholder: "Enter strategy exit rule"
+          %hr
+          .mb-3
+            = render "order_config", strategy: strategy, form: form
+        .col-md-6.mb-3
+          .card.card-success.card-outline.mb-4
+            .card-header
+              .card-title
+                What to do?
+            .card-body
+              = render "status_selection", strategy: strategy, form: form
+          .card.card-success.card-outline.mb-4
+            .card-header
+              .card-title
+                Instrument Selection
+            .card-body
+              = render "instruments_selection", strategy: strategy, form: form
 
-      .row.mb-3
-        .col-md-6.form-group
-          = form.label :description, class: "form-label required"
-          = form.text_area :description, class: "form-control", rows: 2, placeholder: "Enter strategy description"
-
-    .card-footer
-      = form.submit :submit, class: "btn btn-primary"
-      = link_to "Cancel", strategies_path, class: "btn btn-secondary ml-2"
+        .card-footer
+          = form.submit :submit, class: "btn btn-primary"
+          = link_to "Cancel", strategies_path, class: "btn btn-secondary ml-2"
