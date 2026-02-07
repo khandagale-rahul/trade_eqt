@@ -13,12 +13,12 @@ class Strategies::ScanEntryRuleJob
     log_job_start(execution_id: execution_id)
     start_time = Time.now
 
-    if Time.now.strftime("%H").to_i >= 15
+    if Time.current.in_time_zone("Asia/Kolkata").hour >= 15
       job_logger.info({ message: "Skipping scan - after market hours", execution_id: execution_id })
       return
     end
 
-    execution = Strategies::Execution.find_by(id: execution_id)
+    execution = Strategies::Execution.find(execution_id)
     strategy = execution.strategy
 
     job_logger.info({ message: "Loaded strategy", strategy_id: strategy.id, strategy_name: strategy.name })
@@ -61,8 +61,8 @@ class Strategies::ScanEntryRuleJob
     end
     RuleExecutions::Instrument.insert_all(rows)
 
-    if strategy.live?
-      job_logger.info({ message: "Auto-executing orders for entry signals", instrument_count: instrument_ids.size })
+    if strategy.active_mode?
+      job_logger.info({ message: "Auto-executing orders for entry signals", mode: strategy.status, instrument_count: instrument_ids.size })
       Orders::StrategyExecutionJob.perform_async(
         execution.id,
         entry_rule_execution.id,

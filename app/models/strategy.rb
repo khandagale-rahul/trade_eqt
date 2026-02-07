@@ -69,6 +69,14 @@ class Strategy < ApplicationRecord
     simulation? || live?
   end
 
+  def entry_transaction_type
+    "buy"
+  end
+
+  def exit_transaction_type
+    "sell"
+  end
+
   def is_custom?
     pre_scan_type == "custom"
   end

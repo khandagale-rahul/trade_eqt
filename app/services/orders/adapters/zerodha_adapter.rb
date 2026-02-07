@@ -108,8 +108,8 @@ module Orders
       end
 
       def build_modify_payload(order, params)
-        order_type_value = params[:order_type] || order.read_attribute(:order_type).upcase
-        validity_value = params[:validity] || order.read_attribute(:validity).upcase
+        order_type_value = params[:order_type] || order.order_type
+        validity_value = params[:validity] || order.validity
 
         {
           variety: order.broker_params["variety"] || "regular",
@@ -118,7 +118,7 @@ module Orders
           price: params[:price] || order.price,
           trigger_price: params[:trigger_price] || order.trigger_price,
           order_type: ORDER_TYPE_MAP[order_type_value],
-          validity: validity_value,
+          validity: validity_value.upcase,
           disclosed_quantity: params[:disclosed_quantity] || order.disclosed_quantity
         }.compact
       end

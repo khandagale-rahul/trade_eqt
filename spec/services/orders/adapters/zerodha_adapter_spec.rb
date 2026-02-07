@@ -109,6 +109,37 @@ RSpec.describe Orders::Adapters::ZerodhaAdapter do
     end
   end
 
+  describe "#modify_order" do
+    let(:order) do
+      create(:order, :open,
+             api_configuration: api_config,
+             broker_order_id: "220101000001",
+             broker_params: { "variety" => "regular" },
+             order_type: "limit",
+             price: 100.0,
+             validity: "day")
+    end
+
+    context "when building modify payload" do
+      before do
+        stub_request(:put, "https://api.kite.trade/orders/regular/220101000001")
+          .to_return(
+            status: 200,
+            body: { status: "success", data: { order_id: "220101000001" } }.to_json,
+            headers: { "Content-Type" => "application/json" }
+          )
+      end
+
+      it "uses enum string values (not raw integers) for order_type and validity" do
+        result = adapter.modify_order(order, { price: 105.0 })
+
+        expect(result[:success]).to be true
+        expect(WebMock).to have_requested(:put, "https://api.kite.trade/orders/regular/220101000001")
+          .with { |req| req.body.include?("order_type=LIMIT") && req.body.include?("validity=DAY") }
+      end
+    end
+  end
+
   describe "#cancel_order" do
     let(:order) do
       create(:order, :open,
