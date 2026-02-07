@@ -21,17 +21,6 @@ FactoryBot.define do
       price { 100.50 }
     end
 
-    trait :sl do
-      order_type { "sl" }
-      price { 100.00 }
-      trigger_price { 99.50 }
-    end
-
-    trait :sl_m do
-      order_type { "sl_m" }
-      trigger_price { 99.50 }
-    end
-
     trait :placed do
       status { "placed" }
       broker_order_id { SecureRandom.alphanumeric(15) }
