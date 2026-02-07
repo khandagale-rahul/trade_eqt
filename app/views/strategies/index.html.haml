@@ -32,13 +32,13 @@
                     %td
                       .d-flex.gap-1
                         - if strategy.may_go_simulation?
-                          = button_to deploy_strategy_path(strategy, mode: "simulation"), method: :patch, class: "btn btn-sm btn-warning", title: "Activate in Simulation mode" do
+                          = button_to deploy_strategy_path(strategy, mode: "simulation"), method: :patch, class: "btn btn-sm btn-warning", title: "Move to Simulation mode" do
                             %i.fas.fa-flask
                         - if strategy.may_go_live?
-                          = button_to deploy_strategy_path(strategy, mode: "live"), method: :patch, class: "btn btn-sm btn-success", title: "Activate in Live mode" do
+                          = button_to deploy_strategy_path(strategy, mode: "live"), method: :patch, class: "btn btn-sm btn-success", title: "Go Live" do
                             %i.fas.fa-bolt
                         - if strategy.may_deactivate?
-                          = button_to deactivate_strategy_path(strategy), method: :patch, class: "btn btn-sm btn-secondary", title: "Deactivate Strategy" do
+                          = button_to deactivate_strategy_path(strategy), method: :patch, class: "btn btn-sm btn-secondary", title: "Deactivate" do
                             %i.fas.fa-stop
                         = link_to edit_strategy_path(strategy), class: "btn btn-sm btn-warning" do
                           %i.fas.fa-edit
