@@ -53,6 +53,30 @@ class Order < ApplicationRecord
     api_configuration.api_name
   end
 
+  def paired_order
+    parent_order || child_orders.first
+  end
+
+  def entry_order?
+    parent_order_id.nil?
+  end
+
+  def exit_order?
+    parent_order_id.present?
+  end
+
+  def realized_pnl
+    return nil unless paired_order
+
+    buy_order = transaction_type_buy? ? self : paired_order
+    sell_order = transaction_type_sell? ? self : paired_order
+
+    return nil unless buy_order.average_price&.positive? && sell_order.average_price&.positive?
+
+    pnl_quantity = [ buy_order.filled_quantity, sell_order.filled_quantity ].min
+    (sell_order.average_price - buy_order.average_price) * pnl_quantity
+  end
+
   private
 
   def requires_price?

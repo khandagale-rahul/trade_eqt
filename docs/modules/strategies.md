@@ -61,6 +61,8 @@ Trading strategies with state management, daily execution scheduling, and entry/
   - `has_many :exit_rule_executions` — filtered by system_tag="exit_rule"
   - `has_many :exited_instruments` — instruments from exit rule matches
   - `has_many :orders`
+  - `has_many :entry_orders` — orders where parent_order_id is nil
+  - `has_many :exit_orders` — orders where parent_order_id is present
 
 ### RuleExecution (`app/models/rule_execution.rb`)
 - **Purpose**: Records each rule evaluation result

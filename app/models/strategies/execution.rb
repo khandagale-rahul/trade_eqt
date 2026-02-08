@@ -14,4 +14,8 @@ class Strategies::Execution < ApplicationRecord
   has_many :exited_instruments, through: :exit_rule_executions, source: :instruments
 
   has_many :orders, foreign_key: :strategies_execution_id, dependent: :nullify
+  has_many :entry_orders, -> { where(parent_order_id: nil) },
+           class_name: "Order", foreign_key: :strategies_execution_id
+  has_many :exit_orders, -> { where.not(parent_order_id: nil) },
+           class_name: "Order", foreign_key: :strategies_execution_id
 end

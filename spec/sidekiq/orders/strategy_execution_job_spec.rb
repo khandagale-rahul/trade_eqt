@@ -233,6 +233,56 @@ RSpec.describe Orders::StrategyExecutionJob, type: :job do
       end
     end
 
+    context "exit order parent linking" do
+      let(:user) { create(:user) }
+      let(:api_config) do
+        create(:api_configuration, :authorized,
+               user: user,
+               api_key: "test_key",
+               api_secret: "test_secret")
+      end
+      let(:strategy) do
+        create(:strategy, :custom, :simulation,
+               user: user,
+               api_configuration: api_config,
+               daily_max_entry: 10)
+      end
+      let(:execution) { Strategies::Execution.create!(strategy: strategy, initiated_at: Time.current) }
+      let(:instrument) { create(:instrument, :tradeable) }
+      let(:entry_rule_execution) do
+        execution.entry_rule_executions.create!(executed_raw_rule: strategy.entry_rule, execution_time_in_seconds: 0.5)
+      end
+      let(:exit_rule_execution) do
+        execution.exit_rule_executions.create!(executed_raw_rule: strategy.exit_rule, execution_time_in_seconds: 0.5)
+      end
+
+      it "sets parent_order_id on exit orders to the corresponding entry order" do
+        # Create entry order first
+        described_class.new.perform(execution.id, entry_rule_execution.id, "entry", [ instrument.id ])
+        entry_order = Order.find_by(strategies_execution: execution, instrument: instrument, transaction_type: "buy")
+
+        # Create exit order
+        described_class.new.perform(execution.id, exit_rule_execution.id, "exit", [ instrument.id ])
+        exit_order = Order.find_by(strategies_execution: execution, instrument: instrument, transaction_type: "sell")
+
+        expect(exit_order.parent_order).to eq(entry_order)
+      end
+
+      it "sets parent_order_id to nil when no entry order exists" do
+        described_class.new.perform(execution.id, exit_rule_execution.id, "exit", [ instrument.id ])
+        exit_order = Order.find_by(strategies_execution: execution, instrument: instrument, transaction_type: "sell")
+
+        expect(exit_order.parent_order_id).to be_nil
+      end
+
+      it "does not set parent_order_id on entry orders" do
+        described_class.new.perform(execution.id, entry_rule_execution.id, "entry", [ instrument.id ])
+        entry_order = Order.find_by(strategies_execution: execution, instrument: instrument, transaction_type: "buy")
+
+        expect(entry_order.parent_order_id).to be_nil
+      end
+    end
+
     context "when API configuration is not authorized" do
       let(:user) { create(:user) }
       let(:api_config) do

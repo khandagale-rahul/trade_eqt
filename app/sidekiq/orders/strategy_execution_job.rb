@@ -28,9 +28,9 @@ class Orders::StrategyExecutionJob
     transaction_type = signal_type == "entry" ? strategy.entry_transaction_type : strategy.exit_transaction_type
 
     orders = if signal_type == "entry"
-      create_entry_orders(execution, strategy, rule_execution_id, instrument_ids, transaction_type)
+      create_entry_orders(execution, strategy, rule_execution_id, instrument_ids, transaction_type, signal_type)
     else
-      create_signal_orders(execution, strategy, rule_execution_id, instrument_ids, transaction_type)
+      create_signal_orders(execution, strategy, rule_execution_id, instrument_ids, transaction_type, signal_type)
     end
 
     orders_placed = 0
@@ -54,7 +54,7 @@ class Orders::StrategyExecutionJob
 
   private
 
-  def create_entry_orders(execution, strategy, rule_execution_id, instrument_ids, transaction_type)
+  def create_entry_orders(execution, strategy, rule_execution_id, instrument_ids, transaction_type, signal_type)
     orders = []
 
     execution.with_lock do
@@ -69,7 +69,7 @@ class Orders::StrategyExecutionJob
       instruments = load_instruments(instrument_ids.first(remaining_slots))
 
       instruments.each do |instrument|
-        order = create_single_order(execution, strategy, rule_execution_id, instrument, transaction_type)
+        order = create_single_order(execution, strategy, rule_execution_id, instrument, transaction_type, signal_type)
         orders << order if order
       end
     end
@@ -77,15 +77,15 @@ class Orders::StrategyExecutionJob
     orders
   end
 
-  def create_signal_orders(execution, strategy, rule_execution_id, instrument_ids, transaction_type)
+  def create_signal_orders(execution, strategy, rule_execution_id, instrument_ids, transaction_type, signal_type)
     instruments = load_instruments(instrument_ids)
 
     instruments.filter_map do |instrument|
-      create_single_order(execution, strategy, rule_execution_id, instrument, transaction_type)
+      create_single_order(execution, strategy, rule_execution_id, instrument, transaction_type, signal_type)
     end
   end
 
-  def create_single_order(execution, strategy, rule_execution_id, instrument, transaction_type)
+  def create_single_order(execution, strategy, rule_execution_id, instrument, transaction_type, signal_type)
     rule_exec_instrument = RuleExecutions::Instrument.find_by(
       rule_execution_id: rule_execution_id,
       instrument_id: instrument.id
@@ -113,6 +113,15 @@ class Orders::StrategyExecutionJob
       new_order.exchange = exchange
       new_order.validity = "day"
       new_order.tag = "ST#{strategy.id}"[0, 20]
+
+      if signal_type == "exit"
+        entry_order = Order.find_by(
+          strategies_execution_id: execution.id,
+          instrument_id: instrument.id,
+          transaction_type: strategy.entry_transaction_type
+        )
+        new_order.parent_order = entry_order
+      end
     end
 
     if order.previously_new_record?

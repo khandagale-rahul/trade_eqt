@@ -49,7 +49,14 @@ pending → placed → trigger_pending → open → completed/cancelled
 
 **Scopes**: `.active` (pending/placed/open/trigger_pending), `.completed`, `.failed` (rejected/cancelled), `.for_strategy(id)`, `.today`
 
-**Predicates**: `fully_filled?`, `partially_filled?`
+**Entry/Exit Linking**:
+- Exit orders have `parent_order_id` set to the corresponding entry order (looked up by execution + instrument + entry_transaction_type)
+- Entry orders have `parent_order_id = nil`
+- `paired_order`: returns the linked order from either side (parent_order for exits, first child_order for entries)
+- `entry_order?` / `exit_order?`: predicates based on `parent_order_id`
+- `realized_pnl`: calculates `(sell_price - buy_price) * min(buy_filled, sell_filled)`. Returns `nil` if pair incomplete or prices unavailable. Works from either the entry or exit order.
+
+**Predicates**: `fully_filled?`, `partially_filled?`, `entry_order?`, `exit_order?`
 
 **Callbacks**: `after_commit :record_status_change, on: :update, if: :saved_change_to_status?` — creates StatusHistory
 
@@ -162,6 +169,7 @@ pending → placed → trigger_pending → open → completed/cancelled
   - Calculates remaining_slots = daily_max_entry - today_entry_count
   - Creates at most remaining_slots orders
 - **Signal orders** (`create_signal_orders`): no daily limit (for exits)
+- **Exit order linking**: When `signal_type == "exit"`, `create_single_order` looks up the entry order by (execution_id, instrument_id, entry_transaction_type) and sets `parent_order_id` on the new exit order
 - **Idempotency** (`create_single_order`):
   - Uses `Order.find_or_create_by(order_attrs)` with unique DB constraint
   - Catches `ActiveRecord::RecordNotUnique` for race conditions
