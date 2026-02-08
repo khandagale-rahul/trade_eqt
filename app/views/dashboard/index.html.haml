@@ -2,9 +2,22 @@
 
 .container-fluid
   - if current_user.admin?
-    .clearfix
+    .clearfix.p-1
       .mb-3.float-end
         = link_to sidekiq_web_path, class: "btn btn-secondary", target: '_blank' do
           %i.fas.fa-tachometer-alt
           Sidekiq Dashboard
-  = render 'api_configurations'
+
+  .row.p-1.mb-3
+    .col-4
+      = render 'market_meta'
+    .col-8
+      = render 'api_configurations'
+
+  - unless current_user.admin?
+    .row.mt-3
+      .col-6
+        .mb-3
+          = render 'strategies'
+      .col-6
+        = render 'today_orders'

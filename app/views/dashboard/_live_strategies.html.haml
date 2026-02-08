@@ -1,0 +1,17 @@
+.card.h-100
+  .card-header
+    .d-flex.justify-content-between.align-items-center
+      %h5.mb-0
+        .live-indicator.d-inline-block.me-2
+        Live
+      .float-end
+        %span.badge.bg-success= @live_strategies.count
+  .card-body
+    - if @live_strategies.empty?
+      .text-center.text-muted.py-3
+        %p.mb-0 No live strategies
+    - else
+      %ul.list-group.list-group-flush
+        - @live_strategies.each do |strategy|
+          %li.list-group-item.px-0
+            = link_to strategy.name, strategy
