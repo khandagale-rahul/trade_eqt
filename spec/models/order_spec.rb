@@ -102,6 +102,118 @@ RSpec.describe Order, type: :model do
         expect(order.broker_name).to eq("zerodha")
       end
     end
+
+    describe "#paired_order" do
+      it "returns parent_order for an exit order" do
+        entry_order = create(:order)
+        exit_order = create(:order, :sell, parent_order: entry_order, user: entry_order.user, api_configuration: entry_order.api_configuration)
+
+        expect(exit_order.paired_order).to eq(entry_order)
+      end
+
+      it "returns the first child_order for an entry order" do
+        entry_order = create(:order)
+        exit_order = create(:order, :sell, parent_order: entry_order, user: entry_order.user, api_configuration: entry_order.api_configuration)
+
+        expect(entry_order.paired_order).to eq(exit_order)
+      end
+
+      it "returns nil when no pair exists" do
+        order = create(:order)
+
+        expect(order.paired_order).to be_nil
+      end
+    end
+
+    describe "#entry_order?" do
+      it "returns true when parent_order_id is nil" do
+        order = build(:order, parent_order: nil)
+        expect(order).to be_entry_order
+      end
+
+      it "returns false when parent_order_id is present" do
+        entry_order = create(:order)
+        exit_order = build(:order, :sell, parent_order: entry_order)
+        expect(exit_order).not_to be_entry_order
+      end
+    end
+
+    describe "#exit_order?" do
+      it "returns true when parent_order_id is present" do
+        entry_order = create(:order)
+        exit_order = build(:order, :sell, parent_order: entry_order)
+        expect(exit_order).to be_exit_order
+      end
+
+      it "returns false when parent_order_id is nil" do
+        order = build(:order, parent_order: nil)
+        expect(order).not_to be_exit_order
+      end
+    end
+
+    describe "#realized_pnl" do
+      it "calculates profit for a long trade (buy entry, sell exit)" do
+        entry_order = create(:order, :completed, quantity: 10, filled_quantity: 10, average_price: 100.0)
+        exit_order = create(:order, :completed, :sell,
+                            parent_order: entry_order,
+                            user: entry_order.user,
+                            api_configuration: entry_order.api_configuration,
+                            quantity: 10, filled_quantity: 10, average_price: 110.0)
+
+        expect(exit_order.realized_pnl).to eq(100.0)
+        expect(entry_order.realized_pnl).to eq(100.0)
+      end
+
+      it "calculates loss for a long trade" do
+        entry_order = create(:order, :completed, quantity: 5, filled_quantity: 5, average_price: 200.0)
+        exit_order = create(:order, :completed, :sell,
+                            parent_order: entry_order,
+                            user: entry_order.user,
+                            api_configuration: entry_order.api_configuration,
+                            quantity: 5, filled_quantity: 5, average_price: 190.0)
+
+        expect(exit_order.realized_pnl).to eq(-50.0)
+      end
+
+      it "uses the minimum of filled quantities for partial fills" do
+        entry_order = create(:order, :completed, quantity: 10, filled_quantity: 10, average_price: 100.0)
+        exit_order = create(:order, :completed, :sell,
+                            parent_order: entry_order,
+                            user: entry_order.user,
+                            api_configuration: entry_order.api_configuration,
+                            quantity: 10, filled_quantity: 7, average_price: 120.0)
+
+        expect(exit_order.realized_pnl).to eq(140.0) # (120 - 100) * 7
+      end
+
+      it "returns nil when no paired order exists" do
+        order = create(:order, :completed, filled_quantity: 10, average_price: 100.0)
+
+        expect(order.realized_pnl).to be_nil
+      end
+
+      it "returns nil when average_price is missing on buy side" do
+        entry_order = create(:order, quantity: 10, filled_quantity: 0, average_price: nil)
+        exit_order = create(:order, :sell,
+                            parent_order: entry_order,
+                            user: entry_order.user,
+                            api_configuration: entry_order.api_configuration,
+                            quantity: 10, filled_quantity: 10, average_price: 110.0)
+
+        expect(exit_order.realized_pnl).to be_nil
+      end
+
+      it "returns nil when average_price is zero" do
+        entry_order = create(:order, :completed, quantity: 10, filled_quantity: 10, average_price: 0.0)
+        exit_order = create(:order, :completed, :sell,
+                            parent_order: entry_order,
+                            user: entry_order.user,
+                            api_configuration: entry_order.api_configuration,
+                            quantity: 10, filled_quantity: 10, average_price: 110.0)
+
+        expect(exit_order.realized_pnl).to be_nil
+      end
+    end
   end
 
   describe "callbacks" do
