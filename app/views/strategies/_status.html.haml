@@ -1,11 +1,17 @@
-- if strategy.deployed?
+- if strategy.live?
+  %span.live-indicator.me-2
   %span.badge.bg-success
-    %i.fas.fa-check-circle.me-1
-    = strategy.status
+    %i.fas.fa-bolt.me-1
+    Live
+- elsif strategy.simulation?
+  %span.simulation-indicator.me-2
+  %span.badge.bg-warning.text-dark
+    %i.fas.fa-flask.me-1
+    Simulation
 - elsif strategy.inactive?
   %span.badge.bg-secondary
     %i.fas.fa-times-circle.me-1
-    = strategy.status
+    Inactive
 - else
-  %span.badge.bg-secondary
-    = strategy.status
+  %span.badge.bg-info
+    Draft

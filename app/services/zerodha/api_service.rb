@@ -175,6 +175,29 @@ module Zerodha
       nil
     end
 
+    def get_order_trades(order_id)
+      url = "#{BASE_URL}/orders/#{order_id}/trades"
+
+      @response = begin
+        api_response = RestClient::Request.execute(
+          method: :get,
+          url: url,
+          timeout: 10,
+          headers: credentials.merge({ 'Content-Type': "application/json" })
+        )
+
+        JSON.parse(api_response)
+      rescue RestClient::ExceptionWithResponse => e
+        log_api_error("get_order_trades", e)
+        { status: "failed", message: "Unable to fetch order trades. Please try again later." }
+      rescue => e
+        log_api_error("get_order_trades", e)
+        { status: "failed", message: "An unexpected error occurred." }
+      end.with_indifferent_access
+
+      nil
+    end
+
     def modify_order(params)
       url = "#{BASE_URL}/orders/#{params[:variety]}/#{params[:order_id]}"
 

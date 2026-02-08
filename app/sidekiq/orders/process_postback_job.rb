@@ -1,0 +1,28 @@
+class Orders::ProcessPostbackJob
+  include Sidekiq::Job
+  include JobLoggable
+
+  queue_as :default
+  sidekiq_options backtrace: true, retry: 3
+
+  def perform(api_config_id, params)
+    log_job_start(api_config_id: api_config_id, order_id: params["order_id"])
+    start_time = Time.now
+
+    api_config = ApiConfiguration.find(api_config_id)
+
+    order = ::Orders::PostbackHandler.call(
+      api_config: api_config,
+      params: params.with_indifferent_access
+    )
+
+    if order
+      log_job_end(start_time: start_time, order_id: order.id, status: order.status)
+    else
+      job_logger.warn({ message: "Order not found for postback", broker_order_id: params["order_id"] })
+    end
+  rescue => e
+    log_job_error(e, api_config_id: api_config_id)
+    raise
+  end
+end

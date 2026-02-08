@@ -22,6 +22,12 @@ RSpec.describe Strategies::ScanExitRuleJob, type: :job do
       let(:execution) { Strategies::Execution.create(strategy: strategy, initiated_at: Time.current) }
       let(:instrument) { create(:instrument) }
 
+      around do |example|
+        travel_to(Time.zone.local(2024, 1, 15, 10, 0, 0)) do
+          example.run
+        end
+      end
+
       before do
         entry_rule_execution = RuleExecution.create(
           source: execution,
@@ -131,6 +137,12 @@ RSpec.describe Strategies::ScanExitRuleJob, type: :job do
       let(:strategy) { create(:strategy, :custom, user: user) }
       let(:execution) { Strategies::Execution.create(strategy: strategy, initiated_at: Time.current) }
 
+      around do |example|
+        travel_to(Time.zone.local(2024, 1, 15, 10, 0, 0)) do
+          example.run
+        end
+      end
+
       it 'returns early without calling RuleEvaluationService' do
         expect(RuleEvaluationService).not_to receive(:new)
 
@@ -144,8 +156,137 @@ RSpec.describe Strategies::ScanExitRuleJob, type: :job do
     end
 
     context 'with invalid execution_id' do
-      it 'handles missing execution gracefully' do
-        expect { described_class.new.perform(999999) }.to raise_error(NoMethodError)
+      around do |example|
+        travel_to(Time.zone.local(2024, 1, 15, 10, 0, 0)) do
+          example.run
+        end
+      end
+
+      it 'raises ActiveRecord::RecordNotFound' do
+        expect { described_class.new.perform(999999) }.to raise_error(ActiveRecord::RecordNotFound)
+      end
+    end
+
+    context 'auto order execution' do
+      let(:user) { create(:user) }
+      let(:instrument) { create(:instrument) }
+
+      around do |example|
+        travel_to(Time.zone.local(2024, 1, 15, 10, 0, 0)) do
+          example.run
+        end
+      end
+
+      before do
+        allow(Rails.application.credentials).to receive(:host_url).and_return('https://example.com')
+      end
+
+      context 'when strategy is live' do
+        let(:api_config) { create(:api_configuration, user: user) }
+        let(:strategy) { create(:strategy, :custom, :live, user: user, api_configuration: api_config) }
+        let(:execution) { Strategies::Execution.create(strategy: strategy, initiated_at: Time.current) }
+
+        before do
+          entry_rule_execution = RuleExecution.create(
+            source: execution,
+            system_tag: 'entry_rule',
+            executed_raw_rule: strategy.entry_rule
+          )
+          RuleExecutions::Instrument.create(
+            rule_execution: entry_rule_execution,
+            instrument: instrument
+          )
+        end
+
+        it 'enqueues StrategyExecutionJob' do
+          allow(RuleEvaluationService).to receive_message_chain(:new, :call).and_return([ instrument.id ])
+
+          Sidekiq::Testing.fake! do
+            Orders::StrategyExecutionJob.jobs.clear
+            described_class.new.perform(execution.id)
+            expect(Orders::StrategyExecutionJob.jobs.size).to eq(1)
+          end
+        end
+      end
+
+      context 'when strategy is simulation' do
+        let(:api_config) { create(:api_configuration, user: user) }
+        let(:strategy) { create(:strategy, :custom, :simulation, user: user, api_configuration: api_config) }
+        let(:execution) { Strategies::Execution.create(strategy: strategy, initiated_at: Time.current) }
+
+        before do
+          entry_rule_execution = RuleExecution.create(
+            source: execution,
+            system_tag: 'entry_rule',
+            executed_raw_rule: strategy.entry_rule
+          )
+          RuleExecutions::Instrument.create(
+            rule_execution: entry_rule_execution,
+            instrument: instrument
+          )
+        end
+
+        it 'enqueues StrategyExecutionJob for simulation mode' do
+          allow(RuleEvaluationService).to receive_message_chain(:new, :call).and_return([ instrument.id ])
+
+          Sidekiq::Testing.fake! do
+            Orders::StrategyExecutionJob.jobs.clear
+            described_class.new.perform(execution.id)
+            expect(Orders::StrategyExecutionJob.jobs.size).to eq(1)
+          end
+        end
+      end
+
+      context 'when strategy is draft' do
+        let(:strategy) { create(:strategy, :custom, user: user) }
+        let(:execution) { Strategies::Execution.create(strategy: strategy, initiated_at: Time.current) }
+
+        before do
+          entry_rule_execution = RuleExecution.create(
+            source: execution,
+            system_tag: 'entry_rule',
+            executed_raw_rule: strategy.entry_rule
+          )
+          RuleExecutions::Instrument.create(
+            rule_execution: entry_rule_execution,
+            instrument: instrument
+          )
+        end
+
+        it 'does not enqueue StrategyExecutionJob' do
+          allow(RuleEvaluationService).to receive_message_chain(:new, :call).and_return([ instrument.id ])
+
+          Sidekiq::Testing.fake! do
+            Orders::StrategyExecutionJob.jobs.clear
+            described_class.new.perform(execution.id)
+            expect(Orders::StrategyExecutionJob.jobs.size).to eq(0)
+          end
+        end
+      end
+    end
+
+    context 'market hours guard' do
+      let(:user) { create(:user) }
+      let(:strategy) { create(:strategy, :custom, user: user) }
+      let(:execution) { Strategies::Execution.create(strategy: strategy, initiated_at: Time.current) }
+
+      before do
+        entry_rule_execution = RuleExecution.create(
+          source: execution,
+          system_tag: 'entry_rule',
+          executed_raw_rule: strategy.entry_rule
+        )
+        RuleExecutions::Instrument.create(
+          rule_execution: entry_rule_execution,
+          instrument: create(:instrument)
+        )
+      end
+
+      it 'skips scan after 3 PM IST' do
+        travel_to(Time.zone.local(2024, 1, 15, 15, 30, 0)) do
+          expect(RuleEvaluationService).not_to receive(:new)
+          described_class.new.perform(execution.id)
+        end
       end
     end
   end

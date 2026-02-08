@@ -1,0 +1,25 @@
+.card.mt-3
+  .card-header
+    %h5 Order Execution Configuration
+    %small.form-text.text-muted Configure these fields before activating the strategy in Simulation or Live mode.
+  .card-body
+    .row.mb-3
+      .col-md-8.form-group
+        = form.label :api_configuration_id, "Broker API Configuration", class: "form-label"
+        = form.collection_select :api_configuration_id, current_user.api_configurations, :id, :api_name, { include_blank: "Select API Configuration" }, class: "form-control"
+      .col-md-4.form-group
+        = form.label :daily_max_entries, class: "form-label"
+        = form.number_field :daily_max_entry, class: "form-control", placeholder: "Enter daily max entry", min: 1, max: 100
+    .row.mb-3
+      .col-md-4.form-group
+        = form.label :order_type, "Order Type", class: "form-label"
+        = form.select :order_type, options_for_select(Strategy.order_types.map { |k, v| [k.titleize, k] }, strategy.order_type), { include_blank: "Select Order Type" }, class: "form-control"
+
+      .col-md-4.form-group
+        = form.label :product_type, "Product Type", class: "form-label"
+        = form.select :product_type, options_for_select(Strategy.product_types.map { |k, v| [k.titleize, k] }, strategy.product_type), { include_blank: "Select Product Type" }, class: "form-control"
+
+      .col-md-4.form-group
+        = form.label :quantity, "Quantity", class: "form-label"
+        = form.number_field :quantity, class: "form-control", placeholder: "Enter quantity", min: 1
+        %small.form-text.text-muted Number of shares/contracts to trade per signal

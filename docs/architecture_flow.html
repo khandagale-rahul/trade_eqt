@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TradeEqt - Architecture Flow Diagrams</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 2rem;
+    }
+    h1 {
+      text-align: center;
+      font-size: 2rem;
+      margin-bottom: 0.5rem;
+      color: #38bdf8;
+    }
+    .subtitle {
+      text-align: center;
+      color: #94a3b8;
+      margin-bottom: 2.5rem;
+      font-size: 1rem;
+    }
+    .diagram-section {
+      background: #1e293b;
+      border-radius: 12px;
+      padding: 2rem;
+      margin-bottom: 2rem;
+      border: 1px solid #334155;
+    }
+    .diagram-section h2 {
+      color: #38bdf8;
+      font-size: 1.3rem;
+      margin-bottom: 0.4rem;
+    }
+    .diagram-section .desc {
+      color: #94a3b8;
+      font-size: 0.9rem;
+      margin-bottom: 1.5rem;
+    }
+    .mermaid {
+      display: flex;
+      justify-content: center;
+    }
+    .mermaid svg {
+      max-width: 100%;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.5rem;
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid #334155;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.85rem;
+      color: #94a3b8;
+    }
+    .legend-color {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+    }
+    .timeline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid #334155;
+    }
+    .time-item {
+      background: #0f172a;
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      border: 1px solid #334155;
+    }
+    .time-item strong {
+      color: #fbbf24;
+    }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      justify-content: center;
+      margin-bottom: 2rem;
+    }
+    nav a {
+      background: #1e293b;
+      color: #38bdf8;
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      text-decoration: none;
+      font-size: 0.9rem;
+      border: 1px solid #334155;
+      transition: background 0.2s;
+    }
+    nav a:hover {
+      background: #334155;
+    }
+  </style>
+</head>
+<body>
+
+<h1>TradeEqt - System Architecture</h1>
+<p class="subtitle">Real-time equity trading strategy execution platform</p>
+
+<nav>
+  <a href="#high-level">High-Level Overview</a>
+  <a href="#websocket">WebSocket & Tick Pipeline</a>
+  <a href="#candle">Candle Aggregation</a>
+  <a href="#strategy">Strategy Lifecycle</a>
+  <a href="#rule-engine">Rule Engine Pipeline</a>
+  <a href="#order">Order Execution Flow</a>
+  <a href="#notification">Notification System</a>
+  <a href="#timeline">Daily Timeline</a>
+</nav>
+
+<!-- ==================== HIGH-LEVEL OVERVIEW ==================== -->
+<div class="diagram-section" id="high-level">
+  <h2>1. High-Level System Overview</h2>
+  <p class="desc">End-to-end view of all major subsystems and how they connect.</p>
+  <div class="mermaid">
+%%{init: {'theme': 'dark', 'themeVariables': {'primaryColor': '#1e3a5f', 'primaryTextColor': '#e2e8f0', 'lineColor': '#38bdf8', 'secondaryColor': '#1e293b'}}}%%
+flowchart TB
+    subgraph BROKER["Zerodha Broker"]
+        direction LR
+        ZWS["WebSocket API<br/><i>wss://ws.kite.trade</i>"]
+        ZAPI["REST API<br/><i>api.kite.trade</i>"]
+        ZPB["Order Postbacks<br/><i>HTTP webhook</i>"]
+    end
+
+    subgraph REALTIME["Real-Time Data Pipeline"]
+        direction LR
+        WS1["zerodha_ws_1<br/><i>Supervisor Process</i>"]
+        WS2["zerodha_ws_2<br/><i>Supervisor Process</i>"]
+        STREAM[("Redis Stream<br/><i>stream:ticks</i>")]
+        CONSUMER["tick_stream_consumer<br/><i>Aggregation Process</i>"]
+        RCANDLE[("Redis<br/><i>5-min OHLC + LTP</i>")]
+    end
+
+    subgraph BACKGROUND["Sidekiq Background Jobs"]
+        direction TB
+        FLUSH["CandleFlushJob<br/><i>Every 5 min</i>"]
+        SCHED["ScheduleExecutionJob<br/><i>Every 5 min</i>"]
+        ENTRY["ScanEntryRuleJob"]
+        EXIT["ScanExitRuleJob"]
+        ORDERJOB["StrategyExecutionJob"]
+    end
+
+    subgraph CORE["Core Application"]
+        direction TB
+        RULE["Rule Engine<br/><i>Parser → Validator → Compiler → Executor</i>"]
+        CANDLE_SVC["CandleLoaderService<br/><i>Historical + Live Data</i>"]
+        PLACE["Order PlaceService<br/><i>Adapter Pattern</i>"]
+        POSTBACK_H["PostbackHandler<br/><i>Status Updates</i>"]
+    end
+
+    subgraph STORAGE["Data Storage"]
+        direction LR
+        DB[("PostgreSQL<br/><i>Instruments, Candles,<br/>Strategies, Orders</i>")]
+        REDIS_MAIN[("Redis DB 0<br/><i>Cache, Streams, Candles</i>")]
+        REDIS_WS[("Redis DB 1<br/><i>WS Coordination</i>")]
+    end
+
+    subgraph NOTIFY["Notifications"]
+        TG["Telegram Bot<br/><i>Rule matches & Order updates</i>"]
+    end
+
+    ZWS -->|Binary ticks| WS1 & WS2
+    WS1 & WS2 -->|XADD| STREAM
+    STREAM -->|XREADGROUP| CONSUMER
+    CONSUMER -->|Lua HSET| RCANDLE
+
+    RCANDLE -->|Read OHLC| FLUSH
+    FLUSH -->|Upsert candles| DB
+    DB -->|Load candles| CANDLE_SVC
+    RCANDLE -->|Live LTP| CANDLE_SVC
+
+    SCHED -->|Enqueue| ENTRY & EXIT
+    ENTRY & EXIT -->|Evaluate| RULE
+    RULE -->|Load data| CANDLE_SVC
+    ENTRY & EXIT -->|On match + auto_execute| ORDERJOB
+    ORDERJOB -->|Create & place| PLACE
+    PLACE -->|POST /orders| ZAPI
+
+    ZPB -->|HTTP POST| POSTBACK_H
+    POSTBACK_H -->|Update status| DB
+    POSTBACK_H & PLACE -->|Dispatch| TG
+
+    ENTRY & EXIT -->|On match| TG
+
+    WS1 & WS2 -.->|Heartbeat| REDIS_WS
+    SCHED -.->|Read deployed strategies| DB
+
+    style BROKER fill:#7c3aed,stroke:#7c3aed,color:#fff
+    style REALTIME fill:#0369a1,stroke:#0369a1,color:#fff
+    style BACKGROUND fill:#b45309,stroke:#b45309,color:#fff
+    style CORE fill:#047857,stroke:#047857,color:#fff
+    style STORAGE fill:#334155,stroke:#475569,color:#e2e8f0
+    style NOTIFY fill:#be185d,stroke:#be185d,color:#fff
+  </div>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-color" style="background:#7c3aed"></div> Zerodha Broker (External)</div>
+    <div class="legend-item"><div class="legend-color" style="background:#0369a1"></div> Real-Time Pipeline (Long-running Processes)</div>
+    <div class="legend-item"><div class="legend-color" style="background:#b45309"></div> Sidekiq Background Jobs</div>
+    <div class="legend-item"><div class="legend-color" style="background:#047857"></div> Core Application Services</div>
+    <div class="legend-item"><div class="legend-color" style="background:#334155"></div> Data Storage</div>
+    <div class="legend-item"><div class="legend-color" style="background:#be185d"></div> Notifications</div>
+  </div>
+</div>
+
+<!-- ==================== WEBSOCKET & TICK PIPELINE ==================== -->
+<div class="diagram-section" id="websocket">
+  <h2>2. WebSocket & Tick Pipeline</h2>
+  <p class="desc">How real-time market data flows from Zerodha into the system.</p>
+  <div class="mermaid">
+%%{init: {'theme': 'dark'}}%%
+sequenceDiagram
+    participant Cron as Cron (09:14)
+    participant StartJob as Websocket::StartJob
+    participant Redis_WS as Redis DB 1
+    participant Sup1 as zerodha_ws_1<br/>(Supervisor)
+    participant Sup2 as zerodha_ws_2<br/>(Supervisor)
+    participant CM as ConnectionManager
+    participant Zerodha as Zerodha WebSocket
+    participant TH as TickHandler
+    participant Parser as Tick::Parser
+    participant SP as StreamProducer
+    participant Redis0 as Redis Stream
+
+    Cron->>StartJob: Trigger at 09:14
+    StartJob->>StartJob: Check TradingDay.open?
+    StartJob->>Redis_WS: SET ws1:command = "start"
+    StartJob->>Redis_WS: SET ws2:command = "start"
+
+    par Batch 1
+        Sup1->>Redis_WS: Poll ws1:command (every 1s)
+        Redis_WS-->>Sup1: command = "start"
+        Sup1->>CM: ConnectionManager.call(batch: 1)
+        CM->>CM: Load instruments (first half)
+        CM->>Zerodha: WSS connect + subscribe(tokens, "quote")
+    and Batch 2
+        Sup2->>Redis_WS: Poll ws2:command (every 1s)
+        Redis_WS-->>Sup2: command = "start"
+        Sup2->>CM: ConnectionManager.call(batch: 2)
+        CM->>CM: Load instruments (second half)
+        CM->>Zerodha: WSS connect + subscribe(tokens, "quote")
+    end
+
+    loop Every tick (continuous)
+        Zerodha-->>CM: Binary tick packet
+        CM->>TH: TickHandler.call(binary_data, time)
+        TH->>Parser: Tick::Parser.call(binary_data)
+        Parser-->>TH: [{instrument_token, last_price, ohlc...}]
+        TH->>SP: StreamProducer.publish_batch(ticks, time)
+        SP->>Redis0: XADD stream:ticks (pipelined)
+        CM->>Redis_WS: Update heartbeat timestamp
+    end
+  </div>
+</div>
+
+<!-- ==================== CANDLE AGGREGATION ==================== -->
+<div class="diagram-section" id="candle">
+  <h2>3. Candle Aggregation & Persistence</h2>
+  <p class="desc">How raw ticks are aggregated into OHLC candles and persisted to the database.</p>
+  <div class="mermaid">
+%%{init: {'theme': 'dark'}}%%
+flowchart LR
+    subgraph StreamConsumer["tick_stream_consumer Process"]
+        SC["StreamConsumer<br/><i>XREADGROUP candle_group</i>"]
+        AGG["Tick::Aggregator<br/><i>Lua script (atomic)</i>"]
+    end
+
+    STREAM[("Redis Stream<br/>stream:ticks")]
+    OHLC[("Redis Hash<br/>zerodha_candle:5m:{id}:{bucket}")]
+    LTP[("Redis Key<br/>zerodha:ltp:{id}")]
+
+    STREAM -->|"XREADGROUP<br/>count=1000, block=2s"| SC
+    SC -->|"Process each tick"| AGG
+    AGG -->|"HSET O/H/L/C<br/>(Lua: H=max, L=min, C=latest)"| OHLC
+    AGG -->|"SET last_price<br/>(TTL 900s)"| LTP
+    SC -->|"XACK"| STREAM
+
+    subgraph FlushPipeline["CandleFlushJob (Every 5 min)"]
+        FLUSH["CandleFlushJob<br/><i>Read previous bucket</i>"]
+        DB_CANDLE[("DB: instruments_<br/>historical_candles")]
+        AGG_DAY["AggregateDayCandleJob<br/><i>Always</i>"]
+        AGG_15["Aggregate15MinCandleJob<br/><i>Every 15 min</i>"]
+        SYNC["SyncHistoricalCandleJob<br/><i>Every hour</i>"]
+    end
+
+    OHLC -->|"SCAN + HGETALL"| FLUSH
+    FLUSH -->|"Upsert candles"| DB_CANDLE
+    FLUSH -->|"Chain"| AGG_DAY
+    FLUSH -->|"Chain (15m marks)"| AGG_15
+    FLUSH -->|"Chain (hourly)"| SYNC
+    AGG_DAY -->|"Aggregate all 5m → 1 day candle"| DB_CANDLE
+    AGG_15 -->|"Aggregate 3x 5m → 15m candle"| DB_CANDLE
+
+    style StreamConsumer fill:#0369a1,stroke:#0ea5e9,color:#fff
+    style FlushPipeline fill:#b45309,stroke:#f59e0b,color:#fff
+  </div>
+</div>
+
+<!-- ==================== STRATEGY LIFECYCLE ==================== -->
+<div class="diagram-section" id="strategy">
+  <h2>4. Strategy Lifecycle & Execution</h2>
+  <p class="desc">From strategy creation through daily automated scanning and order execution.</p>
+  <div class="mermaid">
+%%{init: {'theme': 'dark'}}%%
+flowchart TB
+    subgraph Lifecycle["Strategy State Machine (AASM)"]
+        direction LR
+        DRAFT["DRAFT<br/><i>Initial state</i>"]
+        DEPLOYED["DEPLOYED<br/><i>Active scanning</i>"]
+        INACTIVE["INACTIVE<br/><i>Paused</i>"]
+        DRAFT -->|"deploy"| DEPLOYED
+        DEPLOYED -->|"deactivate"| INACTIVE
+        INACTIVE -->|"deploy"| DEPLOYED
+    end
+
+    subgraph Config["Strategy Configuration"]
+        direction TB
+        SCREENER_MODE["Screener-Based<br/><i>pre_scan_type = screener_based</i><br/>Instruments from screener results"]
+        CUSTOM_MODE["Custom Pre-Rule<br/><i>pre_scan_type = custom</i><br/>Instruments from pre_rule_execution"]
+        AUTO["Auto-Execute Config<br/><i>api_config, quantity,<br/>order_type, product_type</i>"]
+    end
+
+    subgraph Execution["Daily Execution Cycle (Every 5 min, 09:00-15:00)"]
+        SCHED["ScheduleExecutionJob<br/><i>Check TradingDay.open?</i>"]
+        EXEC["Strategies::Execution<br/><i>Find or create today's record</i>"]
+        ENTRY_JOB["ScanEntryRuleJob<br/><i>lock: until_executed</i>"]
+        EXIT_JOB["ScanExitRuleJob<br/><i>lock: until_executed</i>"]
+        INSTRUMENTS["Get Instruments to Scan<br/><i>From screener or pre_rule</i>"]
+        ENTERED["Get Entered Instruments<br/><i>From today's entry matches</i>"]
+        EVAL_ENTRY["RuleEvaluationService<br/><i>Evaluate entry_rule</i>"]
+        EVAL_EXIT["RuleEvaluationService<br/><i>Evaluate exit_rule</i>"]
+        MATCH_E{"Entry<br/>Match?"}
+        MATCH_X{"Exit<br/>Match?"}
+        RE_ENTRY["Create RuleExecution<br/><i>system_tag: entry_rule</i>"]
+        RE_EXIT["Create RuleExecution<br/><i>system_tag: exit_rule</i>"]
+        NOTIFY_E["RuleExecutionNotification<br/><i>→ Telegram</i>"]
+        NOTIFY_X["RuleExecutionNotification<br/><i>→ Telegram</i>"]
+        AUTO_E{"auto_execute?"}
+        AUTO_X{"auto_execute?"}
+        ORD_E["Orders::StrategyExecutionJob<br/><i>signal: entry → BUY</i>"]
+        ORD_X["Orders::StrategyExecutionJob<br/><i>signal: exit → SELL</i>"]
+    end
+
+    DEPLOYED -->|"Picked by"| SCHED
+    SCHED -->|"For each strategy"| EXEC
+    EXEC -->|"Enqueue"| ENTRY_JOB
+    EXEC -->|"Enqueue"| EXIT_JOB
+
+    ENTRY_JOB --> INSTRUMENTS --> EVAL_ENTRY --> MATCH_E
+    MATCH_E -->|"Yes"| RE_ENTRY --> NOTIFY_E
+    RE_ENTRY --> AUTO_E
+    AUTO_E -->|"Yes"| ORD_E
+    MATCH_E -->|"No"| SKIP_E["Skip (no match)"]
+
+    EXIT_JOB --> ENTERED --> EVAL_EXIT --> MATCH_X
+    MATCH_X -->|"Yes"| RE_EXIT --> NOTIFY_X
+    RE_EXIT --> AUTO_X
+    AUTO_X -->|"Yes"| ORD_X
+    MATCH_X -->|"No"| SKIP_X["Skip (no match)"]
+
+    style Lifecycle fill:#1e3a5f,stroke:#38bdf8,color:#e2e8f0
+    style Config fill:#1e293b,stroke:#475569,color:#e2e8f0
+    style Execution fill:#1a1a2e,stroke:#475569,color:#e2e8f0
+    style MATCH_E fill:#854d0e,stroke:#fbbf24,color:#fff
+    style MATCH_X fill:#854d0e,stroke:#fbbf24,color:#fff
+    style AUTO_E fill:#854d0e,stroke:#fbbf24,color:#fff
+    style AUTO_X fill:#854d0e,stroke:#fbbf24,color:#fff
+  </div>
+</div>
+
+<!-- ==================== RULE ENGINE ==================== -->
+<div class="diagram-section" id="rule-engine">
+  <h2>5. Rule Engine Pipeline</h2>
+  <p class="desc">How trading rules (DSL) are parsed, compiled, and executed against market data.</p>
+  <div class="mermaid">
+%%{init: {'theme': 'dark'}}%%
+flowchart LR
+    subgraph Input
+        RULE_STR["Rule String (DSL)<br/><i>close('day', 1) > 100 &&<br/>ltp() > close('day', 1)</i>"]
+    end
+
+    subgraph Pipeline["Rules Processing Pipeline"]
+        direction TB
+        PARSE["1. Parser<br/><i>Ripper S-expression → AST</i><br/>{op: '>', left: {fn: 'close', params: ['day',1]}, right: 100}"]
+        VALIDATE["2. Validator<br/><i>Check operators whitelist</i><br/><i>Check function names vs Registry</i><br/><i>Check argument count</i>"]
+        COMPILE["3. Compiler<br/><i>AST → Execution Plan</i><br/><i>Extract data dependencies:</i><br/>{['close','day'] => 1, ['ltp'] => 0}"]
+        LOAD["4. CandleLoaderService<br/><i>SQL: ROW_NUMBER() OVER</i><br/><i>(PARTITION BY instrument_id</i><br/><i>ORDER BY timestamp DESC)</i><br/><i>+ Live LTP from Redis</i>"]
+        EXEC["5. Executor<br/><i>Walk plan tree per instrument</i><br/><i>Evaluate indicators via Registry</i><br/><i>Apply operators → true/false</i>"]
+    end
+
+    subgraph Indicators["Technical Indicators (Auto-discovered)"]
+        direction TB
+        CLOSE["close(interval, offset)"]
+        OPEN["open(interval, offset)"]
+        HIGH["high(interval, offset)"]
+        LOW["low(interval, offset)"]
+        LTP_IND["ltp() → Redis live price"]
+        CTIME["current_time() → Time.now"]
+        PTIME["parse_time(h, m, s)"]
+    end
+
+    subgraph Result
+        MATCHED["Matched<br/>Instrument IDs"]
+    end
+
+    RULE_STR --> PARSE --> VALIDATE --> COMPILE --> LOAD --> EXEC
+    EXEC -->|"For each instrument<br/>in batches of 1500"| Indicators
+    Indicators --> EXEC
+    EXEC -->|"Collect passing<br/>instrument IDs"| MATCHED
+
+    style Input fill:#1e293b,stroke:#475569,color:#e2e8f0
+    style Pipeline fill:#047857,stroke:#10b981,color:#fff
+    style Indicators fill:#1e3a5f,stroke:#38bdf8,color:#e2e8f0
+    style Result fill:#065f46,stroke:#10b981,color:#fff
+  </div>
+</div>
+
+<!-- ==================== ORDER FLOW ==================== -->
+<div class="diagram-section" id="order">
+  <h2>6. Order Execution & Lifecycle</h2>
+  <p class="desc">How orders are created, placed with the broker, and tracked through postbacks.</p>
+  <div class="mermaid">
+%%{init: {'theme': 'dark'}}%%
+sequenceDiagram
+    participant Rule as ScanEntry/ExitRuleJob
+    participant SEJ as StrategyExecutionJob
+    participant Order as Order Model
+    participant PS as PlaceService
+    participant Adapter as ZerodhaAdapter
+    participant API as Zerodha REST API
+    participant PB as PostbackController
+    participant PBH as PostbackHandler
+    participant Sync as SyncTradesService
+    participant Notif as Telegram
+
+    Rule->>SEJ: Enqueue (execution_id, instrument_ids, signal_type)
+
+    Note over SEJ: Validate: API auth OK,<br/>token not expired,<br/>daily_max_entry limit
+
+    loop For each matched instrument
+        SEJ->>Order: Create (pending, BUY/SELL, qty, type)
+        SEJ->>PS: PlaceService.call(order)
+        PS->>PS: Validate: no duplicate, order pending
+        PS->>Adapter: adapter.place_order(order)
+        Adapter->>API: POST /orders/regular
+        API-->>Adapter: {order_id}
+        Adapter-->>PS: broker_order_id
+        PS->>Order: Update: status=placed, broker_order_id
+        PS->>Notif: OrderNotification (placed)
+    end
+
+    Note over API,PB: Async: Zerodha sends postback<br/>when order status changes
+
+    API->>PB: HTTP POST /zerodha/postback
+    PB->>PBH: PostbackHandler.call(params)
+    PBH->>Order: Find by broker_order_id
+    PBH->>Order: Update status, quantities, avg_price
+
+    alt Order Completed
+        PBH->>Notif: OrderNotification (completed)
+        PBH->>Sync: SyncTradesJob → fetch fill details
+        Sync->>API: GET /orders/{id}/trades
+        API-->>Sync: Trade details
+        Sync->>Order: Create Trade records
+    else Order Rejected
+        PBH->>Notif: OrderNotification (rejected)
+    else Order Cancelled
+        PBH->>Notif: OrderNotification (cancelled)
+    end
+  </div>
+  <div class="mermaid">
+%%{init: {'theme': 'dark'}}%%
+stateDiagram-v2
+    direction LR
+    [*] --> pending: Order Created
+    pending --> placed: PlaceService success
+    pending --> rejected: PlaceService failure
+    placed --> open: Postback: OPEN
+    placed --> completed: Postback: COMPLETE
+    placed --> rejected: Postback: REJECTED
+    open --> completed: Postback: COMPLETE
+    open --> cancelled: Postback: CANCELLED
+    open --> trigger_pending: Postback: TRIGGER PENDING
+    trigger_pending --> open: Postback: OPEN
+    trigger_pending --> cancelled: Postback: CANCELLED
+    completed --> [*]
+    rejected --> [*]
+    cancelled --> [*]
+  </div>
+</div>
+
+<!-- ==================== NOTIFICATION SYSTEM ==================== -->
+<div class="diagram-section" id="notification">
+  <h2>7. Notification System</h2>
+  <p class="desc">How rule matches and order updates reach the user via Telegram.</p>
+  <div class="mermaid">
+%%{init: {'theme': 'dark'}}%%
+flowchart LR
+    subgraph Triggers["Notification Triggers"]
+        direction TB
+        T1["Entry Rule Match"]
+        T2["Exit Rule Match"]
+        T3["Order Placed"]
+        T4["Order Completed"]
+        T5["Order Rejected"]
+        T6["Order Cancelled"]
+        T7["Order Open"]
+    end
+
+    subgraph STI["Notification (STI)"]
+        direction TB
+        REN["RuleExecutionNotification<br/><i>notifiable: RuleExecution</i>"]
+        ON["OrderNotification<br/><i>notifiable: Order</i>"]
+    end
+
+    subgraph Dispatch["Delivery Pipeline"]
+        direction TB
+        ACB["after_commit :dispatch"]
+        DS["DispatchService<br/><i>Check: telegram_enabled?</i><br/><i>Check: chat_id present?</i>"]
+        SJ["Telegram::SendJob<br/><i>lock: until_executed</i>"]
+        TAPI["Telegram::ApiService<br/><i>send_message(chat_id, text)</i>"]
+        SENT["mark_as_sent!<br/><i>pending → sent</i>"]
+    end
+
+    TG["Telegram Bot API"]
+    USER["User's Telegram"]
+
+    T1 & T2 --> REN
+    T3 & T4 & T5 & T6 & T7 --> ON
+    REN & ON --> ACB --> DS --> SJ --> TAPI --> TG --> USER
+    TAPI --> SENT
+
+    style Triggers fill:#1e293b,stroke:#475569,color:#e2e8f0
+    style STI fill:#1e3a5f,stroke:#38bdf8,color:#e2e8f0
+    style Dispatch fill:#831843,stroke:#ec4899,color:#fff
+  </div>
+</div>
+
+<!-- ==================== DAILY TIMELINE ==================== -->
+<div class="diagram-section" id="timeline">
+  <h2>8. Daily Trading Timeline</h2>
+  <p class="desc">Chronological view of all automated events during a trading day.</p>
+  <div class="mermaid">
+%%{init: {'theme': 'dark'}}%%
+gantt
+    title Trading Day Timeline
+    dateFormat HH:mm
+    axisFormat %H:%M
+
+    section Infrastructure
+    Daily Instrument Import           :08, 08:30, 09:00
+    WebSocket Start (StartJob)        :crit, 09:14, 09:15
+    WebSocket Stop (StopJob)          :crit, 15:30, 15:31
+    Final Historical Sync             :16:00, 16:30
+
+    section Real-Time Data
+    Ticks flowing (WS → Redis Stream) :active, 09:15, 15:30
+    Tick Aggregation (5m OHLC)        :active, 09:15, 15:30
+    Health Check (every 1 min)        :09:15, 15:30
+
+    section Candle Persistence
+    CandleFlushJob (every 5 min)      :09:15, 15:30
+    Day Candle Aggregation            :09:15, 15:30
+    15-min Candle Aggregation         :09:15, 15:30
+
+    section Strategy Execution
+    ScheduleExecutionJob (every 5 min):09:00, 15:00
+    Entry & Exit Rule Scanning        :09:00, 15:00
+
+    section Orders
+    Auto Order Placement              :09:00, 15:00
+    Postback Processing               :09:15, 15:30
+  </div>
+  <div class="timeline">
+    <div class="time-item"><strong>08:30</strong> Instrument data import</div>
+    <div class="time-item"><strong>09:00</strong> Strategy scanning begins</div>
+    <div class="time-item"><strong>09:14</strong> WebSocket connections start</div>
+    <div class="time-item"><strong>09:15</strong> Market opens, ticks flow</div>
+    <div class="time-item"><strong>Every 1m</strong> WS health checks</div>
+    <div class="time-item"><strong>Every 5m</strong> Candle flush + Strategy scan</div>
+    <div class="time-item"><strong>15:00</strong> Strategy scanning stops</div>
+    <div class="time-item"><strong>15:30</strong> Market closes, WS stops</div>
+    <div class="time-item"><strong>16:00</strong> Final historical data sync</div>
+  </div>
+</div>
+
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'dark',
+    securityLevel: 'loose',
+    flowchart: { curve: 'basis', padding: 20 },
+    sequence: { mirrorActors: false, messageMargin: 40 },
+    gantt: { fontSize: 12 }
+  });
+</script>
+
+</body>
+</html>
