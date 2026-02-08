@@ -1,0 +1,30 @@
+%ul#navigation.nav.sidebar-menu.flex-column{"aria-label" => "Main navigation", "data-accordion" => "false", "data-lte-toggle" => "treeview", role: "navigation"}
+  %li.nav-item
+    = nav_link(root_path, class: "nav-link") do
+      %i.nav-icon.bi.bi-speedometer
+      %p Dashboard
+  %li.nav-item
+    = nav_link(instruments_path, class: 'nav-link') do
+      %i.nav-icon.bi.bi-graph-up
+      %p Stocks
+  %li.nav-item
+    = nav_link(admin_users_path, class: 'nav-link') do
+      %i.nav-icon.bi.bi-people
+      %p Users
+  %li.nav-item
+    = nav_link(calendar_admin_trading_days_path, class: 'nav-link') do
+      %i.nav-icon.bi.bi-calendar-check
+      %p Trading Calendar
+  %hr{style: "color: #c2c7d0;"}
+  %li.nav-item
+    = nav_link(admin_logs_path, class: 'nav-link') do
+      %i.nav-icon.bi.bi-file-text
+      %p Logs
+  %li.nav-item.mt-auto
+    = nav_link(admin_setting_path, class: 'nav-link') do
+      %i.nav-icon.bi.bi-gear
+      %p System Setting
+  %li.nav-item.mt-auto
+    = nav_link(api_configurations_path, class: 'nav-link') do
+      %i.nav-icon.bi.bi-key
+      %p API Config

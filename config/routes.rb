@@ -36,6 +36,7 @@ Rails.application.routes.draw do
       patch :deactivate
     end
   end
+  resources :orders, only: [ :index ]
   resources :notifications
 
   namespace :admin do

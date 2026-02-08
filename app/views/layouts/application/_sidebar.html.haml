@@ -4,48 +4,10 @@
       %span.brand-text.fw-light Trade EQT
   .sidebar-wrapper
     %nav.mt-2
-      %ul#navigation.nav.sidebar-menu.flex-column{"aria-label" => "Main navigation", "data-accordion" => "false", "data-lte-toggle" => "treeview", role: "navigation"}
-        %li.nav-item
-          = nav_link(root_path, class: "nav-link") do
-            %i.nav-icon.bi.bi-speedometer
-            %p Dashboard
-        %li.nav-item
-          = nav_link(instruments_path, class: 'nav-link') do
-            %i.nav-icon.bi.bi-graph-up
-            %p Stocks
-        - if current_user&.admin?
-          %li.nav-item
-            = nav_link(admin_users_path, class: 'nav-link') do
-              %i.nav-icon.bi.bi-people
-              %p Users
-          %li.nav-item
-            = nav_link(calendar_admin_trading_days_path, class: 'nav-link') do
-              %i.nav-icon.bi.bi-calendar-check
-              %p Trading Calendar
-          %hr{style: "color: #c2c7d0;"}
-          %li.nav-item
-            = nav_link(admin_logs_path, class: 'nav-link') do
-              %i.nav-icon.bi.bi-file-text
-              %p Logs
-          %li.nav-item.mt-auto
-            = nav_link(admin_setting_path, class: 'nav-link') do
-              %i.nav-icon.bi.bi-gear
-              %p System Setting
-        - unless current_user&.admin?
-          %li.nav-item
-            = nav_link(screeners_path, class: 'nav-link') do
-              %i.nav-icon.bi.bi-funnel
-              %p Screeners
-          %li.nav-item
-            = nav_link(strategies_path, class: 'nav-link') do
-              %i.nav-icon.bi.bi-lightbulb
-              %p Strategies
-          %hr{style: "color: #c2c7d0;"}
-          %li.nav-item.mt-auto
-            = nav_link(settings_path, class: 'nav-link') do
-              %i.nav-icon.bi.bi-gear
-              %p Settings
-
+      - if current_user&.admin?
+        = render "layouts/application/sidebar/admin"
+      - else
+        = render "layouts/application/sidebar/user"
 :javascript
   (function() {
     if (typeof OverlayScrollbarsGlobal != 'undefined') {
