@@ -1,0 +1,177 @@
+# Strategies Module
+
+Trading strategies with state management, daily execution scheduling, and entry/exit rule scanning. Strategies define what rules to evaluate, which instruments to scan, and whether to auto-execute orders.
+
+## Models
+
+### Strategy (`app/models/strategy.rb`)
+
+**AASM State Machine**:
+- States: `draft` (initial), `simulation`, `live`, `inactive`
+- Events:
+  - `go_simulation` — from draft/inactive/live
+  - `go_live` — from draft/inactive/simulation
+  - `deactivate` — from simulation/live
+- `active_mode?` — returns true if simulation or live
+
+**Enums** (shared with Order model):
+- `order_type`: market: 1, limit: 2 (sl: 3, sl_m: 4 NOT ACTIVE)
+- `product_type`: intraday: 1 (delivery: 2 NOT ACTIVE)
+
+**Associations**:
+- `belongs_to :user`
+- `belongs_to :screener, optional: true` (for screener_based mode)
+- `belongs_to :api_configuration, optional: true`
+- `has_one :pre_rule_execution` — filtered by system_tag="pre_rule", executed_raw_rule="na"
+- `has_one :todays_execution` — today's `Strategies::Execution`
+- `has_many :executions` (class: `Strategies::Execution`)
+- `has_many :orders`
+- `accepts_nested_attributes_for :pre_rule_execution`
+
+**Scopes**:
+- `.active_for_execution` — where status in [:simulation, :live]
+
+**Pre-Scan Types**:
+- `screener_based` — requires `screener_id` and `run_screener_at`; instruments come from screener results
+- `custom` — requires `pre_rule_execution`; instruments come from pre_rule execution's matched instruments
+
+**Key Methods**:
+- `instruments_to_scan` — returns instruments from screener or pre_rule, filtered by `available_for_trading`
+- `entry_transaction_type` → "buy"
+- `exit_transaction_type` → "sell"
+- `is_custom?` / `is_screener_based?`
+
+**Validations**:
+- Screener-based: screener_id and run_screener_at required
+- Custom: pre_rule_execution required
+- Active mode (simulation/live): api_configuration, quantity, order_type, product_type required
+- Entry/exit rules validated via `Rules::Parser` + `Rules::Validator`
+- api_configuration must belong to same user
+
+**Callbacks**:
+- `before_save :clear_redundant_pre_scan_data` — nullifies screener data for custom mode (and vice versa)
+
+### Strategies::Execution (`app/models/strategies/execution.rb`)
+- **Purpose**: Daily execution record per strategy
+- **Columns**: strategy_id, initiated_at
+- **Associations**:
+  - `belongs_to :strategy`
+  - `has_many :entry_rule_executions` — filtered by system_tag="entry_rule"
+  - `has_many :entered_instruments` — instruments from entry rule matches
+  - `has_many :exit_rule_executions` — filtered by system_tag="exit_rule"
+  - `has_many :exited_instruments` — instruments from exit rule matches
+  - `has_many :orders`
+
+### RuleExecution (`app/models/rule_execution.rb`)
+- **Purpose**: Records each rule evaluation result
+- **Columns**: executed_raw_rule (DSL string), system_tag (pre_rule/entry_rule/exit_rule), execution_time_in_seconds
+- **Associations**:
+  - `belongs_to :source, polymorphic: true` (Strategy for pre-rules, Strategies::Execution for entry/exit)
+  - `has_many :rule_executions_instruments`
+  - `has_many :instruments` (through: :rule_executions_instruments)
+  - `has_many :rule_execution_notifications`
+
+### RuleExecutions::Instrument (`app/models/rule_executions/instrument.rb`)
+- Junction table: links RuleExecution to matched Instruments
+- `has_one :order` — one order per rule-instrument match
+- Table prefix: `rule_executions_` (via namespace module)
+
+## Background Jobs
+
+### ScheduleExecutionJob (`app/sidekiq/strategies/schedule_execution_job.rb`)
+- **Cron**: Every 5 minutes during 09:00-15:00
+- **Queue**: default | **Lock**: until_executed, 1min timeout
+- **Gate**: `TradingDay.open?`
+- **Logic**:
+  1. For each `Strategy.active_for_execution`:
+     - Gets or creates today's `Strategies::Execution`
+     - Enqueues `ScanEntryRuleJob` and `ScanExitRuleJob`
+
+### ScanEntryRuleJob (`app/sidekiq/strategies/scan_entry_rule_job.rb`)
+- **Parameters**: `execution_id`
+- **Lock**: until_executed, unique by execution_id
+- **Logic**:
+  1. Skip if after 3 PM (Asia/Kolkata)
+  2. Get instruments via `strategy.instruments_to_scan`
+  3. Evaluate `strategy.entry_rule` via `RuleEvaluationService`
+  4. Create `RuleExecution` record (system_tag="entry_rule")
+  5. Bulk insert matched instruments (`RuleExecutions::Instrument.insert_all`)
+  6. If `strategy.active_mode?`: enqueue `Orders::StrategyExecutionJob` with signal="entry"
+  7. Dispatch Telegram notification
+
+### ScanExitRuleJob (`app/sidekiq/strategies/scan_exit_rule_job.rb`)
+- **Parameters**: `execution_id`
+- Mirror of ScanEntryRuleJob, but:
+  - Scans only `execution.entered_instruments` (instruments already matched by entry)
+  - Uses `strategy.exit_rule`
+  - system_tag="exit_rule"
+  - Enqueues with signal="exit"
+
+## Controller
+
+### StrategiesController (`app/controllers/strategies_controller.rb`)
+- **Filter**: `require_non_admin`
+- **Actions**: index, show, new, edit, create, update, destroy, deploy, deactivate
+- **Deploy action**: Accepts `mode` param (live/simulation), calls `go_simulation` or `go_live`
+- **Deactivate action**: Calls `deactivate!` AASM event
+- **Set prerequisites**: Loads instruments, screeners, pre_rule_execution for form display
+- **Permitted params**: name, description, entry_rule, exit_rule, pre_scan_type, screener_id, run_screener_at, api_configuration_id, order_type, product_type, quantity, daily_max_entries, pre_rule_execution_attributes
+
+## Views
+
+- `app/views/strategies/index.html.haml` — list with status badges and action buttons
+- `app/views/strategies/show.html.haml` — details and execution history
+- `app/views/strategies/new.html.haml` / `edit.html.haml`
+- `app/views/strategies/_form.html.haml` — main form with nested cards
+- `app/views/strategies/_order_config.html.haml` — API config, order type, product type, quantity
+- `app/views/strategies/_instruments_selection.html.haml` — multi-select with Select2
+- `app/views/strategies/_status_selection.html.haml` — radio buttons for states
+- `app/views/strategies/_status.html.haml` — badge display
+
+## Execution Flow
+
+```
+ScheduleExecutionJob (cron, every 5 min)
+    ↓ for each active strategy
+Strategies::Execution (find or create today's record)
+    ↓ enqueue both
+┌─ ScanEntryRuleJob ──────────────────────┐
+│  instruments_to_scan (screener or custom)│
+│  → RuleEvaluationService (entry_rule)   │
+│  → RuleExecution + matched instruments  │
+│  → if active_mode: StrategyExecutionJob │
+│  → Telegram notification                │
+└─────────────────────────────────────────┘
+┌─ ScanExitRuleJob ───────────────────────┐
+│  entered_instruments (from today's entry)│
+│  → RuleEvaluationService (exit_rule)    │
+│  → RuleExecution + matched instruments  │
+│  → if active_mode: StrategyExecutionJob │
+│  → Telegram notification                │
+└─────────────────────────────────────────┘
+```
+
+## Specs
+
+| Area | File |
+|------|------|
+| Strategy model | `spec/models/strategy_spec.rb` |
+| RuleExecution model | `spec/models/rule_execution_spec.rb` |
+| ScheduleExecutionJob | `spec/sidekiq/strategies/schedule_execution_job_spec.rb` |
+| ScanEntryRuleJob | `spec/sidekiq/strategies/scan_entry_rule_job_spec.rb` |
+| ScanExitRuleJob | `spec/sidekiq/strategies/scan_exit_rule_job_spec.rb` |
+
+## Key Patterns
+
+- **Daily execution record**: One `Strategies::Execution` per strategy per day — prevents duplicate scheduling
+- **Entry feeds exit**: Exit scanning only evaluates instruments that matched entry today
+- **TradingDay gate**: All jobs check `TradingDay.open?` before doing work
+- **Conditional order placement**: Orders only created when `active_mode?` (simulation or live)
+- **Polymorphic rule execution**: Same `RuleExecution` model serves screeners (pre-rules) and strategies (entry/exit)
+- **Nested attributes**: Strategy form uses `accepts_nested_attributes_for :pre_rule_execution` for custom mode instrument selection
+
+## Related Modules
+- [Rule Engine](rule_engine.md) — evaluates entry/exit rules
+- [Screeners](screeners.md) — provides instruments for screener_based strategies
+- [Orders](orders.md) — receives order placement signals from scan jobs
+- [Notifications](notifications.md) — dispatches rule match alerts
