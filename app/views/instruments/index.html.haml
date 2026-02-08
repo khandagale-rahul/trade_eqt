@@ -33,7 +33,7 @@
                     %th Exchanges
                 %tbody
                   - if @instruments.any?
-                    - @instruments.each.with_index do |instrument, index|
+                    - @instruments.each.with_index(@pagy.offset) do |instrument, index|
                       - last_candle = @candle_data.dig(instrument.id, "day")[0] rescue nil
                       %tr
                         %td= index + 1
@@ -54,3 +54,5 @@
                     %tr
                       %td.text-center{colspan: 6}
                         %em No instruments found
+            .d-flex.justify-content-center.mt-3
+              != pagy_bootstrap_nav(@pagy) if @pagy.pages > 1

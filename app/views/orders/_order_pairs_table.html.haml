@@ -1,0 +1,45 @@
+.table-responsive
+  %table.table.table-hover.table-sm
+    %thead
+      %tr
+        %th Time
+        %th Instrument
+        %th Strategy
+        %th.text-center{colspan: 4} Entry
+        %th.text-center{colspan: 4} Exit
+        %th.text-end P&L
+      %tr
+        %th
+        %th
+        %th
+        %th Side
+        %th Qty
+        %th Avg Price
+        %th Status
+        %th Side
+        %th Qty
+        %th Avg Price
+        %th Status
+        %th
+    %tbody
+      - orders.each do |entry_order|
+        - exit_order = entry_order.child_orders.first
+        %tr
+          %td= order_time_display(entry_order)
+          %td= entry_order.instrument.symbol
+          %td= entry_order.strategy&.name || "-"
+          %td= transaction_type_badge(entry_order)
+          %td= quantity_display(entry_order)
+          %td= price_display(entry_order.average_price)
+          %td= render "status_badge", status: entry_order.status
+          - if exit_order
+            %td= transaction_type_badge(exit_order)
+            %td= quantity_display(exit_order)
+            %td= price_display(exit_order.average_price)
+            %td= render "status_badge", status: exit_order.status
+          - else
+            %td -
+            %td -
+            %td -
+            %td -
+          %td.text-end= pnl_display(entry_order)

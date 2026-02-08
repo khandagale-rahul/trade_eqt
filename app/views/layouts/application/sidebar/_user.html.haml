@@ -1,0 +1,31 @@
+%ul#navigation.nav.sidebar-menu.flex-column{"aria-label" => "Main navigation", "data-accordion" => "false", "data-lte-toggle" => "treeview", role: "navigation"}
+  %li.nav-item
+    = nav_link(root_path, class: "nav-link") do
+      %i.nav-icon.bi.bi-speedometer
+      %p Dashboard
+  %li.nav-item
+    = nav_link(instruments_path, class: 'nav-link') do
+      %i.nav-icon.bi.bi-graph-up
+      %p Stocks
+  %li.nav-item
+    = nav_link(screeners_path, class: 'nav-link') do
+      %i.nav-icon.bi.bi-funnel
+      %p Screener
+  %hr{style: "color: #c2c7d0;"}
+  %li.nav-item
+    = nav_link(strategies_path, class: 'nav-link') do
+      %i.nav-icon.bi.bi-lightbulb
+      %p Strategy
+  %li.nav-item
+    = nav_link(orders_path, class: 'nav-link') do
+      %i.nav-icon.bi.bi-receipt
+      %p Orders
+  %hr{style: "color: #c2c7d0;"}
+  %li.nav-item.mt-auto
+    = nav_link(settings_path, class: 'nav-link') do
+      %i.nav-icon.bi.bi-gear
+      %p Settings
+  %li.nav-item.mt-auto
+    = nav_link(api_configurations_path, class: 'nav-link') do
+      %i.nav-icon.bi.bi-key
+      %p API Config
