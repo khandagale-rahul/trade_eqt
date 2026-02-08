@@ -1,0 +1,31 @@
+.card
+  .card-header.py-2
+    %h6.mb-0
+      %i.fas.fa-calendar-day.me-2
+      Market Status
+  .card-body.py-2
+    .d-flex.flex-column.gap-2
+      .d-flex.justify-content-between.align-items-center
+        %span.text-muted Date
+        %span.fw-semibold= Date.current.strftime("%A, %d %b %Y")
+      .d-flex.justify-content-between.align-items-center
+        %span.text-muted Trading Day
+        - if TradingDay.open?
+          %span.badge.bg-success Open
+        - else
+          %span.badge.bg-danger Closed
+      .d-flex.justify-content-between.align-items-center
+        %span.text-muted Session
+        - if TradingDay.active?
+          %span.badge.bg-success Active
+        - else
+          %span.badge.bg-secondary Inactive
+      - today = TradingDay.find_by(date: Date.current)
+      - if today.present?
+        .d-flex.justify-content-between.align-items-center
+          %span.text-muted Category
+          %span.badge.bg-info= today.category.humanize
+        - if today.description.present?
+          .d-flex.justify-content-between.align-items-center
+            %span.text-muted Note
+            %span.small= today.description

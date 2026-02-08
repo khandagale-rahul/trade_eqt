@@ -1,0 +1,93 @@
+/* Require Authorization indicator */
+@keyframes unauthorized-broadcast {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 0, 0, 0.7),
+                0 0 0 0 rgba(223, 59, 9, 0.959);
+  }
+  40% {
+    box-shadow: 0 0 0 8px rgba(255, 0, 0, 0),
+                0 0 0 0 rgba(216, 54, 4, 0.7);
+  }
+  80% {
+    box-shadow: 0 0 0 12px rgba(255, 0, 0, 0),
+                0 0 0 12px rgba(223, 59, 9, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 0, 0, 0),
+                0 0 0 15px rgba(223, 59, 9, 0);
+  }
+}
+
+@keyframes unauthorized-blink {
+  0%, 100% { opacity: 1; background-color: #ff0000; }
+  50% { opacity: 0.4; background-color: #8b0000; }
+}
+
+@keyframes unauthorized-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-2px); }
+  40% { transform: translateX(2px); }
+  60% { transform: translateX(-2px); }
+  80% { transform: translateX(2px); }
+}
+
+.unauthorized-indicator {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  background-color: #ff0000;
+  border-radius: 50%;
+  animation: unauthorized-broadcast 2s ease-out infinite,
+             unauthorized-blink 1s ease-in-out infinite,
+             unauthorized-shake 0.5s ease-in-out infinite;
+  vertical-align: middle;
+  position: relative;
+}
+
+/* Live execution indicator */
+@keyframes live-broadcast {
+  0% {
+    box-shadow: 0 0 0 0 rgba(1, 146, 20, 0.7),
+                0 0 0 0 rgba(1, 146, 20, 0.7);
+  }
+  40% {
+    box-shadow: 0 0 0 8px rgba(13, 110, 253, 0),
+                0 0 0 0 rgba(1, 112, 66, 0.7);
+  }
+  80% {
+    box-shadow: 0 0 0 12px rgba(13, 110, 253, 0),
+                0 0 0 12px rgba(13, 110, 253, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(13, 110, 253, 0),
+                0 0 0 15px rgba(13, 110, 253, 0);
+  }
+}
+
+.live-indicator {
+  display: inline-block;
+  width: 17px;
+  height: 17px;
+  background-color: #01ac61;
+  border-radius: 50%;
+  animation: live-broadcast 2s ease-out infinite;
+  vertical-align: middle;
+  position: relative;
+}
+
+/* Simulation execution indicator */
+@keyframes simulation-rotate {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.simulation-indicator {
+  display: inline-block;
+  width: 17px;
+  height: 17px;
+  border: 3px dashed #aa8003;
+  border-radius: 50%;
+  animation: simulation-rotate 2s linear infinite;
+  vertical-align: middle;
+  box-sizing: border-box;
+}
