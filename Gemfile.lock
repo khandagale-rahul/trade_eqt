@@ -113,10 +113,6 @@ GEM
     capistrano-rvm (0.1.2)
       capistrano (~> 3.0)
       sshkit (~> 1.2)
-    capistrano3-puma (6.2.0)
-      capistrano (~> 3.7)
-      capistrano-bundler
-      puma (>= 5.1, < 7.0)
     capybara (3.40.0)
       addressable
       matrix
@@ -549,7 +545,6 @@ DEPENDENCIES
   capistrano-bundler (~> 2.1)
   capistrano-rails (~> 1.6)
   capistrano-rvm
-  capistrano3-puma (~> 6.0)
   capybara
   connection_pool (~> 3.0.2)
   csv (~> 3.3.5)
