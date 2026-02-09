@@ -44,16 +44,9 @@ set :rvm_type, :system
 set :rvm_custom_path, "/usr/share/rvm"  # Custom RVM installation path
 set :rvm_ruby_version, "3.4.5"
 
-# Puma settings
-set :puma_service_unit_name, "puma"
-set :puma_bind, "unix:///var/www/trade_eqt/shared/tmp/sockets/puma.sock"
-set :puma_threads, [ 0, ENV.fetch("RAILS_MAX_THREADS", 3).to_i ]
-set :puma_workers, ENV.fetch("WEB_CONCURRENCY", "auto")
-set :puma_preload_app, true
-set :puma_init_active_record, true
-
 # Sidekiq and other custom services
 set :custom_services, %w[
+  puma
   sidekiq-candle-sync
   sidekiq-default
   zerodha-ws-1
