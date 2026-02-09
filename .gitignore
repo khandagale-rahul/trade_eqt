@@ -38,3 +38,6 @@
 /config/credentials.yml.enc
 /config/credentials/*.key
 /config/credentials/*.enc
+
+# Capistrano deployment logs
+/log/capistrano.log

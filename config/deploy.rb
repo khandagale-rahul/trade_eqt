@@ -1,0 +1,73 @@
+# config valid for current version and patch releases of Capistrano
+lock "~> 3.20.0"
+
+set :application, "trade_eqt"
+set :repo_url, "git@github.com:khandagale-rahul/trade_eqt.git"
+
+# Default branch is :main
+set :branch, "main"
+
+# Default deploy_to directory is /var/www/my_app_name
+set :deploy_to, "/var/www/trade_eqt"
+
+# Default value for :format is :airbrussh.
+set :format, :airbrussh
+
+# You can configure the Airbrussh format using :format_options.
+set :format_options, command_output: true, log_file: "log/capistrano.log", color: :auto, truncate: :auto
+
+# Default value for :pty is false
+set :pty, true
+
+# Default value for :linked_files is []
+append :linked_files, "config/master.key"
+
+# Default value for linked_dirs is []
+append :linked_dirs, "log", "tmp/pids", "tmp/cache", "tmp/sockets", "public/system", "public/uploads", "storage"
+
+# Default value for default_env is {}
+set :default_env, { path: "/usr/share/rvm/gems/ruby-3.4.5/bin:/usr/share/rvm/gems/ruby-3.4.5@global/bin:/usr/share/rvm/rubies/ruby-3.4.5/bin:$PATH" }
+
+# Default value for local_user is ENV['USER']
+# set :local_user, -> { `git config user.name`.chomp }
+
+# Default value for keep_releases is 5
+set :keep_releases, 5
+
+# Uncomment the following to require manually verifying the host key before first deploy.
+# set :ssh_options, verify_host_key: :secure
+
+# RVM settings
+set :rvm_type, :system
+set :rvm_custom_path, "/usr/share/rvm"  # Custom RVM installation path
+set :rvm_ruby_version, "3.4.5"
+
+# Puma settings
+set :puma_service_unit_name, "puma"
+set :puma_bind, "unix:///var/www/trade_eqt/shared/tmp/sockets/puma.sock"
+set :puma_threads, [ 0, ENV.fetch("RAILS_MAX_THREADS", 3).to_i ]
+set :puma_workers, ENV.fetch("WEB_CONCURRENCY", "auto")
+set :puma_preload_app, true
+set :puma_init_active_record, true
+
+# Sidekiq and other custom services
+set :custom_services, %w[
+  sidekiq-candle-sync
+  sidekiq-default
+  zerodha-ws-1
+  zerodha-ws-2
+  tick-stream-consumer
+]
+
+namespace :deploy do
+  desc "Reload application services"
+  task :reload_services do
+    on roles(:app) do
+      fetch(:custom_services).each do |service|
+        execute :sudo, :systemctl, :restart, service
+      end
+    end
+  end
+
+  after :publishing, :reload_services
+end
