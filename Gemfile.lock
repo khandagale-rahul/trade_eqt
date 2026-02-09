@@ -468,6 +468,7 @@ GEM
       fugit (~> 1.11)
       railties (>= 7.1)
       thor (>= 1.3.1)
+    sqlite (1.0.2)
     sshkit (1.25.0)
       base64
       logger
@@ -579,6 +580,7 @@ DEPENDENCIES
   solid_cable
   solid_cache
   solid_queue
+  sqlite (~> 1.0.2)
   stimulus-rails
   thruster
   turbo-rails
