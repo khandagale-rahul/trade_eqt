@@ -1,4 +1,6 @@
 # config valid for current version and patch releases of Capistrano
+Rake::Task["deploy:migrate"].clear_actions
+
 lock "~> 3.20.0"
 
 set :application, "trade_eqt"
