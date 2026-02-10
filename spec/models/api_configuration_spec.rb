@@ -243,9 +243,9 @@ RSpec.describe ApiConfiguration, type: :model do
   describe '#generate_postback_url' do
     let(:user) { create(:user) }
 
-    context 'when broker_postback_base_url is configured' do
+    context 'when host_url is configured' do
       before do
-        allow(Rails.application.credentials).to receive(:broker_postback_base_url)
+        allow(Rails.application.credentials).to receive(:host_url)
           .and_return('https://example.com/api')
       end
 
@@ -256,9 +256,9 @@ RSpec.describe ApiConfiguration, type: :model do
       end
     end
 
-    context 'when broker_postback_base_url is not configured' do
+    context 'when host_url is not configured' do
       before do
-        allow(Rails.application.credentials).to receive(:broker_postback_base_url)
+        allow(Rails.application.credentials).to receive(:host_url)
           .and_return(nil)
       end
 
