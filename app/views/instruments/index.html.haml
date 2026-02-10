@@ -52,7 +52,7 @@
                         %td= instrument.instruments_exchanges.map{ |ie| ie.exchange.upcase }.join(" | ")
                   - else
                     %tr
-                      %td.text-center{colspan: 6}
+                      %td.text-center{colspan: 8}
                         %em No instruments found
             .d-flex.justify-content-center.mt-3
               != pagy_bootstrap_nav(@pagy) if @pagy.pages > 1
