@@ -5,14 +5,16 @@
         %ul
           - api_configuration.errors.each do |error|
             %li= error.full_message
+
     .row
       .input-group.mb-3
         = form.label :api_name, "Select Broker", class: "input-group-text"
         = form.select :api_name, ApiConfiguration.api_names.keys.map { |name| [name.humanize, name] }, { prompt: "--- Select Broker ---" }, { class: "form-control" }
-    .row
-      .input-group.mb-3
-        = form.label :redirect_uri, "Redirect URI", class: "input-group-text"
-        = form.text_field :redirect_uri, required: true, placeholder: "Enter your redirect URI", class: "form-control"
+    .row.px-3
+      %table.table.table-bordered
+        %tr
+          %th Redirect URL
+          %td= api_configuration.generate_redirect_url
     .row
       .input-group.mb-3
         = form.label :api_key, "API Key", class: "input-group-text"

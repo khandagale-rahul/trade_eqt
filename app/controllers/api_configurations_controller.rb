@@ -46,7 +46,6 @@ class ApiConfigurationsController < ApplicationController
     def api_configuration_params
       params.require(:api_configuration).permit(
         :api_name,
-        :redirect_uri,
         :api_key,
         :api_secret
       )
