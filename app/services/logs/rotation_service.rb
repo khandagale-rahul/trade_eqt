@@ -7,6 +7,9 @@ module Logs
         log_files = Dir.glob(Rails.root.join("log", "sidekiq", "**", "*.log"))
         log_files += Dir.glob(Rails.root.join("log", "services", "*.log"))
 
+        # Also rotate main Rails environment logs (production.log, etc.)
+        log_files += Dir.glob(Rails.root.join("log", "*.log")).reject { |f| f.end_with?("test.log", "development.log") }
+
         log_files.each do |log_file|
           rotate(log_file)
         end
@@ -33,7 +36,10 @@ module Logs
         retention_days = Rails.application.config.x.sidekiq_logs&.retention_days || 30
         cutoff_time = retention_days.days.ago
 
+        # Clean up all rotated/compressed logs
         compressed_files = Dir.glob(Rails.root.join("log", "sidekiq", "**", "*.log.*.gz"))
+        compressed_files += Dir.glob(Rails.root.join("log", "services", "*.log.*.gz"))
+        compressed_files += Dir.glob(Rails.root.join("log", "*.log.*.gz"))
 
         compressed_files.each do |file|
           if File.mtime(file) < cutoff_time

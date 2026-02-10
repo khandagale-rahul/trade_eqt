@@ -56,12 +56,6 @@ gem "sentry-sidekiq", "~> 6.3.0"
 gem "rack-attack", "~> 6.8.0"
 gem "pagy", "~> 9.0"
 
-# Capistrano deployment
-gem "capistrano", "~> 3.20.0", require: false
-gem "capistrano-rails", "~> 1.6", require: false
-gem "capistrano-bundler", "~> 2.1", require: false
-gem "capistrano-rvm", require: false
-
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
   gem "debug", platforms: %i[ mri windows ], require: "debug/prelude"
@@ -90,6 +84,13 @@ group :development do
   gem "bullet", "~> 8.1.0"
   # Diagramming tool for Rails applications [https://github.com/voormedia/rails-erd]
   gem "rails-erd", "1.7.2", require: false
+
+
+  # Capistrano deployment
+  gem "capistrano", "~> 3.20.0", require: false
+  gem "capistrano-rails", "~> 1.6", require: false
+  gem "capistrano-bundler", "~> 2.1", require: false
+  gem "capistrano-rvm", require: false
 end
 
 group :development, :production do

@@ -17,9 +17,10 @@ class Logs::RotateJob
     log_job_start
     start_time = Time.now
 
-    job_logger.info({ message: "Starting log rotation for all Sidekiq jobs" })
+    job_logger.info({ message: "Starting log rotation for all jobs" })
 
     Logs::RotationService.rotate_all
+    Logs::RotationService.cleanup_old_logs
 
     log_job_end(start_time: start_time)
   rescue => e
