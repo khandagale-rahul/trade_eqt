@@ -58,6 +58,9 @@ Rails.application.configure do
   # Replace the default in-process memory cache store with a durable alternative.
   config.cache_store = :solid_cache_store
 
+  # Replace the default in-process and non-durable pubsub backend for Action Cable.
+  config.action_cable.adapter = :solid_cable
+
   # Replace the default in-process and non-durable queuing backend for Active Job.
   config.active_job.queue_adapter = :sidekiq
 
