@@ -65,4 +65,17 @@ namespace :deploy do
   end
 
   after :publishing, :reload_services
+
+  desc "Migrate all databases (primary)"
+  task :migrate_all do
+    on roles(:db) do
+      within release_path do
+        with rails_env: fetch(:rails_env) do
+          execute :bundle, :exec, :rails, "db:migrate"
+        end
+      end
+    end
+  end
+
+  after :publishing, :migrate_all
 end
