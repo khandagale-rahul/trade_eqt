@@ -49,6 +49,10 @@ class ApiConfiguration < ApplicationRecord
     "bg-success"
   end
 
+  def generate_redirect_url
+    "#{Rails.application.credentials.host_url}/zerodha/oauth/callback"
+  end
+
   def generate_postback_url
     postback_base_url = Rails.application.credentials.broker_postback_base_url
     return nil unless postback_base_url.present?
