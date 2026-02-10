@@ -30,6 +30,8 @@ module TechnicalIndicators
       end
 
       def last_close_price
+        return "" unless data.any?
+
         close_instance = TechnicalIndicators::Close.new(instrument_id: instrument_id, data: data, context: context)
         close_instance.value("day", 0)
       end
