@@ -1,0 +1,151 @@
+# SystemD Service Files for TradeEqt
+# Copy these to /etc/systemd/system/ on your production server
+# Then run: sudo systemctl daemon-reload && sudo systemctl enable puma sidekiq-candle-sync sidekiq-default zerodha-ws-1 zerodha-ws-2 tick-stream-consumer
+
+# ============================================================
+# File: /etc/systemd/system/puma.service
+# ============================================================
+[Unit]
+Description=Puma HTTP Server for TradeEqt
+After=network.target
+
+[Service]
+Type=notify
+User=ubuntu
+Group=ubuntu
+Environment=RAILS_ENV=production
+Environment=RACK_ENV=production
+WorkingDirectory=/var/www/trade_eqt/current
+ExecStart=/bin/bash -lc 'source /etc/profile.d/rvm.sh && bundle exec puma -C /var/www/trade_eqt/current/config/puma.rb'
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=puma
+
+[Install]
+WantedBy=multi-user.target
+
+# ============================================================
+# File: /etc/systemd/system/sidekiq-candle-sync.service
+# ============================================================
+[Unit]
+Description=Sidekiq Candle Sync Worker for TradeEqt
+After=network.target redis.service
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+Environment=RAILS_ENV=production
+Environment=RACK_ENV=production
+WorkingDirectory=/var/www/trade_eqt/current
+ExecStart=/bin/bash -lc 'source /etc/profile.d/rvm.sh && bundle exec sidekiq -q candle_sync -c 1'
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=sidekiq-candle-sync
+TimeoutStopSec=30
+KillMode=process
+
+[Install]
+WantedBy=multi-user.target
+
+# ============================================================
+# File: /etc/systemd/system/sidekiq-default.service
+# ============================================================
+[Unit]
+Description=Sidekiq Default Worker for TradeEqt
+After=network.target redis.service
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+Environment=RAILS_ENV=production
+Environment=RACK_ENV=production
+WorkingDirectory=/var/www/trade_eqt/current
+ExecStart=/bin/bash -lc 'source /etc/profile.d/rvm.sh && bundle exec sidekiq -q default -c 10'
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=sidekiq-default
+TimeoutStopSec=30
+KillMode=process
+
+[Install]
+WantedBy=multi-user.target
+
+# ============================================================
+# File: /etc/systemd/system/zerodha-ws-1.service
+# ============================================================
+[Unit]
+Description=Zerodha WebSocket Connection Manager Batch 1 for TradeEqt
+After=network.target redis.service
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+Environment=RAILS_ENV=production
+Environment=RACK_ENV=production
+WorkingDirectory=/var/www/trade_eqt/current
+ExecStart=/bin/bash -lc 'source /etc/profile.d/rvm.sh && bundle exec ruby bin/zerodha_ws --batch=1'
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=zerodha-ws-1
+
+[Install]
+WantedBy=multi-user.target
+
+# ============================================================
+# File: /etc/systemd/system/zerodha-ws-2.service
+# ============================================================
+[Unit]
+Description=Zerodha WebSocket Connection Manager Batch 2 for TradeEqt
+After=network.target redis.service
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+Environment=RAILS_ENV=production
+Environment=RACK_ENV=production
+WorkingDirectory=/var/www/trade_eqt/current
+ExecStart=/bin/bash -lc 'source /etc/profile.d/rvm.sh && bundle exec ruby bin/zerodha_ws --batch=2'
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=zerodha-ws-2
+
+[Install]
+WantedBy=multi-user.target
+
+# ============================================================
+# File: /etc/systemd/system/tick-stream-consumer.service
+# ============================================================
+[Unit]
+Description=Tick Stream Consumer for TradeEqt
+After=network.target redis.service
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+Environment=RAILS_ENV=production
+Environment=RACK_ENV=production
+WorkingDirectory=/var/www/trade_eqt/current
+ExecStart=/bin/bash -lc 'source /etc/profile.d/rvm.sh && bundle exec ruby bin/tick_stream_consumer'
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=tick-stream-consumer
+
+[Install]
+WantedBy=multi-user.target
