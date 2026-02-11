@@ -19,7 +19,7 @@ class Zerodha::Websocket::Tick::StreamConsumer
     log_info "Loaded instrument mappings", count: mapping.size
 
     messages_processed = 0
-    last_log_time = Time.now
+    last_log_time = Time.zone.now
 
     loop do
       entries = TradeEqt.redis.xreadgroup(
@@ -42,10 +42,10 @@ class Zerodha::Websocket::Tick::StreamConsumer
       end
 
       # Log stats every 60 seconds (only during active trading sessions)
-      if Time.now - last_log_time >= 60
+      if Time.zone.now - last_log_time >= 60
         log_info "Processing stats", messages_processed: messages_processed if active_trading_session?
         messages_processed = 0
-        last_log_time = Time.now
+        last_log_time = Time.zone.now
       end
     end
   rescue => e

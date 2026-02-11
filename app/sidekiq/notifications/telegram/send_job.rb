@@ -11,7 +11,7 @@ class Notifications::Telegram::SendJob
 
   def perform(notification_id)
     log_job_start(notification_id: notification_id)
-    start_time = Time.now
+    start_time = Time.zone.now
 
     notification = Notification.find(notification_id)
 

@@ -16,7 +16,7 @@ class DailyInstrumentDetailImportJob
     end
 
     log_job_start
-    start_time = Time.now
+    start_time = Time.zone.now
 
     job_logger.info({ message: "Starting daily instrument detail import" })
 

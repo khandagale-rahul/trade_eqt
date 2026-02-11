@@ -7,7 +7,7 @@ class Orders::ProcessPostbackJob
 
   def perform(api_config_id, params)
     log_job_start(api_config_id: api_config_id, order_id: params["order_id"])
-    start_time = Time.now
+    start_time = Time.zone.now
 
     api_config = ApiConfiguration.find(api_config_id)
 

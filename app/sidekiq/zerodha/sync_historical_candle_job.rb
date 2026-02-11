@@ -18,10 +18,10 @@ class Zerodha::SyncHistoricalCandleJob
     end
 
     log_job_start(options: options)
-    start_time = Time.now
+    start_time = Time.zone.now
 
-    from_timestamp = options["from_timestamp"].presence ? Time.parse(options["from_timestamp"].to_s) : Time.now.change(hour: 9, min: 15)
-    to_timestamp = options["to_timestamp"].presence ? Time.parse(options["to_timestamp"].to_s) : Time.now
+    from_timestamp = options["from_timestamp"].presence ? Time.zone.parse(options["from_timestamp"].to_s) : Time.zone.now.change(hour: 9, min: 15)
+    to_timestamp = options["to_timestamp"].presence ? Time.zone.parse(options["to_timestamp"].to_s) : Time.zone.now
 
     if ((to_timestamp - from_timestamp) / 1.day).round > 30
       job_logger.error({ message: "Date range exceeds 30 days", from: from_timestamp, to: to_timestamp })

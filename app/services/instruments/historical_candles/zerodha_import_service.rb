@@ -34,8 +34,8 @@ class Instruments::HistoricalCandles::ZerodhaImportService
           close: candle[4],
           volume: candle[5],
           open_interest: candle[6],
-          created_at: Time.now,
-          updated_at: Time.now
+          created_at: Time.zone.now,
+          updated_at: Time.zone.now
         }
       end
       Instruments::HistoricalCandle.upsert_all(

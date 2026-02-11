@@ -16,7 +16,7 @@ class Zerodha::Websocket::HealthCheckJob
     end
 
     log_job_start
-    start_time = Time.now
+    start_time = Time.zone.now
 
     @redis_connection = Redis.new(
                           url: ENV.fetch("REDIS_WS_URL", "redis://localhost:6379/1")
@@ -28,7 +28,7 @@ class Zerodha::Websocket::HealthCheckJob
 
       [ 1, 2 ].each do |batch|
         last_heartbeat = @redis_connection.get("zerodha:ws#{batch}:heartbeat").to_i
-        heartbeat_age = Time.now.to_i - last_heartbeat
+        heartbeat_age = Time.zone.now.to_i - last_heartbeat
 
         job_logger.info({ message: "Checked heartbeat", batch: batch, heartbeat_age_seconds: heartbeat_age })
 
@@ -60,6 +60,6 @@ class Zerodha::Websocket::HealthCheckJob
   def heartbeat_missed?(batch)
     last = @redis_connection.get("zerodha:ws#{batch}:heartbeat").to_i
 
-    (Time.now.to_i - last) > 10
+    (Time.zone.now.to_i - last) > 10
   end
 end

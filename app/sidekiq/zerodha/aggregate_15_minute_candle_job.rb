@@ -11,7 +11,7 @@ class Zerodha::Aggregate15MinuteCandleJob
 
   def perform
     log_job_start
-    start_time = Time.now
+    start_time = Time.zone.now
 
     # Calculate the 15-minute bucket that just completed
     bucket_end = Time.current.beginning_of_minute

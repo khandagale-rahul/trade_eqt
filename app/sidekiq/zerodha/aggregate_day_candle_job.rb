@@ -14,7 +14,7 @@ class Zerodha::AggregateDayCandleJob
 
   def perform
     log_job_start
-    start_time = Time.now
+    start_time = Time.zone.now
 
     today_open = Date.current.in_time_zone
     job_logger.info({ message: "Aggregating day candles", date: today_open.to_date })

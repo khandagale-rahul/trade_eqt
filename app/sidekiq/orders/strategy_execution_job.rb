@@ -7,7 +7,7 @@ class Orders::StrategyExecutionJob
 
   def perform(execution_id, rule_execution_id, signal_type, instrument_ids)
     log_job_start(execution_id: execution_id, signal_type: signal_type, instrument_count: instrument_ids.size)
-    start_time = Time.now
+    start_time = Time.zone.now
 
     execution = Strategies::Execution.find(execution_id)
     strategy = execution.strategy

@@ -96,7 +96,7 @@ class Zerodha::Websocket::ConnectionManager
       process_binary_tick(data)
     end
 
-    @redis_connection.set(redis_ws_heartbeat_key, Time.now.to_i)
+    @redis_connection.set(redis_ws_heartbeat_key, Time.zone.now.to_i)
   end
 
   def process_tick_data(data)
@@ -104,7 +104,7 @@ class Zerodha::Websocket::ConnectionManager
   end
 
   def process_binary_tick(binary_data)
-    Zerodha::Websocket::TickHandler.call(binary_data, Time.now)
+    Zerodha::Websocket::TickHandler.call(binary_data, Time.zone.now)
   end
 
   def keep_running

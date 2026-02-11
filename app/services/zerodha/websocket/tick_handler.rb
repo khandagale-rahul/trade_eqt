@@ -1,5 +1,5 @@
 class Zerodha::Websocket::TickHandler
-  def self.call(binary_data, time = Time.now)
+  def self.call(binary_data, time = Time.zone.now)
     new(binary_data, time).call
   end
 
