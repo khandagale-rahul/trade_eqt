@@ -17,8 +17,12 @@ Rails.application.configure do
     policy.form_action :self, "https://kite.zerodha.com"
   end
 
-  # Generate session nonces for permitted importmap, inline scripts, and inline styles.
-  config.content_security_policy_nonce_generator = ->(request) { SecureRandom.base64(16) }
+  # Use session-scoped nonces so they remain consistent across Turbo Drive navigations.
+  # Per-request nonces break Turbo because the browser enforces the initial page's CSP nonce,
+  # but Turbo replaces the <meta name="csp-nonce"> during head merge with the new request's nonce.
+  config.content_security_policy_nonce_generator = ->(request) {
+    request.session[:csp_nonce] ||= SecureRandom.base64(16)
+  }
   config.content_security_policy_nonce_directives = %w[script-src]
 
   # Report violations without enforcing the policy initially (can be changed to false in production)
