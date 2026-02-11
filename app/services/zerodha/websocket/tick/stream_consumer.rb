@@ -41,9 +41,9 @@ class Zerodha::Websocket::Tick::StreamConsumer
         end
       end
 
-      # Log stats every 60 seconds
+      # Log stats every 60 seconds (only during active trading sessions)
       if Time.now - last_log_time >= 60
-        log_info "Processing stats", messages_processed: messages_processed
+        log_info "Processing stats", messages_processed: messages_processed if active_trading_session?
         messages_processed = 0
         last_log_time = Time.now
       end
@@ -51,5 +51,19 @@ class Zerodha::Websocket::Tick::StreamConsumer
   rescue => e
     log_service_error(e)
     raise
+  end
+
+  private
+
+  def active_trading_session?
+    current_date = Time.zone.now
+
+    cache = TradeEqt.redis.get("is_active_trading_day:#{current_date.beginning_of_day.to_i}")
+    return cache == "true" if cache.present?
+
+    is_active = TradingDay.active?(current_date)
+    TradeEqt.redis.setex("is_active_trading_day:#{current_date.beginning_of_day.to_i}", 5.minutes.to_i, is_active.to_s)
+
+    is_active
   end
 end
