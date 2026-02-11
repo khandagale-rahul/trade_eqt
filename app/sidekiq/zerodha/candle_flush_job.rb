@@ -10,15 +10,15 @@ class Zerodha::CandleFlushJob
                   on_conflict: { client: :log, server: :reject }
 
   def perform
-    unless TradingDay.open?
-      job_logger.warn "Market is closed today"
+    unless TradingDay.active?
+      job_logger.warn "Market session is closed"
       return
     end
 
     log_job_start
     start_time = Time.zone.now
 
-    bucket = (5.minutes.ago.to_i / 300) * 300
+    bucket = (1.minute.ago.to_i / 300) * 300
     pattern = "zerodha_candle:5m:*:#{bucket}"
 
     job_logger.info({ message: "Flushing candles from Redis", bucket: Time.at(bucket), pattern: pattern })

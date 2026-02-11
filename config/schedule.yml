@@ -22,7 +22,7 @@ Zerodha::Websocket::HealthCheckJob:
   class: Zerodha::Websocket::HealthCheckJob
 
 Zerodha::CandleFlushJob:
-  cron: "*/5 9-15 * * *"
+  cron: "*/1 9-15 * * *"
   class: Zerodha::CandleFlushJob
 
 #Strategy

@@ -10,8 +10,8 @@ class Strategies::ScheduleExecutionJob
                   on_conflict: { client: :log, server: :reject }
 
   def perform
-    unless TradingDay.open?
-      job_logger.warn "Market is closed today"
+    unless TradingDay.active?
+      job_logger.warn "Market session is closed"
       return
     end
 
