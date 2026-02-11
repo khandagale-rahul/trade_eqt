@@ -15,7 +15,7 @@ class Logs::RotateJob
     end
 
     log_job_start
-    start_time = Time.now
+    start_time = Time.zone.now
 
     job_logger.info({ message: "Starting log rotation for all jobs" })
 

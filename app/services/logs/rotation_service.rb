@@ -86,7 +86,7 @@ module Logs
       def rotate_daily(log_file_path)
         return if rotated_today?(log_file_path)
 
-        timestamp = Time.now.strftime("%Y%m%d")
+        timestamp = Time.zone.now.strftime("%Y%m%d")
         rotated_file = "#{log_file_path}.#{timestamp}"
 
         # Copy current log to timestamped file
@@ -105,7 +105,7 @@ module Logs
 
       # Check if log was already rotated today
       def rotated_today?(log_file_path)
-        timestamp = Time.now.strftime("%Y%m%d")
+        timestamp = Time.zone.now.strftime("%Y%m%d")
         rotated_file = "#{log_file_path}.#{timestamp}"
 
         File.exist?(rotated_file) || File.exist?("#{rotated_file}.gz")

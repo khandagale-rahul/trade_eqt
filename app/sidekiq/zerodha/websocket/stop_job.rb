@@ -12,7 +12,7 @@ class Zerodha::Websocket::StopJob
     end
 
     log_job_start
-    start_time = Time.now
+    start_time = Time.zone.now
 
     @redis_connection = Redis.new(
                           url: ENV.fetch("REDIS_WS_URL", "redis://localhost:6379/1")

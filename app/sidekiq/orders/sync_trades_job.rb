@@ -7,7 +7,7 @@ class Orders::SyncTradesJob
 
   def perform(order_id)
     log_job_start(order_id: order_id)
-    start_time = Time.now
+    start_time = Time.zone.now
 
     order = Order.find(order_id)
 

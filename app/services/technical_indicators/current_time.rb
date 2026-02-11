@@ -4,7 +4,7 @@ module TechnicalIndicators
     end
 
     def value
-      Time.now
+      Time.zone.now
     end
   end
 end

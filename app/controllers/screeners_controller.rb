@@ -60,7 +60,7 @@ class ScreenersController < ApplicationController
     end
 
     def evaluate_rule
-      start_time = Time.now
+      start_time = Time.zone.now
 
       instrument_ids = RuleEvaluationService.new(
         instruments: Instrument.available_for_trading,
@@ -69,7 +69,7 @@ class ScreenersController < ApplicationController
 
       rule_execution = @screener.create_rule_execution(
         executed_raw_rule: @screener.raw_rules,
-        execution_time_in_seconds: (Time.now - start_time)
+        execution_time_in_seconds: (Time.zone.now - start_time)
       )
 
       if instrument_ids.any?

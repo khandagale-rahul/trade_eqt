@@ -16,7 +16,7 @@ class TrimTickStreamJob
     end
 
     log_job_start
-    start_time = Time.now
+    start_time = Time.zone.now
 
     job_logger.info({ message: "Trimming tick stream", max_length: 1_000_000 })
 

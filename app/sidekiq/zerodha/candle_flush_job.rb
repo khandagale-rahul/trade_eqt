@@ -16,7 +16,7 @@ class Zerodha::CandleFlushJob
     end
 
     log_job_start
-    start_time = Time.now
+    start_time = Time.zone.now
 
     bucket = (5.minutes.ago.to_i / 300) * 300
     pattern = "zerodha_candle:5m:*:#{bucket}"
@@ -84,7 +84,7 @@ class Zerodha::CandleFlushJob
 
     # sync historical candles for data correction for wrong/missed candles every hour
     if Time.current.min == 0
-      Zerodha::SyncHistoricalCandleJob.perform_in(1.minutes, { from_timestamp: Time.now.change(hour: 9, min: 15).to_s }.stringify_keys)
+      Zerodha::SyncHistoricalCandleJob.perform_in(1.minutes, { from_timestamp: Time.zone.now.change(hour: 9, min: 15).to_s }.stringify_keys)
     end
   end
 end

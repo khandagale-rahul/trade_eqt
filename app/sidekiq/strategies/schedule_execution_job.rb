@@ -16,7 +16,7 @@ class Strategies::ScheduleExecutionJob
     end
 
     log_job_start
-    start_time = Time.now
+    start_time = Time.zone.now
     scheduled_count = 0
 
     Strategy.active_for_execution.includes(:todays_execution).find_each do |strategy|

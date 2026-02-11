@@ -126,7 +126,7 @@ module ServiceLoggable
     log_data = { message: "Service stopped", pid: Process.pid }
 
     if start_time
-      duration = Time.now - start_time
+      duration = Time.zone.now - start_time
       log_data[:uptime] = "#{duration.round(2)}s"
     end
 

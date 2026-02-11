@@ -11,7 +11,7 @@ class Strategies::ScanEntryRuleJob
 
   def perform(execution_id)
     log_job_start(execution_id: execution_id)
-    start_time = Time.now
+    start_time = Time.zone.now
 
     if Time.current.in_time_zone("Asia/Kolkata").hour >= 15
       job_logger.info({ message: "Skipping scan - after market hours", execution_id: execution_id })
@@ -38,7 +38,7 @@ class Strategies::ScanEntryRuleJob
 
     entry_rule_execution = execution.entry_rule_executions.create(
       executed_raw_rule: strategy.entry_rule,
-      execution_time_in_seconds: (Time.now - start_time)
+      execution_time_in_seconds: (Time.zone.now - start_time)
     )
 
     if instrument_ids.empty?
