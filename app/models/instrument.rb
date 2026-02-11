@@ -6,6 +6,10 @@ class Instrument < ApplicationRecord
   has_many :historical_candles, class_name: "Instruments::HistoricalCandle", dependent: :delete_all
   has_many :orders, dependent: :restrict_with_error
 
+  def self.ransackable_attributes(auth_object = nil)
+    %w[name symbol]
+  end
+
   scope :mis_eligible, -> { where(mis_eligible: true) }
   scope :mis_ineligible, -> { where(mis_eligible: false) }
   scope :tradeable, -> { active.mis_eligible }

@@ -22,24 +22,25 @@
           .tab-panel.active#notification-panel
             = render "notification"
 
-:javascript
-  document.addEventListener('click', function(e) {
-    const tab = e.target.closest('.settings-tab');
-    if (!tab) return;
+= javascript_tag nonce: true do
+  :plain
+    document.addEventListener('click', function(e) {
+      const tab = e.target.closest('.settings-tab');
+      if (!tab) return;
 
-    const targetId = tab.getAttribute('data-tab') + '-panel';
-    const tabs = document.querySelectorAll('.settings-tab');
-    const panels = document.querySelectorAll('.tab-panel');
+      const targetId = tab.getAttribute('data-tab') + '-panel';
+      const tabs = document.querySelectorAll('.settings-tab');
+      const panels = document.querySelectorAll('.tab-panel');
 
-    tabs.forEach(function(t) { t.classList.remove('active'); });
-    panels.forEach(function(p) { p.classList.remove('active'); });
+      tabs.forEach(function(t) { t.classList.remove('active'); });
+      panels.forEach(function(p) { p.classList.remove('active'); });
 
-    // Hide notice on tab change
-    const noticeEl = document.getElementById('settings-notice');
-    if (noticeEl) noticeEl.remove();
-    const alertEl = document.getElementById('settings-alert');
-    if (alertEl) alertEl.remove();
+      // Hide notice on tab change
+      const noticeEl = document.getElementById('settings-notice');
+      if (noticeEl) noticeEl.remove();
+      const alertEl = document.getElementById('settings-alert');
+      if (alertEl) alertEl.remove();
 
-    tab.classList.add('active');
-    document.getElementById(targetId).classList.add('active');
-  });
+      tab.classList.add('active');
+      document.getElementById(targetId).classList.add('active');
+    });
