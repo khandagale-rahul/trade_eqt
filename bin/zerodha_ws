@@ -98,6 +98,7 @@ class ZerodhaWebsocketSupervisor
 
   def wait_until_stopped
     return unless @redis.get(redis_ws_status_key)
+    log_info "========== redis_ws_status_key: #{@redis.get(redis_ws_status_key)}"
 
     until @redis.get(redis_ws_status_key) == "0"
       sleep 1
@@ -110,6 +111,7 @@ class ZerodhaWebsocketSupervisor
 
     wait_until_stopped
     sleep COOL_DOWN
+    log_info "Previous Connection Stopped"
 
     delete_ws_command
   end
