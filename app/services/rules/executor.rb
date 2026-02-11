@@ -57,8 +57,12 @@ module Rules
 
         right = eval_node(node[:right])
 
-        operator_fn.call(left, right)
-
+        begin
+          operator_fn.call(left, right)
+        rescue => e
+          notify_exception(e, node[:left], left, node[:right], right)
+          false
+        end
       when :indicator
         indicator_class = TechnicalIndicators::Registry.class_for(node[:name])
         raise SecurityError, "Unknown indicator: #{node[:name]}" unless indicator_class
@@ -67,6 +71,18 @@ module Rules
           .new(instrument_id: @instrument_id, data: @data, context: @context)
           .value(*node[:parameters])
       end
+    end
+
+    def notify_exception(exception, left_node, left_val, right_node, right_val)
+      error_details = {
+        exception: exception,
+        left_node: left_node,
+        left_val: left_val,
+        right_node: right_node,
+        right_val: right_val,
+        message: exception.message
+      }
+      Sentry.capture_exception(exception, extra: error_details) if defined?(Sentry)
     end
   end
 end
