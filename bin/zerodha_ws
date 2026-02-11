@@ -58,6 +58,7 @@ class ZerodhaWebsocketSupervisor
 
   def set_service_name
     @service_name = "zerodha_ws_#{@options[:batch]}"
+    Rails.logger = service_logger
   end
 
   def set_default_options
@@ -96,12 +97,20 @@ class ZerodhaWebsocketSupervisor
     end
   end
 
-  def wait_until_stopped
+  def wait_until_stopped(timeout: 30)
     return unless @redis.get(redis_ws_status_key)
-    log_info "========== redis_ws_status_key: #{@redis.get(redis_ws_status_key)}"
+    log_info "========== #{redis_ws_status_key}: #{@redis.get(redis_ws_status_key)}"
 
+    waited = 0
     until @redis.get(redis_ws_status_key) == "0"
       sleep 1
+      waited += 1
+
+      if waited >= timeout
+        log_warn "Timed out waiting for WebSocket to stop (#{timeout}s), forcing status reset"
+        @redis.set(redis_ws_status_key, "0")
+        break
+      end
     end
   end
 
