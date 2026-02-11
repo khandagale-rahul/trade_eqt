@@ -8,39 +8,41 @@
         = render "layouts/application/sidebar/admin"
       - else
         = render "layouts/application/sidebar/user"
-:javascript
-  (function() {
-    if (typeof OverlayScrollbarsGlobal != 'undefined') {
-      return;
-      const SELECTOR_SIDEBAR_WRAPPER = '.sidebar-wrapper';
-      const Default = {
-        scrollbarTheme: 'os-theme-light',
-        scrollbarAutoHide: 'leave',
-        scrollbarClickScroll: true,
-      };
 
-      function initSidebar() {
-        const sidebarWrapper = document.querySelector(SELECTOR_SIDEBAR_WRAPPER);
+= javascript_tag nonce: true do
+  :plain
+    (function() {
+      if (typeof OverlayScrollbarsGlobal != 'undefined') {
+        return;
+        const SELECTOR_SIDEBAR_WRAPPER = '.sidebar-wrapper';
+        const Default = {
+          scrollbarTheme: 'os-theme-light',
+          scrollbarAutoHide: 'leave',
+          scrollbarClickScroll: true,
+        };
 
-        // Disable OverlayScrollbars on mobile devices to prevent touch interference
-        const isMobile = window.innerWidth <= 992;
+        function initSidebar() {
+          const sidebarWrapper = document.querySelector(SELECTOR_SIDEBAR_WRAPPER);
 
-        if (
-          sidebarWrapper &&
-          OverlayScrollbarsGlobal?.OverlayScrollbars !== undefined &&
-          !isMobile
-        ) {
-          OverlayScrollbarsGlobal.OverlayScrollbars(sidebarWrapper, {
-            scrollbars: {
-              theme: Default.scrollbarTheme,
-              autoHide: Default.scrollbarAutoHide,
-              clickScroll: Default.scrollbarClickScroll,
-            },
-          });
+          // Disable OverlayScrollbars on mobile devices to prevent touch interference
+          const isMobile = window.innerWidth <= 992;
+
+          if (
+            sidebarWrapper &&
+            OverlayScrollbarsGlobal?.OverlayScrollbars !== undefined &&
+            !isMobile
+          ) {
+            OverlayScrollbarsGlobal.OverlayScrollbars(sidebarWrapper, {
+              scrollbars: {
+                theme: Default.scrollbarTheme,
+                autoHide: Default.scrollbarAutoHide,
+                clickScroll: Default.scrollbarClickScroll,
+              },
+            });
+          }
         }
-      }
 
-      document.addEventListener('DOMContentLoaded', initSidebar);
-      document.addEventListener('turbo:load', initSidebar);
-    }
-  })();
+        document.addEventListener('DOMContentLoaded', initSidebar);
+        document.addEventListener('turbo:load', initSidebar);
+      }
+    })();

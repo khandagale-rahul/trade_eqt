@@ -26,68 +26,69 @@
         Delete Webhook
       %span.text-muted.ms-3 Remove the current webhook configuration
 
-:javascript
-  document.addEventListener('DOMContentLoaded', function() {
-    loadWebhookInfo();
-  });
+= javascript_tag nonce: true do
+  :plain
+    document.addEventListener('DOMContentLoaded', function() {
+      loadWebhookInfo();
+    });
 
-  document.addEventListener('turbo:load', function() {
-    loadWebhookInfo();
-  });
+    document.addEventListener('turbo:load', function() {
+      loadWebhookInfo();
+    });
 
-  function loadWebhookInfo() {
-    const statusContainer = document.getElementById('telegram-webhook-status');
-    if (!statusContainer) return;
+    function loadWebhookInfo() {
+      const statusContainer = document.getElementById('telegram-webhook-status');
+      if (!statusContainer) return;
 
-    fetch('#{telegram_webhook_info_admin_setting_path}')
-      .then(response => response.json())
-      .then(data => {
-        if (data.success) {
-          const info = data.data;
-          const url = info.url || '(not set)';
-          const pendingCount = info.pending_update_count || 0;
-          const lastErrorDate = info.last_error_date ? new Date(info.last_error_date * 1000).toLocaleString() : 'None';
-          const lastErrorMessage = info.last_error_message || 'None';
+      fetch('#{telegram_webhook_info_admin_setting_path}')
+        .then(response => response.json())
+        .then(data => {
+          if (data.success) {
+            const info = data.data;
+            const url = info.url || '(not set)';
+            const pendingCount = info.pending_update_count || 0;
+            const lastErrorDate = info.last_error_date ? new Date(info.last_error_date * 1000).toLocaleString() : 'None';
+            const lastErrorMessage = info.last_error_message || 'None';
 
-          const hasUrl = info.url && info.url.length > 0;
-          const badgeClass = hasUrl ? 'bg-success' : 'bg-warning';
-          const badgeText = hasUrl ? 'Active' : 'Not Set';
-          const iconClass = hasUrl ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill';
+            const hasUrl = info.url && info.url.length > 0;
+            const badgeClass = hasUrl ? 'bg-success' : 'bg-warning';
+            const badgeText = hasUrl ? 'Active' : 'Not Set';
+            const iconClass = hasUrl ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill';
 
-          statusContainer.innerHTML = `
-            <div class="d-flex align-items-center mb-3">
-              <span class="badge ${badgeClass} me-2">
-                <i class="bi ${iconClass} me-1"></i>
-                ${badgeText}
-              </span>
-            </div>
-            <div class="row">
-              <div class="col-md-6 d-flex">
-                <p class="mb-2"><strong>URL:</strong></p>
-                <code class="small d-block text-break">${url}</code>
+            statusContainer.innerHTML = `
+              <div class="d-flex align-items-center mb-3">
+                <span class="badge ${badgeClass} me-2">
+                  <i class="bi ${iconClass} me-1"></i>
+                  ${badgeText}
+                </span>
               </div>
-              <div class="col-md-6">
-                <p class="mb-1"><strong>Pending Updates:</strong> ${pendingCount}</p>
-                <p class="mb-1"><strong>Last Error:</strong> ${lastErrorDate}</p>
-                <p class="mb-0 text-danger small">${lastErrorMessage !== 'None' ? lastErrorMessage : ''}</p>
+              <div class="row">
+                <div class="col-md-6 d-flex">
+                  <p class="mb-2"><strong>URL:</strong></p>
+                  <code class="small d-block text-break">${url}</code>
+                </div>
+                <div class="col-md-6">
+                  <p class="mb-1"><strong>Pending Updates:</strong> ${pendingCount}</p>
+                  <p class="mb-1"><strong>Last Error:</strong> ${lastErrorDate}</p>
+                  <p class="mb-0 text-danger small">${lastErrorMessage !== 'None' ? lastErrorMessage : ''}</p>
+                </div>
               </div>
-            </div>
-          `;
-        } else {
+            `;
+          } else {
+            statusContainer.innerHTML = `
+              <div class="alert alert-danger mb-0">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                Failed to load webhook info: ${data.error || 'Unknown error'}
+              </div>
+            `;
+          }
+        })
+        .catch(error => {
           statusContainer.innerHTML = `
             <div class="alert alert-danger mb-0">
               <i class="bi bi-exclamation-triangle-fill me-2"></i>
-              Failed to load webhook info: ${data.error || 'Unknown error'}
+              Failed to load webhook info: ${error.message}
             </div>
           `;
-        }
-      })
-      .catch(error => {
-        statusContainer.innerHTML = `
-          <div class="alert alert-danger mb-0">
-            <i class="bi bi-exclamation-triangle-fill me-2"></i>
-            Failed to load webhook info: ${error.message}
-          </div>
-        `;
-      });
-  }
+        });
+    }

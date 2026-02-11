@@ -56,6 +56,7 @@ gem "sentry-rails", "~> 6.3.0"
 gem "sentry-sidekiq", "~> 6.3.0"
 gem "rack-attack", "~> 6.8.0"
 gem "pagy", "~> 9.0"
+gem "ransack", "~> 4.2"
 
 gem "awesome_print", "~> 1.9.2"
 

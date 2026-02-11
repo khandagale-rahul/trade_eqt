@@ -12,7 +12,9 @@ class InstrumentsController < ApplicationController
   }.freeze
 
   def index
-    @pagy, @instruments = pagy(Instrument.available_for_trading.includes(:instruments_exchanges).order(name: :asc))
+    @q = Instrument.available_for_trading.includes(:instruments_exchanges).ransack(params[:q])
+    @q.sorts = "name asc" if @q.sorts.empty?
+    @pagy, @instruments = pagy(@q.result)
     @candle_data = MarketData::CandleLoaderService.call(
       instrument_ids: @instruments.map(&:id),
       dependencies: { [ "close", "day" ] => 0 }

@@ -12,7 +12,18 @@
   .container-fluid
     .row
       .col-12
-        .card.card-primary
+        .card
+          .card-header
+            = search_form_for @q, url: instruments_path, method: :get, class: "row g-3 align-items-end" do |f|
+              .col-auto
+                = f.label :name_cont, "Company Name", class: "form-label"
+                = f.search_field :name_cont, class: "form-control", placeholder: "Search by name..."
+              .col-auto
+                = f.label :symbol_cont, "Symbol", class: "form-label"
+                = f.search_field :symbol_cont, class: "form-control", placeholder: "Search by symbol..."
+              .col-auto.d-flex.gap-2
+                = f.submit "Search", class: "btn btn-primary"
+                = link_to "Reset", instruments_path, class: "btn btn-warning"
           .card-body
             .table-responsive{"data-controller": "sortable-table"}
               %table.table.table-bordered.table-striped.table-hover{"data-sortable-table-target": "table"}
