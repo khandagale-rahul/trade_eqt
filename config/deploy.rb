@@ -21,6 +21,8 @@ set :format_options, command_output: true, log_file: "log/capistrano.log", color
 # Default value for :pty is false
 set :pty, true
 
+set :default_shell, "/bin/bash -l"
+
 # Default value for :linked_files is []
 append :linked_files, "config/credentials/production.key", "config/credentials/production.yml.enc", "config/database.yml"
 
@@ -28,7 +30,11 @@ append :linked_files, "config/credentials/production.key", "config/credentials/p
 append :linked_dirs, "log", "tmp/pids", "tmp/cache", "tmp/sockets", "public/system", "public/uploads", "storage"
 
 # Default value for default_env is {}
-set :default_env, { path: "/usr/share/rvm/gems/ruby-3.4.5/bin:/usr/share/rvm/gems/ruby-3.4.5@global/bin:/usr/share/rvm/rubies/ruby-3.4.5/bin:$PATH" }
+set :default_env, {
+  path: "/usr/share/rvm/gems/ruby-3.4.5/bin:/usr/share/rvm/gems/ruby-3.4.5@global/bin:/usr/share/rvm/rubies/ruby-3.4.5/bin:$PATH",
+  gem_home: "/usr/share/rvm/gems/ruby-3.4.5",
+  gem_path: "/usr/share/rvm/gems/ruby-3.4.5:/usr/share/rvm/gems/ruby-3.4.5@global"
+}
 
 # Default value for local_user is ENV['USER']
 # set :local_user, -> { `git config user.name`.chomp }

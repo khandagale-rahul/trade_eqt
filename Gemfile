@@ -57,9 +57,7 @@ gem "sentry-sidekiq", "~> 6.3.0"
 gem "rack-attack", "~> 6.8.0"
 gem "pagy", "~> 9.0"
 
-group :production do
-  gem "awesome_print", require: false
-end
+gem "awesome_print", "~> 1.9.2"
 
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
@@ -73,8 +71,6 @@ group :development, :test do
 
   # Omakase Ruby styling [https://github.com/rails/rubocop-rails-omakase/]
   gem "rubocop-rails-omakase", require: false
-
-  gem "awesome_print"
 
   # Use RSpec for testing [https://rspec.info/]
   gem "rspec-rails"
