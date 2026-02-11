@@ -22,7 +22,7 @@ Rails.application.routes.draw do
   # get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
 
   resources :api_configurations
-  resources :instruments, only: [ :index ] do
+  resources :instruments, only: [ :index, :show ] do
     resources :historical_candles
   end
   resources :screeners do
