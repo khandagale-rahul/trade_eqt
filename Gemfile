@@ -47,6 +47,7 @@ gem "csv", "~> 3.3.5"
 gem "sidekiq", "~> 8.1.0"
 gem "sidekiq-cron", "~> 2.3.1"
 gem "sidekiq-unique-jobs", "~> 8.0.13"
+gem "sidekiq-failures", "~> 1.1.0"
 gem "aasm", "~> 5.5.2"
 gem "redis", "~> 5.4.1"
 gem "connection_pool", "~> 3.0.2"
@@ -55,6 +56,10 @@ gem "sentry-rails", "~> 6.3.0"
 gem "sentry-sidekiq", "~> 6.3.0"
 gem "rack-attack", "~> 6.8.0"
 gem "pagy", "~> 9.0"
+
+group :production do
+  gem "awesome_print", require: false
+end
 
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem

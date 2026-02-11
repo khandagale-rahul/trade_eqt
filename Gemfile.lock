@@ -284,7 +284,7 @@ GEM
       date
       stringio
     public_suffix (7.0.2)
-    puma (6.6.1)
+    puma (7.2.0)
       nio4r (~> 2.0)
     raabro (1.4.0)
     racc (1.8.1)
@@ -341,7 +341,7 @@ GEM
       zeitwerk (~> 2.6)
     rainbow (3.1.1)
     rake (13.3.1)
-    rdoc (7.1.0)
+    rdoc (7.2.0)
       erb
       psych (>= 4.0.0)
       tsort
@@ -444,6 +444,8 @@ GEM
       fugit (~> 1.8, >= 1.11.1)
       globalid (>= 1.0.1)
       sidekiq (>= 6.5.0)
+    sidekiq-failures (1.1.0)
+      sidekiq (>= 4.0.0)
     sidekiq-unique-jobs (8.0.13)
       concurrent-ruby (~> 1.0, >= 1.0.5)
       sidekiq (>= 7.0.0, < 9.0.0)
@@ -569,6 +571,7 @@ DEPENDENCIES
   shoulda-matchers (~> 7.0)
   sidekiq (~> 8.1.0)
   sidekiq-cron (~> 2.3.1)
+  sidekiq-failures (~> 1.1.0)
   sidekiq-unique-jobs (~> 8.0.13)
   solid_cable
   solid_cache
