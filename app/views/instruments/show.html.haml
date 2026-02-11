@@ -1,0 +1,23 @@
+- content_for :title, "#{@instrument.symbol} Chart"
+
+.content
+  .container-fluid
+    .card
+      .card-header.d-flex
+        %h3.card-title.me-2= "#{@instrument.name} (#{@instrument.symbol})"
+        %i.bi.bi-grip-vertical
+        .btn-group.btn-group-sm
+          - @chart_intervals.each do |key, label|
+            = link_to label, instrument_path(@instrument, interval: key), class: "#{key == @interval ? 'fw-bold' : ''}"
+            %i.bi.bi-grip-vertical
+
+      .card-body
+        - if @candle_series.any?
+          %div{"data-controller": "candlestick-chart",
+                "data-candlestick-chart-candles-value": @candle_series.to_json,
+                "data-candlestick-chart-volume-value": @volume_series.to_json,
+                "data-candlestick-chart-symbol-value": @instrument.symbol}
+        - else
+          .text-center.py-5
+            %i.fas.fa-chart-line.fa-3x.text-muted.mb-3
+            %p.text-muted No candle data available for this interval.

@@ -7,11 +7,6 @@
     .row.mb-2
       .col-sm-6
         %h1 Stocks
-      .col-sm-6
-        %ol.breadcrumb.float-end
-          %li.breadcrumb-item
-            = link_to "Home", root_path
-          %li.breadcrumb-item.active Stocks
 
 .content
   .container-fluid
@@ -37,7 +32,11 @@
                       - last_candle = @candle_data.dig(instrument.id, "day")[0] rescue nil
                       %tr
                         %td= index + 1
-                        %td= instrument.name
+                        %td
+                          = instrument.name
+                          .float-end
+                            = link_to instrument_path(instrument), class: "btn btn-sm btn-outline-primary" do
+                              %i.bi.bi-bar-chart-fill
                         %td= instrument.symbol
                         %td
                           - if last_candle
