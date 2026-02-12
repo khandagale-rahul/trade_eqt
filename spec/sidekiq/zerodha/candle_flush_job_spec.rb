@@ -37,6 +37,8 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
     end
 
     context 'when market is open' do
+      let(:pipe_mock) { double("Redis::Pipeline") }
+
       before do
         allow(TradingDay).to receive(:open?).and_return(true)
       end
@@ -48,7 +50,8 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
 
         before do
           allow(redis_mock).to receive(:scan_each).with(match: pattern).and_return(keys.each)
-          allow(redis_mock).to receive(:hgetall).with(keys.first).and_return(candle_data)
+          allow(redis_mock).to receive(:pipelined).and_yield(pipe_mock).and_return([candle_data])
+          allow(pipe_mock).to receive(:hgetall)
         end
 
         it 'scans Redis for candle keys' do
@@ -59,11 +62,11 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
           end
         end
 
-        it 'retrieves candle data from Redis' do
+        it 'retrieves candle data via pipeline' do
           freeze_time do
             described_class.new.perform
 
-            expect(redis_mock).to have_received(:hgetall).with(keys.first)
+            expect(pipe_mock).to have_received(:hgetall).with(keys.first)
           end
         end
 
@@ -142,8 +145,8 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
 
         before do
           allow(redis_mock).to receive(:scan_each).with(match: pattern).and_return(keys.each)
-          allow(redis_mock).to receive(:hgetall).with(keys[0]).and_return(candle_data1)
-          allow(redis_mock).to receive(:hgetall).with(keys[1]).and_return(candle_data2)
+          allow(redis_mock).to receive(:pipelined).and_yield(pipe_mock).and_return([candle_data1, candle_data2])
+          allow(pipe_mock).to receive(:hgetall)
         end
 
         it 'inserts all candles into the database' do
@@ -161,7 +164,8 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
 
         before do
           allow(redis_mock).to receive(:scan_each).with(match: pattern).and_return(keys.each)
-          allow(redis_mock).to receive(:hgetall).with(keys.first).and_return({})
+          allow(redis_mock).to receive(:pipelined).and_yield(pipe_mock).and_return([{}])
+          allow(pipe_mock).to receive(:hgetall)
         end
 
         it 'skips candles with empty data' do

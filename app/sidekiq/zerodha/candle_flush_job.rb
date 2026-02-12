@@ -26,31 +26,41 @@ class Zerodha::CandleFlushJob
     keys = TradeEqt.redis.scan_each(match: pattern).to_a
     job_logger.info({ message: "Found Redis keys", key_count: keys.size })
 
-    candles = []
-    keys.each do |key|
-      instrument_id = key.split(":")[2].to_i
-      data = TradeEqt.redis.hgetall(key)
-      next if data.empty?
+    total_flushed = 0
+    timestamp = Time.zone.at(bucket)
 
-      candles << {
-        instrument_id: instrument_id,
-        interval: Instruments::HistoricalCandle.intervals["5minute"],
-        timestamp: Time.zone.at(bucket),
-        open: data["o"],
-        high: data["h"],
-        low: data["l"],
-        close: data["c"],
-        created_at: Time.current,
-        updated_at: Time.current
-      }
+    keys.each_slice(500) do |batch_keys|
+      results = TradeEqt.redis.pipelined do |pipe|
+        batch_keys.each { |key| pipe.hgetall(key) }
+      end
+
+      candles = batch_keys.zip(results).filter_map do |key, data|
+        next if data.empty?
+
+        {
+          instrument_id: key.split(":")[2].to_i,
+          interval: Instruments::HistoricalCandle.intervals["5minute"],
+          timestamp: timestamp,
+          open: data["o"],
+          high: data["h"],
+          low: data["l"],
+          close: data["c"],
+          created_at: timestamp,
+          updated_at: Time.current
+        }
+      end
+
+      if candles.any?
+        Instruments::HistoricalCandle.upsert_all(
+          candles,
+          unique_by: [ :instrument_id, :interval, :timestamp ]
+        )
+        total_flushed += candles.size
+      end
     end
 
-    if candles.any?
-      Instruments::HistoricalCandle.upsert_all(
-        candles,
-        unique_by: [ :instrument_id, :interval, :timestamp ]
-      )
-      job_logger.info({ message: "Flushed candles to database", candle_count: candles.size })
+    if total_flushed > 0
+      job_logger.info({ message: "Flushed candles to database", candle_count: total_flushed })
     else
       job_logger.info({ message: "No candles to flush" })
     end
@@ -58,7 +68,7 @@ class Zerodha::CandleFlushJob
     # Chain aggregation jobs
     trigger_aggregation_jobs
 
-    log_job_end(start_time: start_time, candles_flushed: candles.size)
+    log_job_end(start_time: start_time, candles_flushed: total_flushed)
   rescue => e
     log_job_error(e)
     raise
