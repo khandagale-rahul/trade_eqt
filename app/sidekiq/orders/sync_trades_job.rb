@@ -19,7 +19,7 @@ class Orders::SyncTradesJob
       status: result[:status],
       trades_synced: result[:trades_synced] || 0
     )
-  rescue ActiveRecord::RecordNotFound => e
+  rescue ActiveRecord::RecordNotFound
     job_logger.warn({ message: "Order not found", order_id: order_id })
   rescue => e
     log_job_error(e, order_id: order_id)

@@ -11,13 +11,15 @@ class Zerodha::Websocket::ConnectionManager
   end
 
   def call
+    # For each instrument_id, it picks the row with the lowest exchange value
     tokens = Instruments::Broker.zerodha
                .joins(:instrument)
                .merge(Instrument.available_for_trading)
-               .order(:exchange)
-               .group_by(&:instrument_id)
-               .map { |i, rows| rows[0].token.to_i }
-    tokens = tokens.sort
+               .select("DISTINCT ON (instrument_id) token")
+               .order(:instrument_id, :exchange)
+               .pluck(:token)
+               .map(&:to_i)
+               .sort
     mid = tokens.length / 2
 
     Rails.logger.info @batch

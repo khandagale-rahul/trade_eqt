@@ -40,13 +40,13 @@ class Zerodha::Aggregate15MinuteCandleJob
 
     job_logger.info({ message: "Found instruments to aggregate", instrument_count: instrument_ids.size })
 
-    # Fetch and aggregate
-    candles_to_insert = instrument_ids.filter_map do |instrument_id|
-      candles = Instruments::HistoricalCandle
-        .where(instrument_id: instrument_id, interval: "5minute", timestamp: five_min_timestamps)
-        .order(:timestamp)
-        .to_a
+    all_candles = Instruments::HistoricalCandle
+      .where(instrument_id: instrument_ids, interval: "5minute", timestamp: five_min_timestamps)
+      .order(:instrument_id, :timestamp)
+      .to_a
+      .group_by(&:instrument_id)
 
+    candles_to_insert = all_candles.filter_map do |instrument_id, candles|
       next if candles.size != 3
 
       {
@@ -58,7 +58,7 @@ class Zerodha::Aggregate15MinuteCandleJob
         low: candles.map(&:low).min,
         close: candles.last.close,
         volume: candles.sum(&:volume),
-        created_at: Time.current,
+        created_at: bucket_start,
         updated_at: Time.current
       }
     end

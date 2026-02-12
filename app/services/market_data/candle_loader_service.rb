@@ -85,7 +85,9 @@ module MarketData
         ]
       )
 
-      rows.to_a.group_by { |r| r["instrument_id"] }.each do |instrument_id, candles|
+      grouped = Hash.new { |h, k| h[k] = [] }
+      rows.each { |r| grouped[r["instrument_id"]] << r }
+      grouped.each do |instrument_id, candles|
         next if candles.size < (max_offset + 1)
         result[instrument_id][interval] = candles
       end

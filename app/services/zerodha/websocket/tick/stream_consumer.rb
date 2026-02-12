@@ -38,11 +38,13 @@ class Zerodha::Websocket::Tick::StreamConsumer
       next unless entries
 
       entries.each do |_stream, messages|
+        ack_ids = []
         messages.each do |id, data|
           Zerodha::Websocket::Tick::Aggregator.process(data, @mapping[data["instrument_token"]])
-          TradeEqt.redis.xack("stream:ticks", GROUP, id)
+          ack_ids << id
           messages_processed += 1
         end
+        TradeEqt.redis.xack("stream:ticks", GROUP, *ack_ids) if ack_ids.any?
       end
 
       # Log stats every 60 seconds (only during active trading sessions)

@@ -7,20 +7,17 @@ class Instruments::Imports::Broker::ZerodhaService
     @api_service.instruments
 
     if @api_service.response[:status] == "success"
-      existing_instrument_symbols = Instrument.pluck(:symbol).sort
-      csv_data = CSV.parse(@api_service.response[:data], headers: :first_row)
+      instruments_by_symbol = Instrument.all.index_by(&:symbol)
 
-      csv_data.each do |row|
-        tradingsymbol = row["tradingsymbol"]
-        next unless existing_instrument_symbols.include?(tradingsymbol)
+      CSV.parse(@api_service.response[:data], headers: :first_row) do |row|
+        instrument = instruments_by_symbol[row["tradingsymbol"]]
+        next unless instrument
 
-        instrument = Instrument.find_by(symbol: tradingsymbol)
-
-        if instrument
-          create_instruments_exchange(instrument, row)
-          create_instruments_broker(instrument, row)
-        end
+        create_instruments_exchange(instrument, row)
+        create_instruments_broker(instrument, row)
       end
+
+      @api_service = nil
     end
 
     nil
