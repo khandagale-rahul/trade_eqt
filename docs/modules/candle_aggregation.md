@@ -5,7 +5,7 @@ Flushes real-time 5-minute candles from Redis to PostgreSQL, aggregates higher t
 ## Data Flow
 
 ```
-Redis Hash (zerodha_candle:5m:{id}:{bucket})
+Redis Hash (candle:5m:{id}:{bucket})
     ↓ CandleFlushJob (every 5 min)
 DB: instruments_historical_candles (5minute interval)
     ↓ AggregateDayCandleJob (always)
@@ -24,7 +24,7 @@ DB: corrected candles from Zerodha API
 - **Gate**: `TradingDay.open?`
 - **Logic**:
   1. Calculates bucket for 5 minutes ago: `(5.minutes.ago.to_i / 300) * 300`
-  2. Scans Redis keys: `zerodha_candle:5m:*:{bucket}`
+  2. Scans Redis keys: `candle:5m:*:{bucket}`
   3. Maps Zerodha tokens → instrument IDs via `Instruments::Broker.zerodha.pluck(:token, :instrument_id).to_h`
   4. Extracts OHLC from each Redis hash (o, h, l, c fields)
   5. Upserts to `Instruments::HistoricalCandle` with `unique_by: [:instrument_id, :interval, :timestamp]`

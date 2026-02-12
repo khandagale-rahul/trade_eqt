@@ -20,7 +20,7 @@ RSpec.describe Zerodha::Websocket::Tick::Aggregator do
 
     it 'calls Redis eval with Lua script using instrument_id' do
       expected_bucket = (Time.zone.local(2024, 1, 15, 10, 30, 45).to_i / 300) * 300
-      expected_key = "zerodha_candle:5m:#{instrument_id}:#{expected_bucket}"
+      expected_key = "candle:5m:#{instrument_id}:#{expected_bucket}"
 
       expect(redis_mock).to receive(:eval).with(
         described_class::LUA_CANDLE_UPDATE,
@@ -40,7 +40,7 @@ RSpec.describe Zerodha::Websocket::Tick::Aggregator do
 
       expect(redis_mock).to receive(:eval).with(
         anything,
-        keys: [ "zerodha_candle:5m:#{instrument_id}:#{expected_bucket}" ],
+        keys: [ "candle:5m:#{instrument_id}:#{expected_bucket}" ],
         argv: anything
       )
 

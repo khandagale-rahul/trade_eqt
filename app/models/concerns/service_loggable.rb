@@ -73,7 +73,7 @@ module ServiceLoggable
     end
 
     def call(severity, timestamp, progname, msg)
-      formatted_timestamp = timestamp.strftime("%Y-%m-%d %H:%M:%S")
+      formatted_timestamp = timestamp.in_time_zone.strftime("%Y-%m-%d %H:%M:%S")
       display_name = @service_name.titleize
 
       # Handle both string messages and structured data

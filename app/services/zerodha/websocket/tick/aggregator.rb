@@ -29,7 +29,7 @@ class Zerodha::Websocket::Tick::Aggregator
     ts = Time.at(data["ts"].to_i)
     bucket = (ts.to_i / 300) * 300
 
-    key = "zerodha_candle:5m:#{instrument_id}:#{bucket}"
+    key = "candle:5m:#{instrument_id}:#{bucket}"
 
     TradeEqt.redis.eval(
       LUA_CANDLE_UPDATE,

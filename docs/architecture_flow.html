@@ -282,7 +282,7 @@ flowchart LR
     end
 
     STREAM[("Redis Stream<br/>stream:ticks")]
-    OHLC[("Redis Hash<br/>zerodha_candle:5m:{id}:{bucket}")]
+    OHLC[("Redis Hash<br/>candle:5m:{id}:{bucket}")]
     LTP[("Redis Key<br/>zerodha:ltp:{id}")]
 
     STREAM -->|"XREADGROUP<br/>count=1000, block=2s"| SC

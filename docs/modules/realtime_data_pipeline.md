@@ -13,7 +13,7 @@ Redis Stream (stream:ticks, XADD pipelined)
     ↓ XREADGROUP (candle_group consumer)
 tick_stream_consumer process
     ↓ Aggregator (Lua script, atomic OHLC update)
-Redis Hash (zerodha_candle:5m:{id}:{bucket}) + Redis Key (zerodha:ltp:{id})
+Redis Hash (candle:5m:{id}:{bucket}) + Redis Key (zerodha:ltp:{id})
 ```
 
 ## Bin Scripts
@@ -111,7 +111,7 @@ All jobs: queue=default, lock=until_executed
 | `zerodha:ws{N}:heartbeat` | String | none | Last heartbeat unix timestamp |
 | `zerodha:ws{N}:command:description` | String | none | Optional restart reason |
 | `stream:ticks` | Stream | persistent | Incoming tick data |
-| `zerodha_candle:5m:{instrument_id}:{bucket}` | Hash | 900s | 5-min OHLC (o, h, l, c, u fields) |
+| `candle:5m:{instrument_id}:{bucket}` | Hash | 900s | 5-min OHLC (o, h, l, c, u fields) |
 | `zerodha:ltp:{instrument_id}` | String | 900s | Last traded price cache |
 
 **Note**: Keys with `ws{N}` use Redis DB 1 (`REDIS_WS_URL`). All other keys use Redis DB 0 (`REDIS_URL`).

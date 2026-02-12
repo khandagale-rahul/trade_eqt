@@ -3,6 +3,7 @@ class Zerodha::Websocket::Tick::StreamConsumer
 
   GROUP = "candle_group"
   CONSUMER = "agg_#{Socket.gethostname}"
+  MAPPING_REFRESH_INTERVAL = 1.hour
 
   def initialize
     @service_name = "tick_stream_consumer"
@@ -15,13 +16,16 @@ class Zerodha::Websocket::Tick::StreamConsumer
   def start
     log_service_start(consumer: CONSUMER, group: GROUP)
 
-    mapping = Instruments::Broker.zerodha.pluck(:token, :instrument_id).to_h
-    log_info "Loaded instrument mappings", count: mapping.size
+    @mapping = token_instrument_mapping
+    @mapping_refreshed_at = Time.zone.now
+    log_info "Loaded instrument mappings", count: @mapping.size
 
     messages_processed = 0
     last_log_time = Time.zone.now
 
     loop do
+      refresh_mapping_if_stale
+
       entries = TradeEqt.redis.xreadgroup(
         GROUP,
         CONSUMER,
@@ -35,7 +39,7 @@ class Zerodha::Websocket::Tick::StreamConsumer
 
       entries.each do |_stream, messages|
         messages.each do |id, data|
-          Zerodha::Websocket::Tick::Aggregator.process(data, mapping[data["instrument_token"]])
+          Zerodha::Websocket::Tick::Aggregator.process(data, @mapping[data["instrument_token"]])
           TradeEqt.redis.xack("stream:ticks", GROUP, id)
           messages_processed += 1
         end
@@ -54,6 +58,18 @@ class Zerodha::Websocket::Tick::StreamConsumer
   end
 
   private
+
+  def token_instrument_mapping
+    Instruments::Broker.zerodha.pluck(:token, :instrument_id).to_h
+  end
+
+  def refresh_mapping_if_stale
+    return unless Time.zone.now - @mapping_refreshed_at >= MAPPING_REFRESH_INTERVAL
+
+    @mapping = token_instrument_mapping
+    @mapping_refreshed_at = Time.zone.now
+    log_info "Refreshed instrument mappings", count: @mapping.size
+  end
 
   def active_trading_session?
     current_date = Time.zone.now

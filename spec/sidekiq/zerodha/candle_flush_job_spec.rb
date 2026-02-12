@@ -4,8 +4,8 @@ require 'sidekiq/testing'
 RSpec.describe Zerodha::CandleFlushJob, type: :job do
   describe '#perform' do
     let(:redis_mock) { instance_double(Redis) }
-    let(:bucket) { (5.minutes.ago.to_i / 300) * 300 }
-    let(:pattern) { "zerodha_candle:5m:*:#{bucket}" }
+    let(:bucket) { (1.minute.ago.to_i / 300) * 300 }
+    let(:pattern) { "candle:5m:*:#{bucket}" }
 
     before do
       allow(TradeEqt).to receive(:redis).and_return(redis_mock)
@@ -30,7 +30,7 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
         job = described_class.new
         allow(job).to receive(:jid).and_return("test-jid")
 
-        expect(job.job_logger).to receive(:warn).with("Market is closed today")
+        expect(job.job_logger).to receive(:warn).with("Market session is closed")
 
         job.perform
       end
@@ -43,8 +43,7 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
 
       context 'when processing single candle' do
         let!(:instrument) { create(:instrument) }
-        let!(:broker) { create(:instruments_broker, instrument: instrument, token: '12345') }
-        let(:keys) { [ "zerodha_candle:5m:12345:#{bucket}" ] }
+        let(:keys) { [ "candle:5m:#{instrument.id}:#{bucket}" ] }
         let(:candle_data) { { 'o' => '100.5', 'h' => '101.0', 'l' => '99.5', 'c' => '100.0' } }
 
         before do
@@ -137,9 +136,7 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
       context 'when processing multiple candles' do
         let!(:instrument1) { create(:instrument) }
         let!(:instrument2) { create(:instrument) }
-        let!(:broker1) { create(:instruments_broker, instrument: instrument1, token: '11111') }
-        let!(:broker2) { create(:instruments_broker, instrument: instrument2, token: '22222') }
-        let(:keys) { [ "zerodha_candle:5m:11111:#{bucket}", "zerodha_candle:5m:22222:#{bucket}" ] }
+        let(:keys) { [ "candle:5m:#{instrument1.id}:#{bucket}", "candle:5m:#{instrument2.id}:#{bucket}" ] }
         let(:candle_data1) { { 'o' => '100.0', 'h' => '105.0', 'l' => '98.0', 'c' => '103.0' } }
         let(:candle_data2) { { 'o' => '200.0', 'h' => '210.0', 'l' => '195.0', 'c' => '205.0' } }
 
@@ -158,16 +155,16 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
         end
       end
 
-      context 'when broker token is not found' do
-        let(:keys) { [ "zerodha_candle:5m:99999:#{bucket}" ] }
-        let(:candle_data) { { 'o' => '100.5', 'h' => '101.0', 'l' => '99.5', 'c' => '100.0' } }
+      context 'when candle data is empty' do
+        let!(:instrument) { create(:instrument) }
+        let(:keys) { [ "candle:5m:#{instrument.id}:#{bucket}" ] }
 
         before do
           allow(redis_mock).to receive(:scan_each).with(match: pattern).and_return(keys.each)
-          allow(redis_mock).to receive(:hgetall).with(keys.first).and_return(candle_data)
+          allow(redis_mock).to receive(:hgetall).with(keys.first).and_return({})
         end
 
-        it 'skips candles for instruments not in broker mapping' do
+        it 'skips candles with empty data' do
           freeze_time do
             expect {
               described_class.new.perform
@@ -274,19 +271,11 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
     end
 
     context 'when current time is not at a 15-minute boundary' do
-      it 'does not enqueue Aggregate15MinuteCandleJob at minute 5' do
+      it 'always enqueues Aggregate15MinuteCandleJob' do
         travel_to(Time.current.change(min: 5)) do
           described_class.new.perform
 
-          expect(Zerodha::Aggregate15MinuteCandleJob.jobs.size).to eq(0)
-        end
-      end
-
-      it 'does not enqueue Aggregate15MinuteCandleJob at minute 23' do
-        travel_to(Time.current.change(min: 23)) do
-          described_class.new.perform
-
-          expect(Zerodha::Aggregate15MinuteCandleJob.jobs.size).to eq(0)
+          expect(Zerodha::Aggregate15MinuteCandleJob.jobs.size).to eq(1)
         end
       end
 
