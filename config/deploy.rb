@@ -61,8 +61,8 @@ set :custom_services, %w[
 ]
 
 namespace :deploy do
+  desc "Restarts application services"
   task :restart_all_services do
-    desc "Restarts application services"
     on roles(:app) do
       fetch(:custom_services).each do |service|
         execute :sudo, :systemctl, :restart, service
@@ -71,28 +71,38 @@ namespace :deploy do
   end
 
   task :restart_puma do
-    on roles(:app) { execute :sudo, :systemctl, :restart, :puma }
+    on roles(:app) do
+      execute :sudo, :systemctl, :restart, :puma
+    end
   end
 
   task :restart_sidekiq_candle_sync do
-    on roles(:app) { execute :sudo, :systemctl, :restart, "sidekiq-candle-sync" }
+    on roles(:app) do
+      execute :sudo, :systemctl, :restart, "sidekiq-candle-sync"
+    end
   end
 
   task :restart_sidekiq_default do
-    on roles(:app) { execute :sudo, :systemctl, :restart, "sidekiq-default" }
+    on roles(:app) do
+      execute :sudo, :systemctl, :restart, "sidekiq-default"
+    end
   end
 
   task :restart_zerodha_ws do
-    on roles(:app) { execute :sudo, :systemctl, :restart, "zerodha-ws-1" }
-    on roles(:app) { execute :sudo, :systemctl, :restart, "zerodha-ws-2" }
+    on roles(:app) do
+      execute :sudo, :systemctl, :restart, "zerodha-ws-1"
+      execute :sudo, :systemctl, :restart, "zerodha-ws-2"
+    end
   end
 
   task :restart_tick_stream_consumer do
-    on roles(:app) { execute :sudo, :systemctl, :restart, "tick-stream-consumer" }
+    on roles(:app) do
+      execute :sudo, :systemctl, :restart, "tick-stream-consumer"
+    end
   end
 
+  desc "Migrate all databases (primary)"
   task :migrate_all do
-    desc "Migrate all databases (primary)"
     on roles(:db) do
       within release_path do
         with rails_env: fetch(:rails_env) do
@@ -103,10 +113,10 @@ namespace :deploy do
   end
 end
 
-after "deploy:publishing", :restart_puma
-after "deploy:publishing", :migrate_all
+after "deploy:publishing", "deploy:migrate_all"
+after "deploy:publishing", "deploy:restart_puma"
 
-# after "deploy:publishing", :restart_sidekiq_candle_sync
-# after "deploy:publishing", :restart_sidekiq_default
-# after "deploy:publishing", :restart_zerodha_ws
-# after "deploy:publishing", :restart_tick_stream_consumer
+after "deploy:publishing", "deploy:restart_sidekiq_candle_sync"
+after "deploy:publishing", "deploy:restart_sidekiq_default"
+after "deploy:publishing", "deploy:restart_zerodha_ws"
+after "deploy:publishing", "deploy:restart_tick_stream_consumer"

@@ -9,9 +9,7 @@ class ZerodhaWebsocketSupervisor
   COOL_DOWN = 5
 
   def initialize
-    @redis  = Redis.new(
-                url: ENV.fetch("REDIS_WS_URL", "redis://localhost:6379/1")
-              )
+    @redis = TradeEqt.redis_ws
 
     set_default_options
     parse_options
@@ -20,7 +18,7 @@ class ZerodhaWebsocketSupervisor
 
   def run
     log_service_start(batch: @options[:batch])
-    log_info "Redis command key: #{redis_ws_command_key}"
+    log_info "Redis command key: #{@redis.get(redis_ws_command_key)}"
 
     loop do
       command = @redis.get(redis_ws_command_key)
