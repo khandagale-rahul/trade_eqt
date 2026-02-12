@@ -19,25 +19,23 @@ class Zerodha::CandleFlushJob
     start_time = Time.zone.now
 
     bucket = (1.minute.ago.to_i / 300) * 300
-    pattern = "zerodha_candle:5m:*:#{bucket}"
+    pattern = "candle:5m:*:#{bucket}"
 
     job_logger.info({ message: "Flushing candles from Redis", bucket: Time.at(bucket), pattern: pattern })
 
     keys = TradeEqt.redis.scan_each(match: pattern).to_a
     job_logger.info({ message: "Found Redis keys", key_count: keys.size })
 
-    mapping = Instruments::Broker.zerodha.pluck(:token, :instrument_id).to_h
-
     candles = []
     keys.each do |key|
-      instrument = key.split(":")[2]
+      instrument_id = key.split(":")[2].to_i
       data = TradeEqt.redis.hgetall(key)
-      next unless mapping.key?(instrument)
+      next if data.empty?
 
       candles << {
-        instrument_id: mapping[instrument],
+        instrument_id: instrument_id,
         interval: Instruments::HistoricalCandle.intervals["5minute"],
-        timestamp: Time.at(bucket),
+        timestamp: Time.zone.at(bucket),
         open: data["o"],
         high: data["h"],
         low: data["l"],

@@ -61,7 +61,7 @@ module JobLoggable
     end
 
     def call(severity, timestamp, progname, msg)
-      formatted_timestamp = timestamp.strftime("%Y-%m-%d %H:%M:%S")
+      formatted_timestamp = timestamp.in_time_zone.strftime("%Y-%m-%d %H:%M:%S")
       job_name = @job_class.job_display_name
 
       # Handle both string messages and structured data
