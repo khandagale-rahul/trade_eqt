@@ -47,9 +47,7 @@ class Zerodha::Websocket::ConnectionManager
   end
 
   def establish(tokens)
-    @redis_connection = Redis.new(
-                         url: ENV.fetch("REDIS_WS_URL", "redis://localhost:6379/1")
-                       )
+    @redis_connection = TradeEqt.redis_ws
 
     api_config = ApiConfiguration.for_admin.active.zerodha.last
     return unless api_config
