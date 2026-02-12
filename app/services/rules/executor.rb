@@ -80,7 +80,8 @@ module Rules
         left_val: left_val,
         right_node: right_node,
         right_val: right_val,
-        message: exception.message
+        message: exception.message,
+        instrument_id: @instrument_id
       }
       Sentry.capture_exception(exception, extra: error_details) if defined?(Sentry)
     end

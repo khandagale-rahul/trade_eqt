@@ -18,9 +18,7 @@ class Zerodha::Websocket::RestartJob
     log_job_start(batch: options["batch"])
     start_time = Time.zone.now
 
-    @redis_connection = Redis.new(
-                          url: ENV.fetch("REDIS_WS_URL", "redis://localhost:6379/1")
-                        )
+    @redis_connection = TradeEqt.redis_ws
 
     batch = options["batch"]
     job_logger.info({ message: "Dispatching restart command to WebSocket process", batch: batch })

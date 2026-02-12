@@ -6,7 +6,7 @@ RSpec.describe Zerodha::Websocket::StartJob, type: :job do
     let(:redis_mock) { instance_double(Redis) }
 
     before do
-      allow(Redis).to receive(:new).and_return(redis_mock)
+      allow(TradeEqt).to receive(:redis_ws).and_return(redis_mock)
       allow(redis_mock).to receive(:set)
     end
 
@@ -39,12 +39,10 @@ RSpec.describe Zerodha::Websocket::StartJob, type: :job do
         allow(TradingDay).to receive(:open?).and_return(true)
       end
 
-      it 'connects to WebSocket Redis' do
+      it 'uses the WebSocket Redis pool' do
         described_class.new.perform
 
-        expect(Redis).to have_received(:new).with(
-          url: ENV.fetch('REDIS_WS_URL', 'redis://localhost:6379/1')
-        )
+        expect(TradeEqt).to have_received(:redis_ws)
       end
 
       it 'sets start command for batch 1' do

@@ -7,7 +7,7 @@ RSpec.describe Zerodha::Websocket::HealthCheckJob, type: :job do
     let(:current_time) { Time.zone.local(2024, 1, 15, 10, 30, 0) }
 
     before do
-      allow(Redis).to receive(:new).and_return(redis_mock)
+      allow(TradeEqt).to receive(:redis_ws).and_return(redis_mock)
       allow(redis_mock).to receive(:get).and_return(nil)
       allow(redis_mock).to receive(:set)
     end
@@ -42,14 +42,12 @@ RSpec.describe Zerodha::Websocket::HealthCheckJob, type: :job do
         allow(TradingDay).to receive(:open?).and_return(true)
       end
 
-      it 'connects to WebSocket Redis' do
+      it 'uses the WebSocket Redis pool' do
         travel_to(current_time) do
           described_class.new.perform
         end
 
-        expect(Redis).to have_received(:new).with(
-          url: ENV.fetch('REDIS_WS_URL', 'redis://localhost:6379/1')
-        )
+        expect(TradeEqt).to have_received(:redis_ws)
       end
 
       context 'during trading hours' do

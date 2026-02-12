@@ -1,8 +1,21 @@
 module TradeEqt
+  # db-0: App-level -> caching, streams
   def self.redis
-    @redis ||= ConnectionPool::Wrapper.new do
+    @redis ||= ConnectionPool::Wrapper.new(size: 10, timeout: 3) do
       Redis.new(
         url: ENV.fetch("REDIS_URL", "redis://localhost:6379/0")
+      )
+    end
+  end
+
+  # db-1: Sidekiq -> jobs, cron, unique locks
+  # Check config/initializers/sidekiq.rb
+
+  # db-2: websocket-coordination -> commands, heartbeats, status
+  def self.redis_ws
+    @redis_ws ||= ConnectionPool::Wrapper.new(size: 3, timeout: 3) do
+      Redis.new(
+        url: ENV.fetch("REDIS_WS_URL", "redis://localhost:6379/2")
       )
     end
   end

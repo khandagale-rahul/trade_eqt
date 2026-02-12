@@ -77,10 +77,7 @@ class Zerodha::CandleFlushJob
     # Always update day candle
     Zerodha::AggregateDayCandleJob.perform_async
 
-    # Only create 15-minute candle at 15-minute boundaries (0, 15, 30, 45)
-    if Time.current.min % 15 == 0
-      Zerodha::Aggregate15MinuteCandleJob.perform_async
-    end
+    Zerodha::Aggregate15MinuteCandleJob.perform_async
 
     # sync historical candles for data correction for wrong/missed candles every hour
     if Time.current.min == 0

@@ -14,9 +14,7 @@ class Zerodha::Websocket::StopJob
     log_job_start
     start_time = Time.zone.now
 
-    @redis_connection = Redis.new(
-                          url: ENV.fetch("REDIS_WS_URL", "redis://localhost:6379/1")
-                        )
+    @redis_connection = TradeEqt.redis_ws
 
     job_logger.info({ message: "Dispatching stop commands to WebSocket processes" })
 
