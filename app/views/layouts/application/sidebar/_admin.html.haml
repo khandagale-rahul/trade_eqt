@@ -15,6 +15,17 @@
     = nav_link(calendar_admin_trading_days_path, class: 'nav-link') do
       %i.nav-icon.bi.bi-calendar-check
       %p Trading Calendar
+  %li.nav-item
+    %a.nav-link{href: "#"}
+      %i.nav-icon.bi.bi-clipboard-data
+      %p
+        Reports
+        %i.nav-arrow.bi.bi-chevron-right
+    %ul.nav.nav-treeview
+      %li.nav-item
+        = nav_link(missing_candles_admin_reports_path, class: 'nav-link') do
+          %i.nav-icon.bi.bi-circle
+          %p Missing Candles
   %hr{style: "color: #c2c7d0;"}
   %li.nav-item
     = nav_link(admin_logs_path, class: 'nav-link') do

@@ -1,0 +1,77 @@
+- content_for :title, "Missing Candles Report"
+
+.card
+  .card-header
+    .d-flex.justify-content-between.align-items-center
+      %h1.mb-0 Missing Candles Report
+      = form_with url: missing_candles_admin_reports_path, method: :get, local: true, class: "d-flex align-items-center gap-2" do |f|
+        = f.date_field :date, value: @date, class: "form-control form-control-sm", style: "width: 180px;"
+        = f.submit "View", class: "btn btn-sm btn-primary"
+
+  .card-body
+    - unless @report.trading_day
+      .alert.alert-info
+        %i.bi.bi-info-circle.me-1
+        = "#{@date.strftime('%A, %B %d, %Y')} is not a trading day."
+
+    - else
+      .row.mb-3
+        .col-md-3
+          .card.text-center
+            .card-body.py-2
+              .fs-4.fw-bold= @report.total_instruments
+              .text-muted Total Instruments
+        .col-md-3
+          .card.text-center
+            .card-body.py-2
+              .fs-4.fw-bold= @report.expected_count
+              .text-muted Expected Candles
+        .col-md-3
+          .card.text-center.border-success
+            .card-body.py-2
+              .fs-4.fw-bold.text-success= @report.complete_count
+              .text-muted Complete
+        .col-md-3
+          .card.text-center{class: (@report.gap_count > 0 ? "border-danger" : "border-success")}
+            .card-body.py-2
+              .fs-4.fw-bold{class: (@report.gap_count > 0 ? "text-danger" : "text-success")}= @report.gap_count
+              .text-muted With Gaps
+
+      - if @date == Date.current && TradingDay.active?
+        .alert.alert-warning.py-2
+          %i.bi.bi-exclamation-triangle.me-1
+          Market is currently open. Expected candle count is partial and will increase until market close.
+
+      - if @report.gap_count == 0
+        .alert.alert-success
+          %i.bi.bi-check-circle.me-1
+          All instruments have complete candle data for #{@date.strftime('%B %d, %Y')}.
+
+      - else
+        %table.table.table-striped.table-hover
+          %thead
+            %tr
+              %th Instrument
+              %th.text-center Expected
+              %th.text-center Actual
+              %th.text-center Missing
+              %th Gap Periods
+              %th Broker Chart
+          %tbody
+            - @report.instruments_with_gaps.each do |gap|
+              %tr
+                %td
+                  %strong= gap.instrument_symbol
+                  .small.text-muted= gap.instrument_name
+                %td.text-center= gap.expected_count
+                %td.text-center= gap.actual_count
+                %td.text-center
+                  %span.badge.bg-danger= gap.missing_count
+                %td
+                  - gap.gap_ranges.each do |range|
+                    %span.badge.bg-secondary.me-1.mb-1= range
+                %td
+                  - if gap.zerodha_link
+                    = link_to gap.zerodha_link, class: "btn btn-outline-info ms-1", target: "_blank", rel: "noopener" do
+                      Zerodha
+                      %i.bi.bi-box-arrow-up-right.small
