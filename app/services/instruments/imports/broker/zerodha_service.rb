@@ -42,5 +42,8 @@ class Instruments::Imports::Broker::ZerodhaService
       )
       instruments_broker.token = row["instrument_token"]
       instruments_broker.save
+    rescue => e
+      error_details = { instrument_id: instrument.id, csv_row: row }
+      Sentry.capture_exception(e, extra: error_details) if defined?(Sentry)
     end
 end
