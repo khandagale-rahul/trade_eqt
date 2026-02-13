@@ -47,6 +47,16 @@ RSpec.describe Zerodha::Websocket::Tick::Aggregator do
       described_class.process(data_with_time, instrument_id)
     end
 
+    it 'caches LTP with 7-hour expiry' do
+      expect(redis_mock).to receive(:setex).with(
+        "zerodha:ltp:#{instrument_id}",
+        7.hours.to_i,
+        2500.5
+      )
+
+      described_class.process(data, instrument_id)
+    end
+
     it 'converts price to float' do
       expect(redis_mock).to receive(:eval).with(
         anything,
