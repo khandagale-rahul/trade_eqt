@@ -2,7 +2,7 @@ class Zerodha::CandleFlushJob
   include Sidekiq::Job
   include JobLoggable
 
-  queue_as :default
+  queue_as :market_data
   sidekiq_options backtrace: true,
                   lock: :until_executed,
                   lock_args: :lock_args_method,
@@ -23,14 +23,14 @@ class Zerodha::CandleFlushJob
 
     job_logger.info({ message: "Flushing candles from Redis", bucket: Time.at(bucket), pattern: pattern })
 
-    keys = TradeEqt.redis.scan_each(match: pattern).to_a
+    keys = TradeEqt.redis_stream.scan_each(match: pattern).to_a
     job_logger.info({ message: "Found Redis keys", key_count: keys.size })
 
     total_flushed = 0
     timestamp = Time.zone.at(bucket)
 
     keys.each_slice(500) do |batch_keys|
-      results = TradeEqt.redis.pipelined do |pipe|
+      results = TradeEqt.redis_stream.pipelined do |pipe|
         batch_keys.each { |key| pipe.hgetall(key) }
       end
 

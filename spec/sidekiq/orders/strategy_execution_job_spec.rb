@@ -128,11 +128,18 @@ RSpec.describe Orders::StrategyExecutionJob, type: :job do
         described_class.new.perform(execution.id, rule_execution.id, "entry", [ instrument.id ])
       end
 
-      it "leaves orders in pending status" do
+      it "marks orders as completed" do
         described_class.new.perform(execution.id, rule_execution.id, "entry", [ instrument.id ])
 
         order = Order.last
-        expect(order.status).to eq("pending")
+        expect(order.status).to eq("completed")
+      end
+
+      it "sets filled_quantity to order quantity" do
+        described_class.new.perform(execution.id, rule_execution.id, "entry", [ instrument.id ])
+
+        order = Order.last
+        expect(order.filled_quantity).to eq(order.quantity)
       end
 
       it "skips API authorization check" do
@@ -143,12 +150,12 @@ RSpec.describe Orders::StrategyExecutionJob, type: :job do
         }.to change(Order, :count).by(1)
       end
 
-      it "creates a sell order for exit signals" do
+      it "creates a sell order for exit signals and marks as completed" do
         described_class.new.perform(execution.id, rule_execution.id, "exit", [ instrument.id ])
 
         order = Order.last
         expect(order).to be_transaction_type_sell
-        expect(order.status).to eq("pending")
+        expect(order.status).to eq("completed")
       end
     end
 

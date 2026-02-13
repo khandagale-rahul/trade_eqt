@@ -185,6 +185,7 @@ RSpec.describe Strategies::ScanExitRuleJob, type: :job do
         let(:api_config) { create(:api_configuration, user: user) }
         let(:strategy) { create(:strategy, :custom, :live, user: user, api_configuration: api_config) }
         let(:execution) { Strategies::Execution.create(strategy: strategy, initiated_at: Time.current) }
+        let(:instrument) { create(:instrument, :tradeable) }
 
         before do
           entry_rule_execution = RuleExecution.create(
@@ -196,6 +197,8 @@ RSpec.describe Strategies::ScanExitRuleJob, type: :job do
             rule_execution: entry_rule_execution,
             instrument: instrument
           )
+          create(:order, :completed, user: user, instrument: instrument,
+                 api_configuration: api_config, strategy: strategy, strategies_execution: execution)
         end
 
         it 'enqueues StrategyExecutionJob' do
@@ -213,6 +216,7 @@ RSpec.describe Strategies::ScanExitRuleJob, type: :job do
         let(:api_config) { create(:api_configuration, user: user) }
         let(:strategy) { create(:strategy, :custom, :simulation, user: user, api_configuration: api_config) }
         let(:execution) { Strategies::Execution.create(strategy: strategy, initiated_at: Time.current) }
+        let(:instrument) { create(:instrument, :tradeable) }
 
         before do
           entry_rule_execution = RuleExecution.create(
@@ -224,6 +228,8 @@ RSpec.describe Strategies::ScanExitRuleJob, type: :job do
             rule_execution: entry_rule_execution,
             instrument: instrument
           )
+          create(:order, :completed, user: user, instrument: instrument,
+                 api_configuration: api_config, strategy: strategy, strategies_execution: execution)
         end
 
         it 'enqueues StrategyExecutionJob for simulation mode' do
@@ -262,6 +268,78 @@ RSpec.describe Strategies::ScanExitRuleJob, type: :job do
             expect(Orders::StrategyExecutionJob.jobs.size).to eq(0)
           end
         end
+      end
+    end
+
+    context 'order-based exit scanning for active strategies' do
+      let(:user) { create(:user) }
+      let(:api_config) { create(:api_configuration, user: user) }
+      let(:strategy) { create(:strategy, :custom, :live, user: user, api_configuration: api_config) }
+      let(:execution) { Strategies::Execution.create(strategy: strategy, initiated_at: Time.current) }
+      let(:instrument) { create(:instrument, :tradeable) }
+
+      around do |example|
+        travel_to(Time.zone.local(2024, 1, 15, 10, 0, 0)) do
+          example.run
+        end
+      end
+
+      before do
+        allow(Rails.application.credentials).to receive(:host_url).and_return('https://example.com')
+        entry_rule_execution = RuleExecution.create(
+          source: execution, system_tag: 'entry_rule', executed_raw_rule: strategy.entry_rule
+        )
+        RuleExecutions::Instrument.create(rule_execution: entry_rule_execution, instrument: instrument)
+      end
+
+      it 'scans instrument with entry order and no exit order' do
+        create(:order, :completed, user: user, instrument: instrument,
+               api_configuration: api_config, strategy: strategy, strategies_execution: execution)
+
+        service_double = instance_double(RuleEvaluationService, call: [])
+        expect(RuleEvaluationService).to receive(:new).with(
+          instruments: execution.instruments_pending_exit.distinct,
+          rules: strategy.exit_rule
+        ).and_return(service_double)
+
+        described_class.new.perform(execution.id)
+      end
+
+      it 'returns early when entry order is rejected' do
+        create(:order, :rejected, user: user, instrument: instrument,
+               api_configuration: api_config, strategy: strategy, strategies_execution: execution)
+
+        expect(RuleEvaluationService).not_to receive(:new)
+        described_class.new.perform(execution.id)
+      end
+
+      it 'returns early when exit order already active' do
+        entry_order = create(:order, :completed, user: user, instrument: instrument,
+                             api_configuration: api_config, strategy: strategy, strategies_execution: execution)
+        create(:order, :placed, :sell, user: user, instrument: instrument,
+               api_configuration: api_config, strategy: strategy, strategies_execution: execution,
+               parent_order_id: entry_order.id)
+
+        expect(RuleEvaluationService).not_to receive(:new)
+        described_class.new.perform(execution.id)
+      end
+
+      it 'scans instrument when exit order was rejected (retry)' do
+        entry_order = create(:order, :completed, user: user, instrument: instrument,
+                             api_configuration: api_config, strategy: strategy, strategies_execution: execution)
+        create(:order, :rejected, :sell, user: user, instrument: instrument,
+               api_configuration: api_config, strategy: strategy, strategies_execution: execution,
+               parent_order_id: entry_order.id)
+
+        service_double = instance_double(RuleEvaluationService, call: [])
+        expect(RuleEvaluationService).to receive(:new).and_return(service_double)
+
+        described_class.new.perform(execution.id)
+      end
+
+      it 'returns early when no orders exist' do
+        expect(RuleEvaluationService).not_to receive(:new)
+        described_class.new.perform(execution.id)
       end
     end
 

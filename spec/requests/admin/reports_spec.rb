@@ -15,7 +15,7 @@ RSpec.describe "Admin::Reports", type: :request do
     context "when not authenticated" do
       it "redirects to login" do
         get missing_candles_admin_reports_path
-        expect(response).to redirect_to(new_session_path)
+        expect(response).to redirect_to(root_path)
       end
     end
 

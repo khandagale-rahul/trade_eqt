@@ -1,10 +1,18 @@
 # SystemD Service Files for TradeEqt
-# Copy these to /etc/systemd/system/ on your production server
-# Then run: sudo systemctl daemon-reload && sudo systemctl enable puma sidekiq-candle-sync sidekiq-default zerodha-ws-1 zerodha-ws-2 tick-stream-consumer
+# Multi-instance deployment: Instance A (Trading Engine) + Instance C (Market Data Engine)
+#
+# Instance A services: puma, sidekiq-default
+# Instance C services: sidekiq-market-data, sidekiq-candle-sync, zerodha-ws-1, zerodha-ws-2, tick-stream-consumer
+#
+# After creating service files on each instance:
+#   Instance A: sudo systemctl daemon-reload && sudo systemctl enable puma sidekiq-default
+#   Instance C: sudo systemctl daemon-reload && sudo systemctl enable sidekiq-market-data sidekiq-candle-sync zerodha-ws-1 zerodha-ws-2 tick-stream-consumer
 
 # ============================================================
-# File: /etc/systemd/system/puma.service
+# INSTANCE A (Trading Engine)
 # ============================================================
+
+# File: /etc/systemd/system/puma.service
 [Unit]
 Description=Puma HTTP Server for TradeEqt
 After=network.target
@@ -16,38 +24,12 @@ Group=ubuntu
 Environment=RAILS_ENV=production
 Environment=RACK_ENV=production
 WorkingDirectory=/var/www/trade_eqt/current
-ExecStart=/bin/bash -lc 'source /etc/profile.d/rvm.sh && bundle exec puma -C /var/www/trade_eqt/current/config/puma.rb'
+ExecStart=/bin/bash -lc 'source /usr/share/rvm/scripts/rvm && cd /var/www/trade_eqt/current && bundle exec puma -C /var/www/trade_eqt/current/config/puma.rb'
 Restart=always
 RestartSec=10
 StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=puma
-
-[Install]
-WantedBy=multi-user.target
-
-# ============================================================
-# File: /etc/systemd/system/sidekiq-candle-sync.service
-# ============================================================
-[Unit]
-Description=Sidekiq Candle Sync Worker for TradeEqt
-After=network.target redis.service
-
-[Service]
-Type=simple
-User=ubuntu
-Group=ubuntu
-Environment=RAILS_ENV=production
-Environment=RACK_ENV=production
-WorkingDirectory=/var/www/trade_eqt/current
-ExecStart=/bin/bash -lc 'source /etc/profile.d/rvm.sh && bundle exec sidekiq -q candle_sync -c 1'
-Restart=always
-RestartSec=10
-StandardOutput=journal
-StandardError=journal
-SyslogIdentifier=sidekiq-candle-sync
-TimeoutStopSec=30
-KillMode=process
 
 [Install]
 WantedBy=multi-user.target
@@ -66,12 +48,66 @@ Group=ubuntu
 Environment=RAILS_ENV=production
 Environment=RACK_ENV=production
 WorkingDirectory=/var/www/trade_eqt/current
-ExecStart=/bin/bash -lc 'source /etc/profile.d/rvm.sh && bundle exec sidekiq -q default -c 10'
+ExecStart=/bin/bash -lc 'source /usr/share/rvm/scripts/rvm && cd /var/www/trade_eqt/current && bundle exec sidekiq -q default -c 5'
 Restart=always
 RestartSec=10
 StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=sidekiq-default
+TimeoutStopSec=30
+KillMode=process
+
+[Install]
+WantedBy=multi-user.target
+
+# ============================================================
+# INSTANCE C (Market Data Engine)
+# ============================================================
+
+# File: /etc/systemd/system/sidekiq-market-data.service
+[Unit]
+Description=Sidekiq Market Data Worker for TradeEqt
+After=network.target redis.service
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+Environment=RAILS_ENV=production
+Environment=RACK_ENV=production
+WorkingDirectory=/var/www/trade_eqt/current
+ExecStart=/bin/bash -lc 'source /usr/share/rvm/scripts/rvm && cd /var/www/trade_eqt/current && bundle exec sidekiq -q market_data -c 3'
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=sidekiq-market-data
+TimeoutStopSec=30
+KillMode=process
+
+[Install]
+WantedBy=multi-user.target
+
+# ============================================================
+# File: /etc/systemd/system/sidekiq-candle-sync.service
+# ============================================================
+[Unit]
+Description=Sidekiq Candle Sync Worker for TradeEqt
+After=network.target redis.service
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+Environment=RAILS_ENV=production
+Environment=RACK_ENV=production
+WorkingDirectory=/var/www/trade_eqt/current
+ExecStart=/bin/bash -lc 'source /usr/share/rvm/scripts/rvm && cd /var/www/trade_eqt/current && bundle exec sidekiq -q candle_sync -c 1'
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=sidekiq-candle-sync
 TimeoutStopSec=30
 KillMode=process
 
@@ -92,7 +128,7 @@ Group=ubuntu
 Environment=RAILS_ENV=production
 Environment=RACK_ENV=production
 WorkingDirectory=/var/www/trade_eqt/current
-ExecStart=/bin/bash -lc 'source /etc/profile.d/rvm.sh && bundle exec ruby bin/zerodha_ws --batch=1'
+ExecStart=/bin/bash -lc 'source /usr/share/rvm/scripts/rvm && cd /var/www/trade_eqt/current && bundle exec ruby bin/zerodha_ws --batch=1'
 Restart=always
 RestartSec=10
 StandardOutput=journal
@@ -116,7 +152,7 @@ Group=ubuntu
 Environment=RAILS_ENV=production
 Environment=RACK_ENV=production
 WorkingDirectory=/var/www/trade_eqt/current
-ExecStart=/bin/bash -lc 'source /etc/profile.d/rvm.sh && bundle exec ruby bin/zerodha_ws --batch=2'
+ExecStart=/bin/bash -lc 'source /usr/share/rvm/scripts/rvm && cd /var/www/trade_eqt/current && bundle exec ruby bin/zerodha_ws --batch=2'
 Restart=always
 RestartSec=10
 StandardOutput=journal
@@ -140,7 +176,7 @@ Group=ubuntu
 Environment=RAILS_ENV=production
 Environment=RACK_ENV=production
 WorkingDirectory=/var/www/trade_eqt/current
-ExecStart=/bin/bash -lc 'source /etc/profile.d/rvm.sh && bundle exec ruby bin/tick_stream_consumer'
+ExecStart=/bin/bash -lc 'source /usr/share/rvm/scripts/rvm && cd /var/www/trade_eqt/current && bundle exec ruby bin/tick_stream_consumer'
 Restart=always
 RestartSec=10
 StandardOutput=journal

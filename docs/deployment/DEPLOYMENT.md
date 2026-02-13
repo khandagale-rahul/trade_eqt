@@ -4,50 +4,72 @@ This guide covers deploying TradeEqt using Capistrano with Nginx, Puma, RVM, and
 
 ## Architecture
 
-- **Nginx**: SSL termination with Let's Encrypt
-- **Puma**: Application server (Unix socket, no SSL)
-- **RVM**: System-wide Ruby version manager
-- **Redis**: Running on localhost
-- **PostgreSQL**: Separate dedicated server
-- **Domain**: rails-zero.in
+Three-instance deployment with separated concerns:
+
+```
+Instance A (Trading Engine)          Instance B (PostgreSQL)       Instance C (Market Data Engine)
+├── Nginx + Puma                     └── PostgreSQL                ├── zerodha-ws-1, zerodha-ws-2
+├── Redis (app cache, LTP,                                        ├── tick-stream-consumer
+│   Sidekiq jobs, WS coordination)                                ├── Redis (local: tick streams,
+├── Sidekiq-default (-c 5)                                        │   in-flight candle aggregation)
+│   ├── Strategy execution                                        ├── Sidekiq-market-data (-c 3)
+│   ├── Order placement                                           │   ├── CandleFlushJob
+│   ├── Notifications                                             │   ├── WS HealthCheck/Start/Stop
+│   └── Instrument import                                         │   └── TrimTickStreamJob
+└── Domain: rails-zero.in                                         └── Sidekiq-candle-sync (-c 1)
+```
+
+**Shared infrastructure:**
+- **RVM**: System-wide Ruby version manager (all instances)
 - **Deploy user**: ubuntu
 - **Deploy path**: /var/www/trade_eqt
 - **Ruby version**: 3.4.5
 
+**Redis topology:**
+- Instance A Redis: app cache, LTP (`zerodha:ltp:{id}`), Sidekiq jobs (db-1), WS coordination (db-2)
+- Instance C Redis: tick streams (`stream:ticks`), in-flight candle hashes (`candle:5m:*`)
+- Instance C connects to Instance A Redis for Sidekiq, LTP writes, and WS coordination
+
+**Key env variable:** `REDIS_STREAM_URL` — on Instance C points to local Redis; on Instance A defaults to `REDIS_URL`.
+
 ## Required Services
 
-The application requires 6 systemd services:
+### Instance A (Trading Engine) — 2 services
 
 1. **puma** - Web server
-2. **sidekiq-candle-sync** - Sidekiq queue for candle sync (1 worker, rate-limited)
-3. **sidekiq-default** - Sidekiq queue for all other jobs (10 workers)
-4. **zerodha-ws-1** - WebSocket connection manager batch 1
-5. **zerodha-ws-2** - WebSocket connection manager batch 2
-6. **tick-stream-consumer** - Redis stream consumer for tick aggregation
+2. **sidekiq-default** - Sidekiq for strategy/order/notification jobs (5 workers)
+
+### Instance C (Market Data Engine) — 5 services
+
+1. **sidekiq-market-data** - Sidekiq for candle flush, WS control, stream trim (3 workers)
+2. **sidekiq-candle-sync** - Sidekiq for historical candle sync (1 worker, rate-limited)
+3. **zerodha-ws-1** - WebSocket connection manager batch 1
+4. **zerodha-ws-2** - WebSocket connection manager batch 2
+5. **tick-stream-consumer** - Redis stream consumer for tick aggregation
 
 ## Server Prerequisites
 
-### 1. Install Ruby 3.4.5 via RVM (system-wide)
+### Common (Instance A and Instance C)
+
+#### 1. Install Ruby 3.4.5 via RVM (system-wide)
 
 ```bash
-# Install RVM (system-wide)
 curl -sSL https://get.rvm.io | sudo bash -s stable
 sudo usermod -aG rvm ubuntu
-
 # Reload shell or login again, then:
 rvm install 3.4.5
 rvm use 3.4.5 --default
 gem install bundler
 ```
 
-### 2. Install PostgreSQL Client
+#### 2. Install PostgreSQL Client
 
 ```bash
 sudo apt-get update
 sudo apt-get install -y postgresql-client libpq-dev
 ```
 
-### 3. Install Redis
+#### 3. Install Redis
 
 ```bash
 sudo apt-get install -y redis-server
@@ -55,32 +77,11 @@ sudo systemctl enable redis-server
 sudo systemctl start redis-server
 ```
 
-### 4. Install Nginx
+#### 4. Setup SSH Key for Ubuntu User
 
 ```bash
-sudo apt-get install -y nginx
-sudo systemctl enable nginx
-sudo systemctl start nginx
-```
-
-### 5. Install Certbot for Let's Encrypt
-
-```bash
-sudo apt-get install -y certbot python3-certbot-nginx
-```
-
-### 6. Setup SSH Key for Ubuntu User
-
-Note: The `ubuntu` user already exists by default on Ubuntu systems. Ensure it has sudo privileges:
-
-```bash
-# Verify ubuntu user has sudo access (should already be configured)
 sudo -l
-
-# If needed, add to sudo group:
 sudo usermod -aG sudo ubuntu
-
-# Switch to ubuntu user
 sudo su - ubuntu
 mkdir -p ~/.ssh
 chmod 700 ~/.ssh
@@ -88,14 +89,14 @@ chmod 700 ~/.ssh
 chmod 600 ~/.ssh/authorized_keys
 ```
 
-### 7. Create Deployment Directory
+#### 5. Create Deployment Directory
 
 ```bash
 sudo mkdir -p /var/www/trade_eqt
 sudo chown ubuntu:ubuntu /var/www/trade_eqt
 ```
 
-### 8. Setup SSH Key for GitHub (Ubuntu User)
+#### 6. Setup SSH Key for GitHub (Ubuntu User)
 
 ```bash
 sudo su - ubuntu
@@ -104,11 +105,41 @@ ssh-keygen -t ed25519 -C "ubuntu@rails-zero.in"
 # Test connection: ssh -T git@github.com
 ```
 
+### Instance A Only
+
+#### Install Nginx + Certbot
+
+```bash
+sudo apt-get install -y nginx certbot python3-certbot-nginx
+sudo systemctl enable nginx
+sudo systemctl start nginx
+```
+
+#### Configure Redis for remote access (Instance C)
+
+Edit `/etc/redis/redis.conf`:
+```
+bind 127.0.0.1 <INSTANCE_A_PRIVATE_IP>
+requirepass <strong-redis-password>
+```
+
+```bash
+sudo systemctl restart redis-server
+```
+
+**Security Group**: Allow inbound TCP 6379 from Instance C private IP only.
+
+### Instance C Only
+
+No Nginx needed. Redis is local-only (default `bind 127.0.0.1` is fine).
+
 ## Systemd Service Files
 
-Create the following service files in `/etc/systemd/system/` on your production server.
+### Instance A (Trading Engine)
 
-### 1. /etc/systemd/system/puma.service
+Create in `/etc/systemd/system/` on Instance A.
+
+#### /etc/systemd/system/puma.service
 
 ```ini
 [Unit]
@@ -117,26 +148,14 @@ After=network.target
 
 [Service]
 Type=notify
-
-# User and group under which the service will run
 User=ubuntu
 Group=ubuntu
-
-# The environment file with variables
 Environment=RAILS_ENV=production
 Environment=RACK_ENV=production
-
-# Working directory
 WorkingDirectory=/var/www/trade_eqt/current
-
-# Load RVM environment
 ExecStart=/bin/bash -lc 'source /etc/profile.d/rvm.sh && bundle exec puma -C /var/www/trade_eqt/current/config/puma.rb'
-
-# Restart policy
 Restart=always
 RestartSec=10
-
-# Output to syslog
 StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=puma
@@ -145,48 +164,7 @@ SyslogIdentifier=puma
 WantedBy=multi-user.target
 ```
 
-### 2. /etc/systemd/system/sidekiq-candle-sync.service
-
-```ini
-[Unit]
-Description=Sidekiq Candle Sync Worker for TradeEqt
-After=network.target redis.service
-
-[Service]
-Type=simple
-
-# User and group
-User=ubuntu
-Group=ubuntu
-
-# The environment
-Environment=RAILS_ENV=production
-Environment=RACK_ENV=production
-
-# Working directory
-WorkingDirectory=/var/www/trade_eqt/current
-
-# Load RVM and start Sidekiq
-ExecStart=/bin/bash -lc 'source /etc/profile.d/rvm.sh && bundle exec sidekiq -q candle_sync -c 1'
-
-# Restart policy
-Restart=always
-RestartSec=10
-
-# Output to syslog
-StandardOutput=journal
-StandardError=journal
-SyslogIdentifier=sidekiq-candle-sync
-
-# Graceful shutdown
-TimeoutStopSec=30
-KillMode=process
-
-[Install]
-WantedBy=multi-user.target
-```
-
-### 3. /etc/systemd/system/sidekiq-default.service
+#### /etc/systemd/system/sidekiq-default.service
 
 ```ini
 [Unit]
@@ -195,31 +173,17 @@ After=network.target redis.service
 
 [Service]
 Type=simple
-
-# User and group
 User=ubuntu
 Group=ubuntu
-
-# The environment
 Environment=RAILS_ENV=production
 Environment=RACK_ENV=production
-
-# Working directory
 WorkingDirectory=/var/www/trade_eqt/current
-
-# Load RVM and start Sidekiq
-ExecStart=/bin/bash -lc 'source /etc/profile.d/rvm.sh && bundle exec sidekiq -q default -c 10'
-
-# Restart policy
+ExecStart=/bin/bash -lc 'source /etc/profile.d/rvm.sh && bundle exec sidekiq -q default -c 5'
 Restart=always
 RestartSec=10
-
-# Output to syslog
 StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=sidekiq-default
-
-# Graceful shutdown
 TimeoutStopSec=30
 KillMode=process
 
@@ -227,7 +191,72 @@ KillMode=process
 WantedBy=multi-user.target
 ```
 
-### 4. /etc/systemd/system/zerodha-ws-1.service
+#### Enable Instance A Services
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable puma sidekiq-default
+```
+
+### Instance C (Market Data Engine)
+
+Create in `/etc/systemd/system/` on Instance C.
+
+#### /etc/systemd/system/sidekiq-market-data.service
+
+```ini
+[Unit]
+Description=Sidekiq Market Data Worker for TradeEqt
+After=network.target redis.service
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+Environment=RAILS_ENV=production
+Environment=RACK_ENV=production
+WorkingDirectory=/var/www/trade_eqt/current
+ExecStart=/bin/bash -lc 'source /etc/profile.d/rvm.sh && bundle exec sidekiq -q market_data -c 3'
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=sidekiq-market-data
+TimeoutStopSec=30
+KillMode=process
+
+[Install]
+WantedBy=multi-user.target
+```
+
+#### /etc/systemd/system/sidekiq-candle-sync.service
+
+```ini
+[Unit]
+Description=Sidekiq Candle Sync Worker for TradeEqt
+After=network.target redis.service
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+Environment=RAILS_ENV=production
+Environment=RACK_ENV=production
+WorkingDirectory=/var/www/trade_eqt/current
+ExecStart=/bin/bash -lc 'source /etc/profile.d/rvm.sh && bundle exec sidekiq -q candle_sync -c 1'
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=sidekiq-candle-sync
+TimeoutStopSec=30
+KillMode=process
+
+[Install]
+WantedBy=multi-user.target
+```
+
+#### /etc/systemd/system/zerodha-ws-1.service
 
 ```ini
 [Unit]
@@ -236,26 +265,14 @@ After=network.target redis.service
 
 [Service]
 Type=simple
-
-# User and group
 User=ubuntu
 Group=ubuntu
-
-# The environment
 Environment=RAILS_ENV=production
 Environment=RACK_ENV=production
-
-# Working directory
 WorkingDirectory=/var/www/trade_eqt/current
-
-# Load RVM and start WebSocket supervisor
 ExecStart=/bin/bash -lc 'source /etc/profile.d/rvm.sh && bundle exec ruby bin/zerodha_ws --batch=1'
-
-# Restart policy
 Restart=always
 RestartSec=10
-
-# Output to syslog
 StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=zerodha-ws-1
@@ -264,7 +281,7 @@ SyslogIdentifier=zerodha-ws-1
 WantedBy=multi-user.target
 ```
 
-### 5. /etc/systemd/system/zerodha-ws-2.service
+#### /etc/systemd/system/zerodha-ws-2.service
 
 ```ini
 [Unit]
@@ -273,26 +290,14 @@ After=network.target redis.service
 
 [Service]
 Type=simple
-
-# User and group
 User=ubuntu
 Group=ubuntu
-
-# The environment
 Environment=RAILS_ENV=production
 Environment=RACK_ENV=production
-
-# Working directory
 WorkingDirectory=/var/www/trade_eqt/current
-
-# Load RVM and start WebSocket supervisor
 ExecStart=/bin/bash -lc 'source /etc/profile.d/rvm.sh && bundle exec ruby bin/zerodha_ws --batch=2'
-
-# Restart policy
 Restart=always
 RestartSec=10
-
-# Output to syslog
 StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=zerodha-ws-2
@@ -301,7 +306,7 @@ SyslogIdentifier=zerodha-ws-2
 WantedBy=multi-user.target
 ```
 
-### 6. /etc/systemd/system/tick-stream-consumer.service
+#### /etc/systemd/system/tick-stream-consumer.service
 
 ```ini
 [Unit]
@@ -310,26 +315,14 @@ After=network.target redis.service
 
 [Service]
 Type=simple
-
-# User and group
 User=ubuntu
 Group=ubuntu
-
-# The environment
 Environment=RAILS_ENV=production
 Environment=RACK_ENV=production
-
-# Working directory
 WorkingDirectory=/var/www/trade_eqt/current
-
-# Load RVM and start consumer
 ExecStart=/bin/bash -lc 'source /etc/profile.d/rvm.sh && bundle exec ruby bin/tick_stream_consumer'
-
-# Restart policy
 Restart=always
 RestartSec=10
-
-# Output to syslog
 StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=tick-stream-consumer
@@ -338,13 +331,11 @@ SyslogIdentifier=tick-stream-consumer
 WantedBy=multi-user.target
 ```
 
-### Enable All Services
-
-After creating all service files:
+#### Enable Instance C Services
 
 ```bash
 sudo systemctl daemon-reload
-sudo systemctl enable puma sidekiq-candle-sync sidekiq-default zerodha-ws-1 zerodha-ws-2 tick-stream-consumer
+sudo systemctl enable sidekiq-market-data sidekiq-candle-sync zerodha-ws-1 zerodha-ws-2 tick-stream-consumer
 ```
 
 ## Nginx Configuration
@@ -463,28 +454,44 @@ sudo systemctl reload nginx
 
 ## Environment Configuration
 
-### Create Shared Environment Files
-
-On the server, create `/var/www/trade_eqt/shared/.env`:
+### Instance A — `/var/www/trade_eqt/shared/.env`
 
 ```bash
 RAILS_ENV=production
 RACK_ENV=production
-DATABASE_HOST=<PostgreSQL server IP>
+DATABASE_HOST=<INSTANCE_B_PRIVATE_IP>
 DATABASE_PORT=5432
 DATABASE_USERNAME=<db_user>
 DATABASE_PASSWORD=<db_password>
-REDIS_URL=redis://localhost:6379/0
-REDIS_WS_URL=redis://localhost:6379/1
+REDIS_URL=redis://:password@127.0.0.1:6379/0
+SIDEKIQ_REDIS_URL=redis://:password@127.0.0.1:6379/1
+REDIS_WS_URL=redis://:password@127.0.0.1:6379/2
+# REDIS_STREAM_URL not set — defaults to REDIS_URL (local)
 SECRET_KEY_BASE=<generate with: rails secret>
 ```
 
-### Upload Credentials
-
-Upload your Rails credentials to the server:
+### Instance C — `/var/www/trade_eqt/shared/.env`
 
 ```bash
-# On server as ubuntu user
+RAILS_ENV=production
+RACK_ENV=production
+DATABASE_HOST=<INSTANCE_B_PRIVATE_IP>
+DATABASE_PORT=5432
+DATABASE_USERNAME=<db_user>
+DATABASE_PASSWORD=<db_password>
+# Remote: Instance A Redis for app cache, LTP, Sidekiq, WS coordination
+REDIS_URL=redis://:password@<INSTANCE_A_PRIVATE_IP>:6379/0
+SIDEKIQ_REDIS_URL=redis://:password@<INSTANCE_A_PRIVATE_IP>:6379/1
+REDIS_WS_URL=redis://:password@<INSTANCE_A_PRIVATE_IP>:6379/2
+# Local: Instance C Redis for tick streams and in-flight candle aggregation
+REDIS_STREAM_URL=redis://localhost:6379/0
+SECRET_KEY_BASE=<same as Instance A>
+```
+
+### Upload Credentials (both instances)
+
+```bash
+# On each server as ubuntu user
 mkdir -p /var/www/trade_eqt/shared/config
 # Then upload from local:
 scp config/master.key ubuntu@SERVER_IP:/var/www/trade_eqt/shared/config/
@@ -527,70 +534,96 @@ ssh ubuntu@YOUR_SERVER_IP
 
 ### 1. Deploy Application
 
+Capistrano deploys code to both Instance A and Instance C:
+
 ```bash
 bundle exec cap production deploy
 ```
 
 ### 2. Setup Database (First Time Only)
 
-SSH into the server and run:
+SSH into Instance A and run:
 
 ```bash
 cd /var/www/trade_eqt/current
 RAILS_ENV=production bundle exec rails db:create db:migrate db:seed
 ```
 
-### 3. Start All Services
+### 3. Start Instance A Services
 
 ```bash
-sudo systemctl start puma sidekiq-candle-sync sidekiq-default zerodha-ws-1 zerodha-ws-2 tick-stream-consumer
+sudo systemctl start puma sidekiq-default
 ```
 
-### 4. Verify Service Status
+### 4. Start Instance C Services
 
 ```bash
-sudo systemctl status puma
-sudo systemctl status sidekiq-candle-sync
-sudo systemctl status sidekiq-default
-sudo systemctl status zerodha-ws-1
-sudo systemctl status zerodha-ws-2
-sudo systemctl status tick-stream-consumer
+sudo systemctl start sidekiq-market-data sidekiq-candle-sync zerodha-ws-1 zerodha-ws-2 tick-stream-consumer
+```
+
+### 5. Verify Service Status
+
+On Instance A:
+```bash
+sudo systemctl status puma sidekiq-default
+```
+
+On Instance C:
+```bash
+sudo systemctl status sidekiq-market-data sidekiq-candle-sync zerodha-ws-1 zerodha-ws-2 tick-stream-consumer
 ```
 
 ## Subsequent Deployments
-
-For subsequent deployments, simply run:
 
 ```bash
 bundle exec cap production deploy
 ```
 
 Capistrano will automatically:
-- Pull latest code from GitHub
-- Install dependencies
-- Run migrations
+- Pull latest code to both instances
+- Install dependencies on both instances
+- Run migrations (Instance A only, via :db role)
 - Compile assets
-- Restart all services
+- Restart Puma on Instance A (auto hook)
+
+To also restart market data services after deploy, uncomment in `deploy.rb`:
+```ruby
+after "deploy:publishing", "deploy:restart_market_data_services"
+```
 
 ## Troubleshooting
 
 ### View Service Logs
 
+Instance A:
 ```bash
 sudo journalctl -u puma -f
 sudo journalctl -u sidekiq-default -f
+```
+
+Instance C:
+```bash
+sudo journalctl -u sidekiq-market-data -f
 sudo journalctl -u sidekiq-candle-sync -f
 sudo journalctl -u zerodha-ws-1 -f
 sudo journalctl -u zerodha-ws-2 -f
 sudo journalctl -u tick-stream-consumer -f
 ```
 
-### Restart Individual Service
+### Restart Services
 
+Instance A:
 ```bash
-sudo systemctl restart puma
-sudo systemctl restart sidekiq-default
-# etc.
+sudo systemctl restart puma sidekiq-default
+# Or via Capistrano:
+bundle exec cap production deploy:restart_trading_services
+```
+
+Instance C:
+```bash
+sudo systemctl restart sidekiq-market-data sidekiq-candle-sync zerodha-ws-1 zerodha-ws-2 tick-stream-consumer
+# Or via Capistrano:
+bundle exec cap production deploy:restart_market_data_services
 ```
 
 ### Check Nginx Errors
@@ -636,25 +669,35 @@ sudo chown -R deploy:deploy /var/www/trade_eqt
 
 After deployment, verify:
 
-1. ✅ Visit https://rails-zero.in - should show the application
-2. ✅ All 6 services running: `sudo systemctl status puma sidekiq-candle-sync sidekiq-default zerodha-ws-1 zerodha-ws-2 tick-stream-consumer`
-3. ✅ Nginx serving static assets: view page source and check CSS/JS loads
-4. ✅ SSL certificate valid: https://www.ssllabs.com/ssltest/
-5. ✅ Redis connection: `redis-cli ping`
-6. ✅ Database connection: SSH to server, run `RAILS_ENV=production bundle exec rails console`, then `ActiveRecord::Base.connection.active?`
-7. ✅ WebSocket subscriptions working: monitor service logs
-8. ✅ Sidekiq processing jobs: visit `/sidekiq` (if enabled in routes)
+**Instance A:**
+1. Visit https://rails-zero.in — should show the application
+2. Services running: `sudo systemctl status puma sidekiq-default`
+3. Nginx serving static assets: view page source and check CSS/JS loads
+4. SSL certificate valid
+5. Redis accessible: `redis-cli -a <password> ping`
+6. Database connection: `RAILS_ENV=production bundle exec rails console` → `ActiveRecord::Base.connection.active?`
+7. Sidekiq processing `default` queue: visit `/sidekiq`
+
+**Instance C:**
+1. Services running: `sudo systemctl status sidekiq-market-data sidekiq-candle-sync zerodha-ws-1 zerodha-ws-2 tick-stream-consumer`
+2. Local Redis: `redis-cli ping`
+3. Remote Redis (Instance A): `redis-cli -h <INSTANCE_A_IP> -a <password> ping`
+4. WebSocket connections: `sudo journalctl -u zerodha-ws-1 -f`
+5. Tick stream flowing: `redis-cli xlen stream:ticks` (local Redis)
+6. LTP being written: `redis-cli -h <INSTANCE_A_IP> -a <password> get "zerodha:ltp:1"` (remote Redis)
+7. Sidekiq processing `market_data` + `candle_sync` queues
 
 ## Production Maintenance
 
 ### Restarting Services
 
 ```bash
-# Restart all services
-sudo systemctl restart puma sidekiq-candle-sync sidekiq-default zerodha-ws-1 zerodha-ws-2 tick-stream-consumer
+# All services via Capistrano
+bundle exec cap production deploy:restart_all_services
 
-# Or use Capistrano
-bundle exec cap production deploy:restart
+# Instance-specific
+bundle exec cap production deploy:restart_trading_services
+bundle exec cap production deploy:restart_market_data_services
 ```
 
 ### Database Backups

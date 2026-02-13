@@ -9,6 +9,93 @@ RSpec.describe Strategies::Execution, type: :model do
     it { should have_many(:exited_instruments).through(:exit_rule_executions).source(:instruments) }
   end
 
+  describe '#instruments_pending_exit' do
+    let(:user) { create(:user) }
+    let(:api_config) { create(:api_configuration, user: user) }
+    let(:strategy) { create(:strategy, :custom, :live, user: user, api_configuration: api_config) }
+    let(:execution) { create(:strategies_execution, strategy: strategy) }
+
+    let(:order_defaults) do
+      { user: user, api_configuration: api_config, strategy: strategy, strategies_execution: execution }
+    end
+
+    it 'includes instrument with completed entry order and no exit order' do
+      instrument = create(:instrument, :tradeable)
+      create(:order, :completed, **order_defaults, instrument: instrument)
+
+      expect(execution.instruments_pending_exit).to include(instrument)
+    end
+
+    it 'excludes instrument with pending entry order' do
+      instrument = create(:instrument, :tradeable)
+      create(:order, **order_defaults, instrument: instrument, status: "pending")
+
+      expect(execution.instruments_pending_exit).not_to include(instrument)
+    end
+
+    it 'excludes instrument with rejected entry order' do
+      instrument = create(:instrument, :tradeable)
+      create(:order, :rejected, **order_defaults, instrument: instrument)
+
+      expect(execution.instruments_pending_exit).not_to include(instrument)
+    end
+
+    it 'excludes instrument with cancelled entry order' do
+      instrument = create(:instrument, :tradeable)
+      create(:order, :cancelled, **order_defaults, instrument: instrument)
+
+      expect(execution.instruments_pending_exit).not_to include(instrument)
+    end
+
+    it 'excludes instrument with completed entry and active exit order' do
+      instrument = create(:instrument, :tradeable)
+      entry_order = create(:order, :completed, **order_defaults, instrument: instrument)
+      create(:order, :placed, :sell, **order_defaults, instrument: instrument, parent_order_id: entry_order.id)
+
+      expect(execution.instruments_pending_exit).not_to include(instrument)
+    end
+
+    it 'includes instrument with completed entry and rejected exit order' do
+      instrument = create(:instrument, :tradeable)
+      entry_order = create(:order, :completed, **order_defaults, instrument: instrument)
+      create(:order, :rejected, :sell, **order_defaults, instrument: instrument, parent_order_id: entry_order.id)
+
+      expect(execution.instruments_pending_exit).to include(instrument)
+    end
+
+    it 'includes instrument with completed entry and cancelled exit order' do
+      instrument = create(:instrument, :tradeable)
+      entry_order = create(:order, :completed, **order_defaults, instrument: instrument)
+      create(:order, :cancelled, :sell, **order_defaults, instrument: instrument, parent_order_id: entry_order.id)
+
+      expect(execution.instruments_pending_exit).to include(instrument)
+    end
+
+    it 'returns empty when no orders exist' do
+      expect(execution.instruments_pending_exit).to be_empty
+    end
+
+    it 'handles mixed scenario correctly' do
+      filled_instrument = create(:instrument, :tradeable)
+      create(:order, :completed, **order_defaults, instrument: filled_instrument)
+
+      rejected_entry = create(:instrument, :tradeable)
+      create(:order, :rejected, **order_defaults, instrument: rejected_entry)
+
+      already_exited = create(:instrument, :tradeable)
+      entry_order = create(:order, :completed, **order_defaults, instrument: already_exited)
+      create(:order, :completed, :sell, **order_defaults, instrument: already_exited, parent_order_id: entry_order.id)
+
+      retry_exit = create(:instrument, :tradeable)
+      retry_entry = create(:order, :completed, **order_defaults, instrument: retry_exit)
+      create(:order, :rejected, :sell, **order_defaults, instrument: retry_exit, parent_order_id: retry_entry.id)
+
+      result = execution.instruments_pending_exit
+      expect(result).to include(filled_instrument, retry_exit)
+      expect(result).not_to include(rejected_entry, already_exited)
+    end
+  end
+
   describe 'creating strategy executions' do
     let(:user) { create(:user) }
     let(:strategy) { create(:strategy, user: user, pre_scan_type: 'screener_based', screener: create(:screener, user: user), run_screener_at: Time.current) }

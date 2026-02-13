@@ -83,5 +83,7 @@ Rails.application.routes.draw do
     post "webhook/:secret", to: "webhook#receive", as: "webhook"
   end
 
-  root "dashboard#index"
+  get "dashboard", to: "dashboard#index", as: :dashboard
+  get "pricing", to: "home#pricing", as: :pricing
+  root "home#index"
 end

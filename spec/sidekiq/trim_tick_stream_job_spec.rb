@@ -7,7 +7,7 @@ RSpec.describe TrimTickStreamJob, type: :job do
     let(:job_logger) { instance_double(Logger) }
 
     before do
-      allow(TradeEqt).to receive(:redis).and_return(redis_mock)
+      allow(TradeEqt).to receive(:redis_stream).and_return(redis_mock)
       allow(redis_mock).to receive(:xtrim).and_return(0)
       allow(redis_mock).to receive(:xlen).and_return(1_000_000)
       allow_any_instance_of(described_class).to receive(:job_logger).and_return(job_logger)

@@ -63,6 +63,8 @@ Trading strategies with state management, daily execution scheduling, and entry/
   - `has_many :orders`
   - `has_many :entry_orders` — orders where parent_order_id is nil
   - `has_many :exit_orders` — orders where parent_order_id is present
+- **Key Methods**:
+  - `instruments_pending_exit` — instruments with non-failed entry orders and no active exit orders (used by ScanExitRuleJob in active mode)
 
 ### RuleExecution (`app/models/rule_execution.rb`)
 - **Purpose**: Records each rule evaluation result
@@ -104,10 +106,10 @@ Trading strategies with state management, daily execution scheduling, and entry/
 ### ScanExitRuleJob (`app/sidekiq/strategies/scan_exit_rule_job.rb`)
 - **Parameters**: `execution_id`
 - Mirror of ScanEntryRuleJob, but:
-  - Scans only `execution.entered_instruments` (instruments already matched by entry)
-  - Uses `strategy.exit_rule`
-  - system_tag="exit_rule"
-  - Enqueues with signal="exit"
+  - Uses `strategy.exit_rule`, system_tag="exit_rule", enqueues with signal="exit"
+  - **Instrument selection is conditional on strategy mode**:
+    - `active_mode?` (simulation/live): uses `execution.instruments_pending_exit` — only instruments with a non-failed entry order and no active exit order
+    - Draft mode: uses `execution.entered_instruments` (rule-based, no orders exist)
 
 ## Controller
 
@@ -145,7 +147,10 @@ Strategies::Execution (find or create today's record)
 │  → Telegram notification                │
 └─────────────────────────────────────────┘
 ┌─ ScanExitRuleJob ───────────────────────┐
-│  entered_instruments (from today's entry)│
+│  if active_mode:                        │
+│    instruments_pending_exit (order-based)│
+│  else:                                  │
+│    entered_instruments (rule-based)     │
 │  → RuleEvaluationService (exit_rule)    │
 │  → RuleExecution + matched instruments  │
 │  → if active_mode: StrategyExecutionJob │
@@ -166,7 +171,7 @@ Strategies::Execution (find or create today's record)
 ## Key Patterns
 
 - **Daily execution record**: One `Strategies::Execution` per strategy per day — prevents duplicate scheduling
-- **Entry feeds exit**: Exit scanning only evaluates instruments that matched entry today
+- **Entry feeds exit**: In draft mode, exit scanning evaluates instruments that matched entry today. In active mode (simulation/live), exit scanning uses order state — only instruments with non-failed entry orders and no active exit orders
 - **TradingDay gate**: All jobs check `TradingDay.open?` before doing work
 - **Conditional order placement**: Orders only created when `active_mode?` (simulation or live)
 - **Polymorphic rule execution**: Same `RuleExecution` model serves screeners (pre-rules) and strategies (entry/exit)

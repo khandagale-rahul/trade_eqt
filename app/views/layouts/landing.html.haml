@@ -1,0 +1,23 @@
+!!!
+%html{lang: "en"}
+  %head
+    %meta{content: "text/html; charset=utf-8", "http-equiv" => "Content-Type"}/
+    %title= content_for(:title) || "TradeEqt - Algorithmic Trading Platform"
+    %meta{name: "viewport", content: "width=device-width, initial-scale=1"}/
+    %link{crossorigin: "anonymous", href: "https://cdn.jsdelivr.net/npm/@fontsource/source-sans-3@5.0.12/index.css", integrity: "sha256-tXJfXfp6Ewt1ilPzLDtQnJV4hclT9XuaZUKyUvmyr+Q=", media: "print", onload: "this.media='all'", rel: "stylesheet"}/
+    %link{crossorigin: "anonymous", href: "https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css", rel: "stylesheet"}/
+    = csrf_meta_tags
+    = stylesheet_link_tag :app, "data-turbo-track": "reload"
+    = stylesheet_link_tag "landing", "data-turbo-track": "reload"
+    = javascript_importmap_tags
+
+  %body{style: "margin: 0; font-family: 'Source Sans 3', sans-serif;"}
+    / Navigation Bar
+    %nav.landing-nav
+      %a.landing-nav-brand{href: root_path} TradeEqt
+      .landing-nav-links
+        %a.landing-nav-link{href: root_path, class: ("active" if controller_name == "home" && action_name == "index")} Home
+        %a.landing-nav-link{href: screeners_path} Screener
+        %a.landing-nav-link{href: pricing_path, class: ("active" if controller_name == "home" && action_name == "pricing")} Pricing
+
+    = yield

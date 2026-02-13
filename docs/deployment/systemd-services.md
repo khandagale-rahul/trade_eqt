@@ -1,20 +1,24 @@
 # Systemd Service Files for TradeEqt
 
-These service files should be created in `/etc/systemd/system/` on your production server.
+Multi-instance deployment. Service files are split between Instance A (Trading Engine) and Instance C (Market Data Engine).
 
 **Important**: These files are configured for RVM installed at `/usr/share/rvm`
 
 ## Installation Instructions
 
 ```bash
-# After creating all service files in /etc/systemd/system/:
+# Instance A (Trading Engine):
 sudo systemctl daemon-reload
-sudo systemctl enable puma sidekiq-candle-sync sidekiq-default zerodha-ws-1 zerodha-ws-2 tick-stream-consumer
+sudo systemctl enable puma sidekiq-default
 
-# Services will be started automatically by Capistrano on deployment
+# Instance C (Market Data Engine):
+sudo systemctl daemon-reload
+sudo systemctl enable sidekiq-market-data sidekiq-candle-sync zerodha-ws-1 zerodha-ws-2 tick-stream-consumer
 ```
 
 ---
+
+# Instance A (Trading Engine)
 
 ## 1. /etc/systemd/system/puma.service
 
@@ -55,7 +59,97 @@ WantedBy=multi-user.target
 
 ---
 
-## 2. /etc/systemd/system/sidekiq-candle-sync.service
+## 2. /etc/systemd/system/sidekiq-default.service
+
+```ini
+[Unit]
+Description=Sidekiq Default Worker for TradeEqt
+After=network.target redis.service
+
+[Service]
+Type=simple
+
+# User and group
+User=deploy
+Group=deploy
+
+# The environment
+Environment=RAILS_ENV=production
+Environment=RACK_ENV=production
+
+# Working directory
+WorkingDirectory=/var/www/trade_eqt/current
+
+# Load RVM and start Sidekiq (using /usr/share/rvm)
+ExecStart=/bin/bash -lc 'source /usr/share/rvm/scripts/rvm && cd /var/www/trade_eqt/current && bundle exec sidekiq -q default -c 5'
+
+# Restart policy
+Restart=always
+RestartSec=10
+
+# Output to syslog
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=sidekiq-default
+
+# Graceful shutdown
+TimeoutStopSec=30
+KillMode=process
+
+[Install]
+WantedBy=multi-user.target
+```
+
+---
+
+---
+
+# Instance C (Market Data Engine)
+
+## 3. /etc/systemd/system/sidekiq-market-data.service
+
+```ini
+[Unit]
+Description=Sidekiq Market Data Worker for TradeEqt
+After=network.target redis.service
+
+[Service]
+Type=simple
+
+# User and group
+User=deploy
+Group=deploy
+
+# The environment
+Environment=RAILS_ENV=production
+Environment=RACK_ENV=production
+
+# Working directory
+WorkingDirectory=/var/www/trade_eqt/current
+
+# Load RVM and start Sidekiq (using /usr/share/rvm)
+ExecStart=/bin/bash -lc 'source /usr/share/rvm/scripts/rvm && cd /var/www/trade_eqt/current && bundle exec sidekiq -q market_data -c 3'
+
+# Restart policy
+Restart=always
+RestartSec=10
+
+# Output to syslog
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=sidekiq-market-data
+
+# Graceful shutdown
+TimeoutStopSec=30
+KillMode=process
+
+[Install]
+WantedBy=multi-user.target
+```
+
+---
+
+## 4. /etc/systemd/system/sidekiq-candle-sync.service
 
 ```ini
 [Unit]
@@ -98,50 +192,7 @@ WantedBy=multi-user.target
 
 ---
 
-## 3. /etc/systemd/system/sidekiq-default.service
-
-```ini
-[Unit]
-Description=Sidekiq Default Worker for TradeEqt
-After=network.target redis.service
-
-[Service]
-Type=simple
-
-# User and group
-User=deploy
-Group=deploy
-
-# The environment
-Environment=RAILS_ENV=production
-Environment=RACK_ENV=production
-
-# Working directory
-WorkingDirectory=/var/www/trade_eqt/current
-
-# Load RVM and start Sidekiq (using /usr/share/rvm)
-ExecStart=/bin/bash -lc 'source /usr/share/rvm/scripts/rvm && cd /var/www/trade_eqt/current && bundle exec sidekiq -q default -c 10'
-
-# Restart policy
-Restart=always
-RestartSec=10
-
-# Output to syslog
-StandardOutput=journal
-StandardError=journal
-SyslogIdentifier=sidekiq-default
-
-# Graceful shutdown
-TimeoutStopSec=30
-KillMode=process
-
-[Install]
-WantedBy=multi-user.target
-```
-
----
-
-## 4. /etc/systemd/system/zerodha-ws-1.service
+## 5. /etc/systemd/system/zerodha-ws-1.service
 
 ```ini
 [Unit]
@@ -180,7 +231,7 @@ WantedBy=multi-user.target
 
 ---
 
-## 5. /etc/systemd/system/zerodha-ws-2.service
+## 6. /etc/systemd/system/zerodha-ws-2.service
 
 ```ini
 [Unit]
@@ -219,7 +270,7 @@ WantedBy=multi-user.target
 
 ---
 
-## 6. /etc/systemd/system/tick-stream-consumer.service
+## 7. /etc/systemd/system/tick-stream-consumer.service
 
 ```ini
 [Unit]
@@ -260,10 +311,15 @@ WantedBy=multi-user.target
 
 ## Usage
 
-### View service logs
+### Instance A — View service logs
 ```bash
 sudo journalctl -u puma -f
 sudo journalctl -u sidekiq-default -f
+```
+
+### Instance C — View service logs
+```bash
+sudo journalctl -u sidekiq-market-data -f
 sudo journalctl -u sidekiq-candle-sync -f
 sudo journalctl -u zerodha-ws-1 -f
 sudo journalctl -u zerodha-ws-2 -f
@@ -272,22 +328,20 @@ sudo journalctl -u tick-stream-consumer -f
 
 ### Restart services
 ```bash
-sudo systemctl restart puma
-sudo systemctl restart sidekiq-default
-sudo systemctl restart sidekiq-candle-sync
-sudo systemctl restart zerodha-ws-1
-sudo systemctl restart zerodha-ws-2
-sudo systemctl restart tick-stream-consumer
+# Instance A
+sudo systemctl restart puma sidekiq-default
+
+# Instance C
+sudo systemctl restart sidekiq-market-data sidekiq-candle-sync zerodha-ws-1 zerodha-ws-2 tick-stream-consumer
 ```
 
 ### Check service status
 ```bash
-sudo systemctl status puma
-sudo systemctl status sidekiq-default
-sudo systemctl status sidekiq-candle-sync
-sudo systemctl status zerodha-ws-1
-sudo systemctl status zerodha-ws-2
-sudo systemctl status tick-stream-consumer
+# Instance A
+sudo systemctl status puma sidekiq-default
+
+# Instance C
+sudo systemctl status sidekiq-market-data sidekiq-candle-sync zerodha-ws-1 zerodha-ws-2 tick-stream-consumer
 ```
 
 ### View all TradeEqt services at once
