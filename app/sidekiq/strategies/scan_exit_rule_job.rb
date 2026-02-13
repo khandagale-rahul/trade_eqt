@@ -23,16 +23,21 @@ class Strategies::ScanExitRuleJob
 
     job_logger.info({ message: "Loaded strategy", strategy_id: strategy.id, strategy_name: strategy.name })
 
-    entered_instruments = execution.entered_instruments
-    if entered_instruments.empty?
-      job_logger.info({ message: "No entered instruments to check for exit", strategy_id: strategy.id })
+    instruments_to_scan = if strategy.active_mode?
+                             execution.instruments_pending_exit
+    else
+                             execution.entered_instruments
+    end
+
+    if instruments_to_scan.empty?
+      job_logger.info({ message: "No instruments to check for exit", strategy_id: strategy.id })
       return
     end
 
-    job_logger.info({ message: "Checking exit rules", instrument_count: entered_instruments.size })
+    job_logger.info({ message: "Checking exit rules", instrument_count: instruments_to_scan.size })
 
     instrument_ids = RuleEvaluationService.new(
-      instruments: entered_instruments.distinct,
+      instruments: instruments_to_scan.distinct,
       rules: strategy.exit_rule
     ).call
 

@@ -1,22 +1,13 @@
-# server-based syntax
-# ======================
-# Defines a single server with a list of roles and multiple properties.
-# Replace SERVER_IP with your actual server IP or hostname
+# Instance A — Trading Engine
+# Runs: Puma, Sidekiq (default queue), Nginx, Redis
 server "3.6.78.133", user: "ubuntu", roles: %w[app db web]
 
-# role-based syntax
-# ==================
-# Defines a role with one or multiple servers. The primary server in each
-# group is considered to be the first unless any hosts have the primary
-# property set.
-# role :app, %w{deploy@SERVER_IP}
-# role :web, %w{deploy@SERVER_IP}
-# role :db,  %w{deploy@SERVER_IP}
+# Instance C — Market Data Engine
+# Runs: zerodha_ws, tick_stream_consumer, Sidekiq (market_data + candle_sync queues), Redis (local streams)
+# Replace INSTANCE_C_IP with actual IP before first multi-instance deploy
+# server "INSTANCE_C_IP", user: "ubuntu", roles: %w[market_data]
 
 # Custom SSH Options
-# ==================
-# You may pass any option but keep in mind that net/ssh understands a
-# limited set of options, consult the Net::SSH documentation.
 set :ssh_options, {
   keys: %w[~/.ssh/id_rsa],
   forward_agent: true,

@@ -1,0 +1,285 @@
+/* Navigation Bar */
+.landing-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 2rem;
+  background: #fff;
+  border-bottom: 1px solid #e9ecef;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.landing-nav-brand {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #1a1a2e;
+  text-decoration: none;
+}
+
+.landing-nav-brand:hover {
+  color: #0d6efd;
+}
+
+.landing-nav-links {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.landing-nav-link {
+  padding: 0.4rem 1rem;
+  border-radius: 6px;
+  text-decoration: none;
+  color: #495057;
+  font-weight: 500;
+  font-size: 0.95rem;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.landing-nav-link:hover {
+  color: #0d6efd;
+  background: #f0f4ff;
+}
+
+.landing-nav-link.active {
+  color: #0d6efd;
+  background: #e7f0ff;
+}
+
+/* Pricing Page */
+.pricing-page {
+  background: #f8f9fa;
+  min-height: calc(100vh - 57px);
+  padding: 3rem 1rem;
+}
+
+.pricing-title {
+  text-align: center;
+  font-size: 2rem;
+  font-weight: 700;
+  margin: 0 0 0.5rem;
+}
+
+.pricing-subtitle {
+  text-align: center;
+  color: #6c757d;
+  margin: 0 0 2rem;
+}
+
+.landing-pricing {
+  display: flex;
+  justify-content: center;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.pricing-card {
+  width: 280px;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  padding: 2rem 1.5rem;
+  text-align: center;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  position: relative;
+}
+
+.pricing-card.featured {
+  border: 2px solid #0d6efd;
+}
+
+.badge-popular {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0d6efd;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.2rem 0.75rem;
+  border-radius: 12px;
+}
+
+.pricing-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+}
+
+.pricing-card h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.25rem;
+}
+
+.pricing-card .price {
+  font-size: 2rem;
+  font-weight: 700;
+  color: #0d6efd;
+  margin-bottom: 1rem;
+}
+
+.pricing-card ul {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1.5rem;
+  text-align: left;
+}
+
+.pricing-card ul li {
+  padding: 0.35rem 0;
+  border-bottom: 1px solid #f0f0f0;
+  font-size: 0.9rem;
+}
+
+.pricing-card ul li::before {
+  content: "\2713";
+  color: #198754;
+  margin-right: 0.5rem;
+}
+
+/* Split Screen Main */
+.landing-main {
+  display: flex;
+  min-height: calc(100vh - 57px);
+}
+
+.landing-left {
+  flex: 7;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  padding: 2rem 0;
+  position: relative;
+}
+
+.landing-right {
+  flex: 3;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  background-color: #dadcdd57;
+}
+
+/* Carousel */
+.carousel-container {
+  width: 100%;
+  position: relative;
+}
+
+.carousel-viewport {
+  overflow: hidden;
+  width: 100%;
+}
+
+.carousel-track {
+  display: flex;
+}
+
+.carousel-slide {
+  flex-shrink: 0;
+  height: 300px;
+}
+
+.carousel-slide img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 12px;
+}
+
+.screenshot-placeholder {
+  width: 100%;
+  height: 100%;
+  border: 2px dashed rgba(255, 255, 255, 0.3);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.4);
+  font-size: 0.9rem;
+}
+
+/* Carousel Navigation Buttons */
+.carousel-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 10;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: none;
+  background: lightgray;
+  color: black;
+  font-size: 1.1rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s ease, color 0.2s ease;
+  backdrop-filter: blur(4px);
+}
+
+.carousel-btn:hover {
+  background: gray;
+  color: white;
+}
+
+.carousel-btn-prev {
+  left: 12px;
+}
+
+.carousel-btn-next {
+  right: 12px;
+}
+
+/* Login Form in Right Panel */
+.landing-login {
+  width: 100%;
+  max-width: 380px;
+  margin-top: -100px;
+}
+
+.landing-login h2 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+}
+
+.landing-login .subtitle {
+  color: #6c757d;
+  margin-bottom: 1.5rem;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .landing-nav {
+    padding: 0.75rem 1rem;
+  }
+
+  .landing-main {
+    flex-direction: column;
+  }
+
+  .landing-left {
+    min-height: 200px;
+    padding: 1.5rem 0;
+  }
+
+  .landing-right {
+    padding: 1.5rem;
+  }
+
+  .carousel-slide {
+    height: 200px;
+  }
+
+  .landing-pricing {
+    flex-direction: column;
+    align-items: center;
+  }
+}

@@ -31,7 +31,7 @@ class Zerodha::Websocket::Tick::Aggregator
 
     key = "candle:5m:#{instrument_id}:#{bucket}"
 
-    TradeEqt.redis.eval(
+    TradeEqt.redis_stream.eval(
       LUA_CANDLE_UPDATE,
       keys: [ key ],
       argv: [ price, Time.zone.now.to_i ]

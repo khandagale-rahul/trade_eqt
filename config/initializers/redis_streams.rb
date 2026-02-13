@@ -1,6 +1,6 @@
 Rails.application.config.after_initialize do
   begin
-    TradeEqt.redis.xgroup(
+    TradeEqt.redis_stream.xgroup(
       :create,
       "stream:ticks",
       "candle_group",

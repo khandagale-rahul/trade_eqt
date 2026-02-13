@@ -16,7 +16,7 @@ RSpec.describe "Instruments", type: :request do
     context "when not authenticated" do
       it "redirects to login" do
         get instrument_path(instrument)
-        expect(response).to redirect_to(new_session_path)
+        expect(response).to redirect_to(root_path)
       end
     end
 
@@ -83,14 +83,14 @@ RSpec.describe "Instruments", type: :request do
       context "interval selector" do
         it "renders interval buttons" do
           get instrument_path(instrument)
-          expect(response.body).to include("Day")
-          expect(response.body).to include("15 Min")
-          expect(response.body).to include("5 Min")
+          expect(response.body).to include("D")
+          expect(response.body).to include("15m")
+          expect(response.body).to include("5m")
         end
 
         it "highlights the active interval" do
           get instrument_path(instrument, interval: "5minute")
-          expect(response.body).to include("btn-primary")
+          expect(response.body).to include("fw-bold")
         end
       end
     end

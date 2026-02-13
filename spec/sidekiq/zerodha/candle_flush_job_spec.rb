@@ -8,7 +8,7 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
     let(:pattern) { "candle:5m:*:#{bucket}" }
 
     before do
-      allow(TradeEqt).to receive(:redis).and_return(redis_mock)
+      allow(TradeEqt).to receive(:redis_stream).and_return(redis_mock)
       allow(redis_mock).to receive(:scan_each).with(match: pattern).and_return([].each)
     end
 
@@ -18,7 +18,7 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
 
     context 'when market is closed' do
       before do
-        allow(TradingDay).to receive(:open?).and_return(false)
+        allow(TradingDay).to receive(:active?).and_return(false)
       end
 
       it 'does not process candles' do
@@ -40,7 +40,7 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
       let(:pipe_mock) { double("Redis::Pipeline") }
 
       before do
-        allow(TradingDay).to receive(:open?).and_return(true)
+        allow(TradingDay).to receive(:active?).and_return(true)
       end
 
       context 'when processing single candle' do
@@ -212,8 +212,8 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
     let(:redis_mock) { instance_double(Redis) }
 
     before do
-      allow(TradingDay).to receive(:open?).and_return(true)
-      allow(TradeEqt).to receive(:redis).and_return(redis_mock)
+      allow(TradingDay).to receive(:active?).and_return(true)
+      allow(TradeEqt).to receive(:redis_stream).and_return(redis_mock)
       allow(redis_mock).to receive(:scan_each).and_return([].each)
 
       # Clear job queues

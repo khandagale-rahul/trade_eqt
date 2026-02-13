@@ -26,7 +26,7 @@ class Zerodha::Websocket::Tick::StreamConsumer
     loop do
       refresh_mapping_if_stale
 
-      entries = TradeEqt.redis.xreadgroup(
+      entries = TradeEqt.redis_stream.xreadgroup(
         GROUP,
         CONSUMER,
         "stream:ticks",
@@ -44,7 +44,7 @@ class Zerodha::Websocket::Tick::StreamConsumer
           ack_ids << id
           messages_processed += 1
         end
-        TradeEqt.redis.xack("stream:ticks", GROUP, *ack_ids) if ack_ids.any?
+        TradeEqt.redis_stream.xack("stream:ticks", GROUP, *ack_ids) if ack_ids.any?
       end
 
       # Log stats every 60 seconds (only during active trading sessions)

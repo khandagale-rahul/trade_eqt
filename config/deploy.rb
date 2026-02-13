@@ -50,21 +50,40 @@ set :rvm_type, :system
 set :rvm_custom_path, "/usr/share/rvm"  # Custom RVM installation path
 set :rvm_ruby_version, "3.4.5"
 
-# Sidekiq and other custom services
-set :custom_services, %w[
+# =============================================================================
+# Service definitions per role
+# =============================================================================
+
+# Instance A (Trading Engine) services
+set :trading_services, %w[
   puma
-  sidekiq-candle-sync
   sidekiq-default
+]
+
+# Instance C (Market Data Engine) services
+set :market_data_services, %w[
+  sidekiq-market-data
+  sidekiq-candle-sync
   zerodha-ws-1
   zerodha-ws-2
   tick-stream-consumer
 ]
 
+# All services (for reference / manual operations)
+set :custom_services, -> { fetch(:trading_services) + fetch(:market_data_services) }
+
+# =============================================================================
+# Deploy tasks
+# =============================================================================
+
 namespace :deploy do
-  desc "Restarts application services"
-  task :restart_all_services do
+  # ---------------------------------------------------------------------------
+  # Instance A — Trading Engine
+  # ---------------------------------------------------------------------------
+  desc "Restart all Instance A (Trading Engine) services"
+  task :restart_trading_services do
     on roles(:app) do
-      fetch(:custom_services).each do |service|
+      fetch(:trading_services).each do |service|
         execute :sudo, :systemctl, :restart, service
       end
     end
@@ -76,29 +95,56 @@ namespace :deploy do
     end
   end
 
-  task :restart_sidekiq_candle_sync do
-    on roles(:app) do
-      execute :sudo, :systemctl, :restart, "sidekiq-candle-sync"
-    end
-  end
-
   task :restart_sidekiq_default do
     on roles(:app) do
       execute :sudo, :systemctl, :restart, "sidekiq-default"
     end
   end
 
+  # ---------------------------------------------------------------------------
+  # Instance C — Market Data Engine
+  # ---------------------------------------------------------------------------
+  desc "Restart all Instance C (Market Data Engine) services"
+  task :restart_market_data_services do
+    on roles(:market_data) do
+      fetch(:market_data_services).each do |service|
+        execute :sudo, :systemctl, :restart, service
+      end
+    end
+  end
+
+  task :restart_sidekiq_market_data do
+    on roles(:market_data) do
+      execute :sudo, :systemctl, :restart, "sidekiq-market-data"
+    end
+  end
+
+  task :restart_sidekiq_candle_sync do
+    on roles(:market_data) do
+      execute :sudo, :systemctl, :restart, "sidekiq-candle-sync"
+    end
+  end
+
   task :restart_zerodha_ws do
-    on roles(:app) do
+    on roles(:market_data) do
       execute :sudo, :systemctl, :restart, "zerodha-ws-1"
       execute :sudo, :systemctl, :restart, "zerodha-ws-2"
     end
   end
 
   task :restart_tick_stream_consumer do
-    on roles(:app) do
+    on roles(:market_data) do
       execute :sudo, :systemctl, :restart, "tick-stream-consumer"
     end
+  end
+
+  # ---------------------------------------------------------------------------
+  # Cross-instance
+  # ---------------------------------------------------------------------------
+  desc "Restart all services on all instances"
+  task :restart_all_services do
+    invoke "deploy:restart_trading_services"
+    invoke "deploy:restart_market_data_services"
   end
 
   desc "Migrate all databases (primary)"
@@ -113,10 +159,14 @@ namespace :deploy do
   end
 end
 
+# =============================================================================
+# Post-deploy hooks
+# =============================================================================
 after "deploy:publishing", "deploy:migrate_all"
 after "deploy:publishing", "deploy:restart_puma"
 
-# after "deploy:publishing", "deploy:restart_sidekiq_candle_sync"
+# Uncomment after Instance C is provisioned and market_data role is active:
+# after "deploy:publishing", "deploy:restart_market_data_services"
+
+# Uncomment to auto-restart sidekiq-default on Instance A after deploy:
 # after "deploy:publishing", "deploy:restart_sidekiq_default"
-# after "deploy:publishing", "deploy:restart_zerodha_ws"
-# after "deploy:publishing", "deploy:restart_tick_stream_consumer"

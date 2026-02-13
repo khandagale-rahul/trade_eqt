@@ -11,14 +11,14 @@ RSpec.describe Zerodha::Websocket::Tick::StreamProducer do
     let(:default_time) { Time.zone.now }
 
     before do
-      allow(TradeEqt).to receive(:redis).and_return(Redis.new)
+      allow(TradeEqt).to receive(:redis_stream).and_return(Redis.new)
     end
 
     it 'publishes ticks to Redis stream' do
       redis_mock = instance_double(Redis)
       pipeline_mock = double('pipeline')
 
-      allow(TradeEqt).to receive(:redis).and_return(redis_mock)
+      allow(TradeEqt).to receive(:redis_stream).and_return(redis_mock)
       allow(redis_mock).to receive(:pipelined).and_yield(pipeline_mock)
 
       expect(pipeline_mock).to receive(:xadd).with(
@@ -47,7 +47,7 @@ RSpec.describe Zerodha::Websocket::Tick::StreamProducer do
       pipeline_mock = double('pipeline')
       freeze_time = Time.zone.local(2024, 1, 15, 10, 30, 0)
 
-      allow(TradeEqt).to receive(:redis).and_return(redis_mock)
+      allow(TradeEqt).to receive(:redis_stream).and_return(redis_mock)
       allow(redis_mock).to receive(:pipelined).and_yield(pipeline_mock)
 
       expect(pipeline_mock).to receive(:xadd).with(
@@ -61,7 +61,7 @@ RSpec.describe Zerodha::Websocket::Tick::StreamProducer do
     it 'uses pipelining for batch efficiency' do
       redis_mock = instance_double(Redis)
 
-      allow(TradeEqt).to receive(:redis).and_return(redis_mock)
+      allow(TradeEqt).to receive(:redis_stream).and_return(redis_mock)
 
       expect(redis_mock).to receive(:pipelined).once
 

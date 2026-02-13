@@ -12,18 +12,22 @@ sync_historical_candles_from_zerodha:
 start_zerodha_websocket:
   cron: 14 9 * * *
   class: Zerodha::Websocket::StartJob
+  queue: market_data
 
 stop_zerodha_websocket:
   cron: 30 15 * * *
   class: Zerodha::Websocket::StopJob
+  queue: market_data
 
 Zerodha::Websocket::HealthCheckJob:
   cron: "*/1 9-15 * * *"
   class: Zerodha::Websocket::HealthCheckJob
+  queue: market_data
 
 Zerodha::CandleFlushJob:
   cron: "*/1 9-15 * * *"
   class: Zerodha::CandleFlushJob
+  queue: market_data
 
 #Strategy
 Strategies::ScheduleExecutionJob:
@@ -35,6 +39,7 @@ trim_tick_stream:
   namespace: maintenance
   cron: "*/15 9-15 * * *"
   class: TrimTickStreamJob
+  queue: market_data
 
 rotate_logs:
   namespace: maintenance

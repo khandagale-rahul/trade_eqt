@@ -18,7 +18,7 @@ RSpec.describe Zerodha::Websocket::HealthCheckJob, type: :job do
 
     context 'when market is closed (not a trading day)' do
       before do
-        allow(TradingDay).to receive(:open?).and_return(false)
+        allow(TradingDay).to receive(:active?).and_return(false)
       end
 
       it 'does not perform health checks' do
@@ -31,7 +31,7 @@ RSpec.describe Zerodha::Websocket::HealthCheckJob, type: :job do
         job = described_class.new
         allow(job).to receive(:jid).and_return("test-jid")
 
-        expect(job.job_logger).to receive(:warn).with("Market is closed today")
+        expect(job.job_logger).to receive(:warn).with("WebSocket processes should not be running (trading session inactive)")
 
         job.perform
       end
@@ -39,7 +39,7 @@ RSpec.describe Zerodha::Websocket::HealthCheckJob, type: :job do
 
     context 'when market is open (trading day)' do
       before do
-        allow(TradingDay).to receive(:open?).and_return(true)
+        allow(TradingDay).to receive(:active?).and_return(true)
       end
 
       it 'uses the WebSocket Redis pool' do

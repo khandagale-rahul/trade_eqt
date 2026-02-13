@@ -44,6 +44,14 @@ class Orders::StrategyExecutionJob
           orders_failed += 1
         end
       end
+    elsif strategy.simulation?
+      orders.each do |order|
+        order.update!(
+          status: "completed",
+          filled_quantity: order.quantity,
+          status_changed_at: Time.current
+        )
+      end
     end
 
     log_job_end(start_time: start_time, orders_created: orders.size, orders_placed: orders_placed, orders_failed: orders_failed)

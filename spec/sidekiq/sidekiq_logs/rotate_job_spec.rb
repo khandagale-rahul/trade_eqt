@@ -40,7 +40,7 @@ RSpec.describe Logs::RotateJob, type: :job do
         job = described_class.new
         allow(job).to receive(:jid).and_return("test-jid")
 
-        expect(job.job_logger).to receive(:info).with(hash_including(message: "Starting log rotation for all Sidekiq jobs"))
+        expect(job.job_logger).to receive(:info).with(hash_including(message: "Starting log rotation for all jobs"))
         expect(job.job_logger).to receive(:info).with(hash_including(message: "Starting job"))
         expect(job.job_logger).to receive(:info).with(hash_including(message: "Completed job"))
 

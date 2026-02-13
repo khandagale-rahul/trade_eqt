@@ -2,7 +2,7 @@ class TrimTickStreamJob
   include Sidekiq::Job
   include JobLoggable
 
-  queue_as :default
+  queue_as :market_data
   sidekiq_options backtrace: true,
                   lock: :until_executed,
                   lock_args: :lock_args_method,
@@ -20,15 +20,15 @@ class TrimTickStreamJob
 
     job_logger.info({ message: "Trimming tick stream", max_length: 1_000_000 })
 
-    entries_before = TradeEqt.redis.xlen("stream:ticks")
+    entries_before = TradeEqt.redis_stream.xlen("stream:ticks")
 
-    trimmed = TradeEqt.redis.xtrim(
+    trimmed = TradeEqt.redis_stream.xtrim(
       "stream:ticks",
       1_000_000,
       approximate: true
     )
 
-    entries_after = TradeEqt.redis.xlen("stream:ticks")
+    entries_after = TradeEqt.redis_stream.xlen("stream:ticks")
 
     job_logger.info({ message: "Trimmed tick stream", entries_before: entries_before, entries_after: entries_after, trimmed_count: trimmed })
 

@@ -12,9 +12,12 @@ RSpec.describe Zerodha::Websocket::Tick::Aggregator do
       }
     end
 
+    let(:redis_stream_mock) { instance_double(Redis) }
+
     before do
       allow(TradeEqt).to receive(:redis).and_return(redis_mock)
-      allow(redis_mock).to receive(:eval)
+      allow(TradeEqt).to receive(:redis_stream).and_return(redis_stream_mock)
+      allow(redis_stream_mock).to receive(:eval)
       allow(redis_mock).to receive(:setex) # Allow LTP caching
     end
 
@@ -22,7 +25,7 @@ RSpec.describe Zerodha::Websocket::Tick::Aggregator do
       expected_bucket = (Time.zone.local(2024, 1, 15, 10, 30, 45).to_i / 300) * 300
       expected_key = "candle:5m:#{instrument_id}:#{expected_bucket}"
 
-      expect(redis_mock).to receive(:eval).with(
+      expect(redis_stream_mock).to receive(:eval).with(
         described_class::LUA_CANDLE_UPDATE,
         keys: [ expected_key ],
         argv: [ 2500.5, anything ]
@@ -38,7 +41,7 @@ RSpec.describe Zerodha::Websocket::Tick::Aggregator do
 
       data_with_time = data.merge('ts' => freeze_time.to_i.to_s)
 
-      expect(redis_mock).to receive(:eval).with(
+      expect(redis_stream_mock).to receive(:eval).with(
         anything,
         keys: [ "candle:5m:#{instrument_id}:#{expected_bucket}" ],
         argv: anything
@@ -58,7 +61,7 @@ RSpec.describe Zerodha::Websocket::Tick::Aggregator do
     end
 
     it 'converts price to float' do
-      expect(redis_mock).to receive(:eval).with(
+      expect(redis_stream_mock).to receive(:eval).with(
         anything,
         keys: anything,
         argv: [ 2500.5, anything ]

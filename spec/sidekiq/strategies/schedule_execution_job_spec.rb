@@ -18,7 +18,7 @@ RSpec.describe Strategies::ScheduleExecutionJob, type: :job do
 
     context 'when market is closed' do
       before do
-        allow(TradingDay).to receive(:open?).and_return(false)
+        allow(TradingDay).to receive(:active?).and_return(false)
       end
 
       it 'does not create any executions' do
@@ -33,7 +33,7 @@ RSpec.describe Strategies::ScheduleExecutionJob, type: :job do
         job = described_class.new
         allow(job).to receive(:jid).and_return("test-jid")
 
-        expect(job.job_logger).to receive(:warn).with("Market is closed today")
+        expect(job.job_logger).to receive(:warn).with("Market session is closed")
 
         job.perform
       end
@@ -41,7 +41,7 @@ RSpec.describe Strategies::ScheduleExecutionJob, type: :job do
 
     context 'with active strategies' do
       before do
-        allow(TradingDay).to receive(:open?).and_return(true)
+        allow(TradingDay).to receive(:active?).and_return(true)
       end
       let(:user) { create(:user) }
       let(:api_config) { create(:api_configuration, user: user) }

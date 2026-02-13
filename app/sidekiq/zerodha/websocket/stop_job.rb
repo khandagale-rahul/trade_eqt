@@ -2,7 +2,7 @@ class Zerodha::Websocket::StopJob
   include Sidekiq::Job
   include JobLoggable
 
-  queue_as :default
+  queue_as :market_data
   sidekiq_options backtrace: true
 
   def perform
