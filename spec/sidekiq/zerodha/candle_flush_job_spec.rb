@@ -50,7 +50,7 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
 
         before do
           allow(redis_mock).to receive(:scan_each).with(match: pattern).and_return(keys.each)
-          allow(redis_mock).to receive(:pipelined).and_yield(pipe_mock).and_return([candle_data])
+          allow(redis_mock).to receive(:pipelined).and_yield(pipe_mock).and_return([ candle_data ])
           allow(pipe_mock).to receive(:hgetall)
         end
 
@@ -145,7 +145,7 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
 
         before do
           allow(redis_mock).to receive(:scan_each).with(match: pattern).and_return(keys.each)
-          allow(redis_mock).to receive(:pipelined).and_yield(pipe_mock).and_return([candle_data1, candle_data2])
+          allow(redis_mock).to receive(:pipelined).and_yield(pipe_mock).and_return([ candle_data1, candle_data2 ])
           allow(pipe_mock).to receive(:hgetall)
         end
 
@@ -164,7 +164,7 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
 
         before do
           allow(redis_mock).to receive(:scan_each).with(match: pattern).and_return(keys.each)
-          allow(redis_mock).to receive(:pipelined).and_yield(pipe_mock).and_return([{}])
+          allow(redis_mock).to receive(:pipelined).and_yield(pipe_mock).and_return([ {} ])
           allow(pipe_mock).to receive(:hgetall)
         end
 

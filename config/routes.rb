@@ -57,6 +57,11 @@ Rails.application.routes.draw do
         get :tail
       end
     end
+    resources :reports, only: [] do
+      collection do
+        get :missing_candles
+      end
+    end
     resources :trading_days do
       collection do
         get :calendar

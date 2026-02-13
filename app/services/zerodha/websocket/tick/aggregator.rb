@@ -36,6 +36,9 @@ class Zerodha::Websocket::Tick::Aggregator
       keys: [ key ],
       argv: [ price, Time.zone.now.to_i ]
     )
-    TradeEqt.redis.setex("zerodha:ltp:#{instrument_id}", 900, price)
+
+    # Keeping LTP expiry 7.hours as for some instruments in upper or lower circuit don't receive LTP frequently
+    # In worst case no LTP at all till session end.
+    TradeEqt.redis.setex("zerodha:ltp:#{instrument_id}", 7.hours.to_i, price)
   end
 end

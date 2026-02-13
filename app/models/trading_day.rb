@@ -35,4 +35,12 @@ class TradingDay < ApplicationRecord
 
     time.between?(start_time, end_time)
   end
+
+  def self.recent_trading_day
+    (1..7).each do |n|
+      d = n.days.ago.to_date
+      return d if TradingDay.open?(d)
+    end
+    Date.current
+  end
 end
