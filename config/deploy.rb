@@ -116,7 +116,7 @@ end
 after "deploy:publishing", "deploy:migrate_all"
 after "deploy:publishing", "deploy:restart_puma"
 
-after "deploy:publishing", "deploy:restart_sidekiq_candle_sync"
-after "deploy:publishing", "deploy:restart_sidekiq_default"
-after "deploy:publishing", "deploy:restart_zerodha_ws"
-after "deploy:publishing", "deploy:restart_tick_stream_consumer"
+# after "deploy:publishing", "deploy:restart_sidekiq_candle_sync"
+# after "deploy:publishing", "deploy:restart_sidekiq_default"
+# after "deploy:publishing", "deploy:restart_zerodha_ws"
+# after "deploy:publishing", "deploy:restart_tick_stream_consumer"
