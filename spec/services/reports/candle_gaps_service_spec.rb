@@ -2,7 +2,7 @@
 
 require "rails_helper"
 
-RSpec.describe CandleGaps::ReportService do
+RSpec.describe Reports::CandleGapsService do
   let(:date) { Date.new(2026, 2, 9) } # Monday
 
   before do

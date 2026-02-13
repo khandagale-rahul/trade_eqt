@@ -126,6 +126,44 @@ RSpec.describe TradingDay, type: :model do
     end
   end
 
+  describe ".recent_trading_day" do
+    context "when yesterday is a weekday" do
+      it "returns yesterday" do
+        travel_to Time.zone.local(2026, 2, 10, 10, 0) do # Tuesday
+          expect(TradingDay.recent_trading_day).to eq(Date.new(2026, 2, 9)) # Monday
+        end
+      end
+    end
+
+    context "when yesterday is a weekend" do
+      it "skips Saturday and Sunday to return Friday" do
+        travel_to Time.zone.local(2026, 2, 9, 10, 0) do # Monday
+          expect(TradingDay.recent_trading_day).to eq(Date.new(2026, 2, 6)) # Friday
+        end
+      end
+    end
+
+    context "when the most recent weekday is a holiday" do
+      it "skips the holiday and returns the previous trading day" do
+        create(:trading_day, date: Date.new(2026, 2, 9), active: false, category: :holiday) # Monday holiday
+
+        travel_to Time.zone.local(2026, 2, 10, 10, 0) do # Tuesday
+          expect(TradingDay.recent_trading_day).to eq(Date.new(2026, 2, 6)) # Friday
+        end
+      end
+    end
+
+    context "when a weekend has a special session" do
+      it "returns the special session day" do
+        create(:trading_day, date: Date.new(2026, 2, 8), active: true, category: :special_session) # Sunday
+
+        travel_to Time.zone.local(2026, 2, 9, 10, 0) do # Monday
+          expect(TradingDay.recent_trading_day).to eq(Date.new(2026, 2, 8)) # Sunday special session
+        end
+      end
+    end
+  end
+
   describe '.active?' do
     context 'during trading hours (9:15 AM to 3:30 PM)' do
       it 'returns true at market open (9:15 AM)' do
