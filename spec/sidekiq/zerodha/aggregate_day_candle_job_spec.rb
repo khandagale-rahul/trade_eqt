@@ -1,7 +1,7 @@
 require "rails_helper"
 require "sidekiq/testing"
 
-RSpec.describe Zerodha::AggregateDayCandleJob, type: :job do
+RSpec.describe MarketData::Timeframe::BuildDailyJob, type: :job do
   describe "#perform" do
     let!(:instrument) { create(:instrument) }
     let(:today_open) { Date.current.in_time_zone.change(hour: 9, min: 15) }

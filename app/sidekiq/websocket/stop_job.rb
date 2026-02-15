@@ -1,4 +1,4 @@
-class Zerodha::Websocket::StopJob
+class Websocket::StopJob
   include Sidekiq::Job
   include JobLoggable
 

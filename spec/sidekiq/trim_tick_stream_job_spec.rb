@@ -1,7 +1,7 @@
 require 'rails_helper'
 require 'sidekiq/testing'
 
-RSpec.describe TrimTickStreamJob, type: :job do
+RSpec.describe Maintenance::TrimTickStreamJob, type: :job do
   describe '#perform' do
     let(:redis_mock) { instance_double(Redis) }
     let(:job_logger) { instance_double(Logger) }

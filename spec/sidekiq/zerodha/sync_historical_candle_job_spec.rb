@@ -1,7 +1,7 @@
 require 'rails_helper'
 require 'sidekiq/testing'
 
-RSpec.describe Zerodha::SyncHistoricalCandleJob, type: :job do
+RSpec.describe MarketData::SyncHistoricalCandleJob, type: :job do
   describe '#perform' do
     it 'includes Sidekiq::Job' do
       expect(described_class.ancestors).to include(Sidekiq::Job)

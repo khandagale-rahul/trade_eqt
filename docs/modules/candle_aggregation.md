@@ -1,51 +1,49 @@
 # Candle Aggregation & Persistence Module
 
-Flushes real-time 5-minute candles from Redis to PostgreSQL, aggregates higher timeframes (15m, day), and syncs historical data from Zerodha API.
+Flushes real-time 5-minute candles from Redis to PostgreSQL, aggregates higher timeframes (15m, day), and syncs historical data from broker API.
 
 ## Data Flow
 
 ```
 Redis Hash (candle:5m:{id}:{bucket})
-    ↓ CandleFlushJob (every 5 min)
+    ↓ MarketData::Timeframe::Flush5mJob (every 1 min)
 DB: instruments_historical_candles (5minute interval)
-    ↓ AggregateDayCandleJob (always)
+    ↓ MarketData::Timeframe::BuildDailyJob (always)
 DB: instruments_historical_candles (day interval)
-    ↓ Aggregate15MinuteCandleJob (at 15-min boundaries)
+    ↓ MarketData::Timeframe::Build15mJob (always)
 DB: instruments_historical_candles (15minute interval)
-    ↓ SyncHistoricalCandleJob (hourly + post-market)
-DB: corrected candles from Zerodha API
+    ↓ MarketData::SyncHistoricalCandleJob (hourly + post-market)
+DB: corrected candles from broker API
 ```
 
 ## Background Jobs
 
-### CandleFlushJob (`app/sidekiq/zerodha/candle_flush_job.rb`)
-- **Queue**: default | **Lock**: until_executed, 4min timeout
-- **Cron**: `*/5 9-15 * * *`
-- **Gate**: `TradingDay.open?`
+### MarketData::Timeframe::Flush5mJob (`app/sidekiq/market_data/timeframe/flush_5m_job.rb`)
+- **Queue**: market_data | **Lock**: until_executed, 4min timeout
+- **Cron**: `*/1 9-15 * * *`
+- **Gate**: `TradingDay.active?`
 - **Logic**:
-  1. Calculates bucket for 5 minutes ago: `(5.minutes.ago.to_i / 300) * 300`
+  1. Calculates bucket for 1 minute ago: `(1.minute.ago.to_i / 300) * 300`
   2. Scans Redis keys: `candle:5m:*:{bucket}`
-  3. Maps Zerodha tokens → instrument IDs via `Instruments::Broker.zerodha.pluck(:token, :instrument_id).to_h`
-  4. Extracts OHLC from each Redis hash (o, h, l, c fields)
-  5. Upserts to `Instruments::HistoricalCandle` with `unique_by: [:instrument_id, :interval, :timestamp]`
+  3. Extracts instrument ID from key, OHLC from each Redis hash (o, h, l, c fields)
+  4. Upserts to `Instruments::HistoricalCandle` with `unique_by: [:instrument_id, :interval, :timestamp]`
 - **Triggers aggregation jobs**:
-  - Always: `AggregateDayCandleJob`
-  - At minute % 15 == 0: `Aggregate15MinuteCandleJob`
-  - At minute == 0 (hourly): `SyncHistoricalCandleJob` with from_timestamp=9:15 AM
+  - Always: `MarketData::Timeframe::BuildDailyJob`
+  - Always: `MarketData::Timeframe::Build15mJob`
+  - At minute == 0 (hourly): `MarketData::SyncHistoricalCandleJob` with from_timestamp=9:15 AM
 
-### AggregateDayCandleJob (`app/sidekiq/zerodha/aggregate_day_candle_job.rb`)
+### MarketData::Timeframe::BuildDailyJob (`app/sidekiq/market_data/timeframe/build_daily_job.rb`)
 - **Queue**: default | **Lock**: until_executed, 4min timeout
-- **Called by**: CandleFlushJob on every run
+- **Called by**: Flush5mJob on every run
 - **Logic**:
   1. Finds instruments with 5minute candles since 9:15 AM today
-  2. For each instrument:
-     - `find_or_initialize_by(instrument_id:, interval: "day", timestamp: beginning_of_day)`
-     - Aggregates: open=first, high=max, low=min, close=last, volume=sum
-     - `save!`
+  2. Single query for aggregates (max high, min low, sum volume, first/last timestamps)
+  3. Batch-fetches first/last candles for open/close prices
+  4. Upserts day candles with unique_by constraint
 
-### Aggregate15MinuteCandleJob (`app/sidekiq/zerodha/aggregate_15_minute_candle_job.rb`)
+### MarketData::Timeframe::Build15mJob (`app/sidekiq/market_data/timeframe/build_15m_job.rb`)
 - **Queue**: default | **Lock**: until_executed, 5min timeout
-- **Trigger**: Only at 15-minute boundaries (minute % 15 == 0)
+- **Called by**: Flush5mJob on every run
 - **Logic**:
   1. Calculates 15-minute bucket: `bucket_start = Time.current.beginning_of_minute - 15.minutes`
   2. Identifies 3 required 5-minute timestamps: `[bucket_start, +5min, +10min]`
@@ -56,17 +54,17 @@ DB: corrected candles from Zerodha API
   4. Aggregates: open=first, high=max, low=min, close=last, volume=sum
   5. Upserts with unique_by constraint
 
-### SyncHistoricalCandleJob (`app/sidekiq/zerodha/sync_historical_candle_job.rb`)
+### MarketData::SyncHistoricalCandleJob (`app/sidekiq/market_data/sync_historical_candle_job.rb`)
 - **Queue**: `candle_sync` (single worker — rate-limited)
 - **Lock**: until_executed, 30min timeout
-- **Cron**: `0 16 * * *` (post-market), also triggered hourly by CandleFlushJob
+- **Cron**: `0 16 * * *` (post-market), also triggered hourly by Flush5mJob
 - **Parameters**: optional `from_timestamp`, `to_timestamp` (defaults: 9:15 AM → now)
 - **Gate**: `TradingDay.open?`, date range max 30 days
 - **Logic**:
   1. Iterates `Instrument.available_for_trading` in batches of 100
   2. Syncs intervals: `["5minute", "15minute", "day"]`
   3. Batches API calls by 3 (`API_RATE_LIMIT`) with 1-second minimum interval
-  4. Calls `Instruments::HistoricalCandles::ZerodhaImportService` for each (instrument, interval)
+  4. Uses `Brokers::Registry` to resolve import service class for the configured broker
 
 ## Services
 
@@ -89,14 +87,15 @@ DB: corrected candles from Zerodha API
 ## Queue Configuration
 
 - **`candle_sync` queue**: 1 worker only — intentionally single-threaded to respect Zerodha API rate limits (3 requests/second)
-- **`default` queue**: 10 workers — handles CandleFlushJob, day/15m aggregation
+- **`market_data` queue**: 3 workers — handles Flush5mJob, WebSocket control jobs, TrimTickStreamJob
+- **`default` queue**: 10 workers — handles day/15m aggregation
 
 ## Model
 
 **`Instruments::HistoricalCandle`** — see [instruments.md](instruments.md) for full schema.
 
 Key intervals used by this module:
-- `5minute` (3) — written by CandleFlushJob from Redis
+- `5minute` (3) — written by Flush5mJob from Redis
 - `15minute` (5) — aggregated from 3x 5minute candles
 - `day` (8) — aggregated from all 5minute candles since 9:15 AM
 
@@ -104,17 +103,17 @@ Key intervals used by this module:
 
 | Area | File |
 |------|------|
-| CandleFlushJob | `spec/sidekiq/zerodha/candle_flush_job_spec.rb` |
-| AggregateDayCandleJob | `spec/sidekiq/zerodha/aggregate_day_candle_job_spec.rb` |
-| Aggregate15MinuteCandleJob | `spec/sidekiq/zerodha/aggregate_15_minute_candle_job_spec.rb` |
+| Flush5mJob | `spec/sidekiq/zerodha/candle_flush_job_spec.rb` |
+| BuildDailyJob | `spec/sidekiq/zerodha/aggregate_day_candle_job_spec.rb` |
+| Build15mJob | `spec/sidekiq/zerodha/aggregate_15_minute_candle_job_spec.rb` |
 | SyncHistoricalCandleJob | `spec/sidekiq/zerodha/sync_historical_candle_job_spec.rb` |
 | CandleLoader | `spec/services/market_data/candle_loader_service_spec.rb` |
 | ZerodhaImportService | `spec/services/instruments/historical_candles/zerodha_import_service_spec.rb` |
 
 ## Key Patterns
 
-- **Bucket-based flush**: Always flushes the _previous_ 5-minute bucket (5.minutes.ago), ensuring the candle is complete before persisting
-- **Cascading aggregation**: CandleFlushJob chains → AggregateDayCandleJob (always) + Aggregate15MinuteCandleJob (at boundaries) + SyncHistoricalCandleJob (hourly)
-- **Upsert everywhere**: All DB writes use `upsert_all` or `find_or_initialize_by` + `save!` with unique constraints to be idempotent
+- **Bucket-based flush**: Always flushes the _previous_ 5-minute bucket (1.minute.ago), ensuring the candle is complete before persisting
+- **Cascading aggregation**: Flush5mJob chains → BuildDailyJob (always) + Build15mJob (always) + SyncHistoricalCandleJob (hourly)
+- **Upsert everywhere**: All DB writes use `upsert_all` with unique constraints to be idempotent
 - **API rate limiting**: candle_sync queue with single worker + 1-second minimum interval between batches of 3
-- **Hourly correction**: SyncHistoricalCandleJob re-fetches from Zerodha API to correct any aggregation drift
+- **Hourly correction**: SyncHistoricalCandleJob re-fetches from broker API to correct any aggregation drift
