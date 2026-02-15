@@ -13,9 +13,9 @@ Instance A (Trading Engine)          Instance B (PostgreSQL)       Instance C (M
 │   Sidekiq jobs, WS coordination)                                ├── Redis (local: tick streams,
 ├── Sidekiq-default (-c 5)                                        │   in-flight candle aggregation)
 │   ├── Strategy execution                                        ├── Sidekiq-market-data (-c 3)
-│   ├── Order placement                                           │   ├── CandleFlushJob
+│   ├── Order placement                                           │   ├── MarketData::Timeframe::Flush5mJob
 │   ├── Notifications                                             │   ├── WS HealthCheck/Start/Stop
-│   └── Instrument import                                         │   └── TrimTickStreamJob
+│   └── Instrument import                                         │   └── Maintenance::TrimTickStreamJob
 └── Domain: rails-zero.in                                         └── Sidekiq-candle-sync (-c 1)
 ```
 

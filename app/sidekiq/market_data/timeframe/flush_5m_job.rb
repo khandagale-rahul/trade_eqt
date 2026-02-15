@@ -1,4 +1,4 @@
-class Zerodha::CandleFlushJob
+class MarketData::Timeframe::Flush5mJob
   include Sidekiq::Job
   include JobLoggable
 
@@ -83,13 +83,13 @@ class Zerodha::CandleFlushJob
 
   def trigger_aggregation_jobs
     # Always update day candle
-    Zerodha::AggregateDayCandleJob.perform_async
+    MarketData::Timeframe::BuildDailyJob.perform_async
 
-    Zerodha::Aggregate15MinuteCandleJob.perform_async
+    MarketData::Timeframe::Build15mJob.perform_async
 
     # sync historical candles for data correction for wrong/missed candles every hour
     if Time.current.min == 0
-      Zerodha::SyncHistoricalCandleJob.perform_in(1.minutes, { from_timestamp: Time.zone.now.change(hour: 9, min: 15).to_s }.stringify_keys)
+      MarketData::SyncHistoricalCandleJob.perform_in(1.minutes, { from_timestamp: Time.zone.now.change(hour: 9, min: 15).to_s }.stringify_keys)
     end
   end
 end

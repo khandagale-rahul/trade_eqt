@@ -1,7 +1,7 @@
 require "rails_helper"
 require "sidekiq/testing"
 
-RSpec.describe Zerodha::Aggregate15MinuteCandleJob, type: :job do
+RSpec.describe MarketData::Timeframe::Build15mJob, type: :job do
   describe "#perform" do
     let!(:instrument) { create(:instrument) }
 

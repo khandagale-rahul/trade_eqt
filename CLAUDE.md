@@ -117,16 +117,19 @@ Remaining services in `app/services/`:
 
 Sidekiq jobs in `app/sidekiq/`:
 
-- **DailyInstrumentDetailImportJob**: Cron job to refresh instrument data daily
-- **TrimTickStreamJob**: Cron job to clean up old tick data from Redis Stream
+- **MarketData::DailyInstrumentDetailImportJob**: Cron job to refresh instrument data daily
+- **Maintenance::TrimTickStreamJob**: Cron job to clean up old tick data from Redis Stream
 - **Strategies/**: Strategy execution jobs
   - `ScheduleExecutionJob`: Creates daily execution records for deployed strategies
   - `ScanEntryRuleJob`: Evaluates entry rules against strategy instruments
   - `ScanExitRuleJob`: Evaluates exit rules against strategy instruments
-- **Zerodha/**: WebSocket management and data processing jobs
-  - `Websocket::StartJob`, `Websocket::StopJob`, `Websocket::HealthCheckJob`, `Websocket::RestartJob`
-  - `SyncHistoricalCandleJob`: Syncs historical candle data from Zerodha
-  - `CandleFlushJob`: Persists aggregated candles to database
+- **MarketData/**: Market data processing jobs
+  - `SyncHistoricalCandleJob`: Syncs historical candle data from broker API
+  - `Timeframe::Flush5mJob`: Persists aggregated 5-minute candles from Redis to database
+  - `Timeframe::BuildDailyJob`: Aggregates 5-minute candles into day candles
+  - `Timeframe::Build15mJob`: Aggregates 5-minute candles into 15-minute candles
+- **Websocket/**: WebSocket management jobs
+  - `StartJob`, `StopJob`, `HealthCheckJob`, `RestartJob`
 - **Notifications/**: Notification delivery jobs
   - `Telegram::SendJob`: Sends notifications via Telegram Bot API
 
@@ -134,9 +137,9 @@ Cron jobs configured in `config/schedule.yml` (Sidekiq-Cron settings in `config/
 
 **Sidekiq Queues:**
 - `default` (10 workers): All jobs except candle sync
-- `candle_sync` (1 worker): `SyncHistoricalCandleJob` only — intentionally single-threaded due to Zerodha API rate limits
+- `candle_sync` (1 worker): `MarketData::SyncHistoricalCandleJob` only — intentionally single-threaded due to Zerodha API rate limits
 
-**Cron Namespaces:** `default` and `maintenance`. Jobs in `config/schedule.yml` with `namespace: maintenance` (e.g., `TrimTickStreamJob`, `Logs::RotateJob`) won't appear in the default Sidekiq-Cron UI tab.
+**Cron Namespaces:** `default` and `maintenance`. Jobs in `config/schedule.yml` with `namespace: maintenance` (e.g., `Maintenance::TrimTickStreamJob`, `Logs::RotateJob`) won't appear in the default Sidekiq-Cron UI tab.
 
 ### Real-Time Data Pipeline
 

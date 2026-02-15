@@ -150,7 +150,7 @@ flowchart TB
 
     subgraph BACKGROUND["Sidekiq Background Jobs"]
         direction TB
-        FLUSH["CandleFlushJob<br/><i>Every 5 min</i>"]
+        FLUSH["Flush5mJob<br/><i>Every 1 min</i>"]
         SCHED["ScheduleExecutionJob<br/><i>Every 5 min</i>"]
         ENTRY["ScanEntryRuleJob"]
         EXIT["ScanExitRuleJob"]
@@ -291,11 +291,11 @@ flowchart LR
     AGG -->|"SET last_price<br/>(TTL 900s)"| LTP
     SC -->|"XACK"| STREAM
 
-    subgraph FlushPipeline["CandleFlushJob (Every 5 min)"]
-        FLUSH["CandleFlushJob<br/><i>Read previous bucket</i>"]
+    subgraph FlushPipeline["Flush5mJob (Every 1 min)"]
+        FLUSH["Flush5mJob<br/><i>Read previous bucket</i>"]
         DB_CANDLE[("DB: instruments_<br/>historical_candles")]
-        AGG_DAY["AggregateDayCandleJob<br/><i>Always</i>"]
-        AGG_15["Aggregate15MinCandleJob<br/><i>Every 15 min</i>"]
+        AGG_DAY["BuildDailyJob<br/><i>Always</i>"]
+        AGG_15["Build15mJob<br/><i>Always</i>"]
         SYNC["SyncHistoricalCandleJob<br/><i>Every hour</i>"]
     end
 
@@ -575,7 +575,7 @@ gantt
     Health Check (every 1 min)        :09:15, 15:30
 
     section Candle Persistence
-    CandleFlushJob (every 5 min)      :09:15, 15:30
+    Flush5mJob (every 1 min)           :09:15, 15:30
     Day Candle Aggregation            :09:15, 15:30
     15-min Candle Aggregation         :09:15, 15:30
 

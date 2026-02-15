@@ -1,4 +1,4 @@
-class Zerodha::Websocket::RestartJob
+class Websocket::RestartJob
   include Sidekiq::Job
   include JobLoggable
 

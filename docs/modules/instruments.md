@@ -69,7 +69,7 @@ Financial instrument management — import, store, and maintain instrument data 
 
 ## Background Jobs
 
-### DailyInstrumentDetailImportJob (`app/sidekiq/daily_instrument_detail_import_job.rb`)
+### MarketData::DailyInstrumentDetailImportJob (`app/sidekiq/daily_instrument_detail_import_job.rb`)
 - **Queue**: default | **Lock**: until_executed, 10min timeout
 - **Gate**: `TradingDay.open?`
 - **Sequence**: NSE → BSE → Zerodha → Upstox MIS eligibility

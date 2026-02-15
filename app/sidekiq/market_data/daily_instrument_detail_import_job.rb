@@ -1,4 +1,4 @@
-class DailyInstrumentDetailImportJob
+class MarketData::DailyInstrumentDetailImportJob
   include Sidekiq::Job
   include JobLoggable
 

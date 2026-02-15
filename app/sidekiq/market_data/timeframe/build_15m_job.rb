@@ -1,4 +1,4 @@
-class Zerodha::Aggregate15MinuteCandleJob
+class MarketData::Timeframe::Build15mJob
   include Sidekiq::Job
   include JobLoggable
 

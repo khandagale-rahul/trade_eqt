@@ -1,7 +1,7 @@
 require 'rails_helper'
 require 'sidekiq/testing'
 
-RSpec.describe DailyInstrumentDetailImportJob, type: :job do
+RSpec.describe MarketData::DailyInstrumentDetailImportJob, type: :job do
   describe '#perform' do
     it 'includes Sidekiq::Job' do
       expect(described_class.ancestors).to include(Sidekiq::Job)

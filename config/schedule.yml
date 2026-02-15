@@ -1,32 +1,32 @@
 # Instrument Import
 import_daily_instrument_detail:
   cron: "30 8 * * *"
-  class: "DailyInstrumentDetailImportJob"
+  class: "MarketData::DailyInstrumentDetailImportJob"
 
 sync_historical_candles_from_zerodha:
   cron: 0 16 * * *
-  class: Zerodha::SyncHistoricalCandleJob
+  class: MarketData::SyncHistoricalCandleJob
   queue: candle_sync
 
 # Websocket
 start_zerodha_websocket:
   cron: 14 9 * * *
-  class: Zerodha::Websocket::StartJob
+  class: Websocket::StartJob
   queue: market_data
 
 stop_zerodha_websocket:
   cron: 30 15 * * *
-  class: Zerodha::Websocket::StopJob
+  class: Websocket::StopJob
   queue: market_data
 
-Zerodha::Websocket::HealthCheckJob:
+Websocket::HealthCheckJob:
   cron: "*/1 9-15 * * *"
-  class: Zerodha::Websocket::HealthCheckJob
+  class: Websocket::HealthCheckJob
   queue: market_data
 
-Zerodha::CandleFlushJob:
+MarketData::Timeframe::Flush5mJob:
   cron: "*/1 9-15 * * *"
-  class: Zerodha::CandleFlushJob
+  class: MarketData::Timeframe::Flush5mJob
   queue: market_data
 
 #Strategy
@@ -38,7 +38,7 @@ Strategies::ScheduleExecutionJob:
 trim_tick_stream:
   namespace: maintenance
   cron: "*/15 9-15 * * *"
-  class: TrimTickStreamJob
+  class: Maintenance::TrimTickStreamJob
   queue: market_data
 
 rotate_logs:

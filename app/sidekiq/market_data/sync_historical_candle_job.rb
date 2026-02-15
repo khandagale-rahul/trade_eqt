@@ -1,4 +1,4 @@
-class Zerodha::SyncHistoricalCandleJob
+class MarketData::SyncHistoricalCandleJob
   include Sidekiq::Job
   include JobLoggable
 
@@ -35,9 +35,10 @@ class Zerodha::SyncHistoricalCandleJob
 
     job_logger.info({ message: "Syncing historical candles", from: from_timestamp, to: to_timestamp })
 
-    set_zerodha_api_service
-    if @zerodha_api_service.nil?
-      job_logger.error({ message: "Zerodha API Configuration is missing" })
+    @broker = options[:broker].presence || :zerodha
+    set_api_service
+    if @api_service.nil?
+      job_logger.error({ message: "API Configuration is missing for #{@broker}" })
       return
     end
 
@@ -46,6 +47,8 @@ class Zerodha::SyncHistoricalCandleJob
 
     instruments_processed = 0
     intervals_synced = 0
+
+    historical_candle_import_class = Brokers::Registry.fetch(@broker.to_sym, type: :historical_candle_import)
 
     Instrument.available_for_trading.find_each(batch_size: 100) do |instrument|
       instruments_processed += 1
@@ -66,8 +69,8 @@ class Zerodha::SyncHistoricalCandleJob
       ].each_slice(API_RATE_LIMIT) do |interval_batch|
         execute_with_min_interval(1.0) do
           interval_batch.each do |interval|
-            zerodha_import_service = Instruments::HistoricalCandles::ZerodhaImportService.new(
-              api_service: @zerodha_api_service,
+            import_service = historical_candle_import_class.new(
+              api_service: @api_service,
               from_timestamp: from_timestamp,
               to_timestamp: to_timestamp,
               instrument: instrument,
@@ -75,7 +78,7 @@ class Zerodha::SyncHistoricalCandleJob
               with_oi: false
             )
 
-            Instruments::ImportService.new(zerodha_import_service).call
+            Instruments::ImportService.new(import_service).call
             intervals_synced += 1
           end
         end
@@ -98,12 +101,14 @@ class Zerodha::SyncHistoricalCandleJob
 
   private
 
-  def set_zerodha_api_service
-    zerodha_api_config = ApiConfiguration.for_admin.active.find_by(api_name: "zerodha")
-    @zerodha_api_service = if zerodha_api_config
-      Zerodha::ApiService.new(
-        api_key: zerodha_api_config.api_key,
-        access_token: zerodha_api_config.access_token
+  def set_api_service
+    api_config = ApiConfiguration.for_admin.active.send(@broker).first
+    api_service_class = Brokers::Registry.fetch(@broker.to_sym, type: :api_service)
+
+    @api_service = if api_config
+      api_service_class.new(
+        api_key: api_config.api_key,
+        access_token: api_config.access_token
       )
     end
   end

@@ -1,4 +1,4 @@
-class Zerodha::Websocket::HealthCheckJob
+class Websocket::HealthCheckJob
   include Sidekiq::Job
   include JobLoggable
 
@@ -32,7 +32,7 @@ class Zerodha::Websocket::HealthCheckJob
       if heartbeat_missed?(batch)
         job_logger.warn({ message: "Heartbeat missed, restarting", batch: batch, heartbeat_age_seconds: heartbeat_age })
         @redis_connection.set("zerodha:ws#{batch}:command:description", "Restarted from Health-Check")
-        Zerodha::Websocket::RestartJob.perform_async({ batch: batch }.stringify_keys)
+        Websocket::RestartJob.perform_async({ batch: batch }.stringify_keys)
         unhealthy_batches += 1
       end
     end

@@ -120,7 +120,7 @@ All jobs: queue=default, lock=until_executed
 
 - **Redis connection pool**: `config/initializers/redis_connection_pool.rb` — `TradeEqt.redis` (thread-safe via ConnectionPool::Wrapper)
 - **Stream consumer group**: `config/initializers/redis_streams.rb` — creates `candle_group` on `stream:ticks` (idempotent, catches BUSYGROUP)
-- **Trim job**: `TrimTickStreamJob` — cron maintenance job to trim old stream entries
+- **Trim job**: `Maintenance::TrimTickStreamJob` — cron maintenance job to trim old stream entries
 
 ## Concerns
 
