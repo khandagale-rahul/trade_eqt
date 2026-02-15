@@ -26,7 +26,7 @@ Instance A (Trading Engine)          Instance B (PostgreSQL)       Instance C (M
 - **Ruby version**: 3.4.5
 
 **Redis topology:**
-- Instance A Redis: app cache, LTP (`zerodha:ltp:{id}`), Sidekiq jobs (db-1), WS coordination (db-2)
+- Instance A Redis: app cache, LTP (`ltp:{id}`), Sidekiq jobs (db-1), WS coordination (db-2)
 - Instance C Redis: tick streams (`stream:ticks`), in-flight candle hashes (`candle:5m:*`)
 - Instance C connects to Instance A Redis for Sidekiq, LTP writes, and WS coordination
 
@@ -684,7 +684,7 @@ After deployment, verify:
 3. Remote Redis (Instance A): `redis-cli -h <INSTANCE_A_IP> -a <password> ping`
 4. WebSocket connections: `sudo journalctl -u zerodha-ws-1 -f`
 5. Tick stream flowing: `redis-cli xlen stream:ticks` (local Redis)
-6. LTP being written: `redis-cli -h <INSTANCE_A_IP> -a <password> get "zerodha:ltp:1"` (remote Redis)
+6. LTP being written: `redis-cli -h <INSTANCE_A_IP> -a <password> get "ltp:1"` (remote Redis)
 7. Sidekiq processing `market_data` + `candle_sync` queues
 
 ## Production Maintenance

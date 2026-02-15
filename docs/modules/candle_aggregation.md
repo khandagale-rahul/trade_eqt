@@ -70,7 +70,7 @@ DB: corrected candles from Zerodha API
 
 ## Services
 
-### CandleLoaderService (`app/services/market_data/candle_loader_service.rb`)
+### CandleLoader (`app/services/market_data/candle_loader_service.rb`)
 - **Entry**: `.call(instrument_ids:, dependencies:)`
 - **Dependencies**: `{ [indicator_name, interval] => max_offset }` — extracted from compiled rule plan
 - **SQL**: Uses `ROW_NUMBER() OVER (PARTITION BY instrument_id ORDER BY timestamp DESC)` to fetch latest N candles
@@ -108,7 +108,7 @@ Key intervals used by this module:
 | AggregateDayCandleJob | `spec/sidekiq/zerodha/aggregate_day_candle_job_spec.rb` |
 | Aggregate15MinuteCandleJob | `spec/sidekiq/zerodha/aggregate_15_minute_candle_job_spec.rb` |
 | SyncHistoricalCandleJob | `spec/sidekiq/zerodha/sync_historical_candle_job_spec.rb` |
-| CandleLoaderService | `spec/services/market_data/candle_loader_service_spec.rb` |
+| CandleLoader | `spec/services/market_data/candle_loader_service_spec.rb` |
 | ZerodhaImportService | `spec/services/instruments/historical_candles/zerodha_import_service_spec.rb` |
 
 ## Key Patterns

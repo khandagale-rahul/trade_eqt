@@ -91,7 +91,7 @@ class ZerodhaWebsocketSupervisor
 
   def run_websocket
     Thread.new do
-      Zerodha::Websocket::ConnectionManager.call(batch: @options[:batch])
+      MarketData::Brokers::Zerodha::Websocket::ConnectionManager.call(batch: @options[:batch])
     end
   end
 

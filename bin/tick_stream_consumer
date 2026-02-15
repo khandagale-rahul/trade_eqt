@@ -2,4 +2,4 @@
 require_relative "../config/environment"
 
 # Logging is handled by ServiceLoggable in StreamConsumer
-Zerodha::Websocket::Tick::StreamConsumer.start
+MarketData::Core::StreamConsumer.start

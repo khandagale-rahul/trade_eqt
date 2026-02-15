@@ -59,7 +59,7 @@ Financial instrument management — import, store, and maintain instrument data 
 
 ### Market Data Loading
 
-**`MarketData::CandleLoaderService`** (`app/services/market_data/candle_loader_service.rb`)
+**`MarketData::CandleLoader`** (`app/services/market_data/candle_loader_service.rb`)
 - Entry: `.call(instrument_ids:, dependencies:)`
 - Dependencies format: `{ [indicator_name, interval] => max_offset }`
 - Uses SQL window function `ROW_NUMBER() OVER (PARTITION BY instrument_id ORDER BY timestamp DESC)` to fetch top N candles

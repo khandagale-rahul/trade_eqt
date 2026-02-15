@@ -36,7 +36,7 @@ class Strategies::ScanExitRuleJob
 
     job_logger.info({ message: "Checking exit rules", instrument_count: instruments_to_scan.size })
 
-    instrument_ids = RuleEvaluationService.new(
+    instrument_ids = TradingEngine::Rules::Evaluation.new(
       instruments: instruments_to_scan.distinct,
       rules: strategy.exit_rule
     ).call
