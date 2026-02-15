@@ -31,7 +31,7 @@ class Strategies::ScanEntryRuleJob
 
     job_logger.info({ message: "Starting rule evaluation", instrument_count: instruments.size })
 
-    instrument_ids = RuleEvaluationService.new(
+    instrument_ids = TradingEngine::Rules::Evaluation.new(
       instruments: instruments,
       rules: strategy.entry_rule
     ).call

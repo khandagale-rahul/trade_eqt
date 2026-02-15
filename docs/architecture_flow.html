@@ -160,7 +160,7 @@ flowchart TB
     subgraph CORE["Core Application"]
         direction TB
         RULE["Rule Engine<br/><i>Parser → Validator → Compiler → Executor</i>"]
-        CANDLE_SVC["CandleLoaderService<br/><i>Historical + Live Data</i>"]
+        CANDLE_SVC["CandleLoader<br/><i>Historical + Live Data</i>"]
         PLACE["Order PlaceService<br/><i>Adapter Pattern</i>"]
         POSTBACK_H["PostbackHandler<br/><i>Status Updates</i>"]
     end
@@ -283,7 +283,7 @@ flowchart LR
 
     STREAM[("Redis Stream<br/>stream:ticks")]
     OHLC[("Redis Hash<br/>candle:5m:{id}:{bucket}")]
-    LTP[("Redis Key<br/>zerodha:ltp:{id}")]
+    LTP[("Redis Key<br/>ltp:{id}")]
 
     STREAM -->|"XREADGROUP<br/>count=1000, block=2s"| SC
     SC -->|"Process each tick"| AGG
@@ -400,7 +400,7 @@ flowchart LR
         PARSE["1. Parser<br/><i>Ripper S-expression → AST</i><br/>{op: '>', left: {fn: 'close', params: ['day',1]}, right: 100}"]
         VALIDATE["2. Validator<br/><i>Check operators whitelist</i><br/><i>Check function names vs Registry</i><br/><i>Check argument count</i>"]
         COMPILE["3. Compiler<br/><i>AST → Execution Plan</i><br/><i>Extract data dependencies:</i><br/>{['close','day'] => 1, ['ltp'] => 0}"]
-        LOAD["4. CandleLoaderService<br/><i>SQL: ROW_NUMBER() OVER</i><br/><i>(PARTITION BY instrument_id</i><br/><i>ORDER BY timestamp DESC)</i><br/><i>+ Live LTP from Redis</i>"]
+        LOAD["4. CandleLoader<br/><i>SQL: ROW_NUMBER() OVER</i><br/><i>(PARTITION BY instrument_id</i><br/><i>ORDER BY timestamp DESC)</i><br/><i>+ Live LTP from Redis</i>"]
         EXEC["5. Executor<br/><i>Walk plan tree per instrument</i><br/><i>Evaluate indicators via Registry</i><br/><i>Apply operators → true/false</i>"]
     end
 

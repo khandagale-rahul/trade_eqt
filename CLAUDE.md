@@ -68,15 +68,35 @@ bin/ci                           # Run full CI pipeline (setup, rubocop, importm
 
 **Rule Executions**: Tracks execution of rules (pre-scan, entry, exit) with polymorphic `source` association and instrument relationships.
 
-### Service Layer Organization
+### Domain Layer (`app/domain/`)
 
-Services are organized by domain in `app/services/`:
+Domain services are organized into two top-level namespaces reflecting the multi-instance deployment topology. Autoloaded via `config/initializers/zeitwerk.rb`.
 
-- **Rules/**: Custom DSL engine for trading rules
-  - `Parser`: Parses rule syntax
-  - `Compiler`: Compiles parsed rules into executable format
-  - `Validator`: Validates rule correctness
-  - `Executor`: Executes rules against market data
+- **TradingEngine/** (`app/domain/trading_engine/`): Instance A — Trading Engine
+  - `CandleLoader`: Loads and caches candle data for analysis
+  - `Rules::Parser`: Parses rule DSL syntax
+  - `Rules::Compiler`: Compiles parsed rules into executable format
+  - `Rules::Validator`: Validates rule correctness
+  - `Rules::Executor`: Executes rules against market data
+  - `Rules::Evaluation`: Orchestrates rule evaluation across instruments (Parser → Validator → Compiler → Executor)
+  - `Rules::ValidationError`: Custom error class for rule validation
+  - `TechnicalIndicators::Registry`: Auto-discovers indicator classes from `app/domain/trading_engine/technical_indicators/`
+  - `TechnicalIndicators::Base`: Base class for all indicators
+  - `TechnicalIndicators::{Close,Open,High,Low,Ltp,CurrentTime,ParseTime}`: Built-in indicators
+  - Add new indicators by creating a class inheriting from `TradingEngine::TechnicalIndicators::Base`
+
+- **MarketData/** (`app/domain/market_data/`): Instance C — Market Data Engine
+  - `Core::StreamProducer`: Writes ticks to Redis Stream
+  - `Core::StreamConsumer`: Consumes ticks from Redis Stream for aggregation
+  - `Brokers::Zerodha::Websocket::ConnectionManager`: Manages WebSocket lifecycle
+  - `Brokers::Zerodha::Websocket::EstablishConnection`: WebSocket connection setup
+  - `Brokers::Zerodha::Tick::TickManager`: Processes incoming tick messages
+  - `Brokers::Zerodha::Tick::Parser`: Parses binary tick format
+  - `Brokers::Zerodha::Tick::Aggregator`: Aggregates ticks into candles
+
+### Service Layer (`app/services/`)
+
+Remaining services in `app/services/`:
 
 - **Instruments/**: Instrument data management
   - `ImportService`: Coordinates instrument imports
@@ -84,29 +104,14 @@ Services are organized by domain in `app/services/`:
   - `Imports::Exchange::{Nse,Bse}Service`: Processes exchange-specific data
   - `HistoricalCandles::ZerodhaImportService`: Imports historical OHLCV data
 
-- **MarketData/**: Market data processing
-  - `CandleLoaderService`: Loads and caches candle data for analysis
-
-- **Zerodha/**: Broker integration
+- **Zerodha/**: Broker API integration
   - `ApiService`: HTTP API client for Zerodha REST endpoints
   - `OauthService`: OAuth 2.0 flow for authorization
-  - `Websocket::ConnectionManager`: Manages WebSocket lifecycle
-  - `Websocket::TickHandler`: Processes incoming tick messages
-  - `Websocket::Tick::StreamProducer`: Writes ticks to Redis Stream
-  - `Websocket::Tick::StreamConsumer`: Consumes ticks from Redis Stream for aggregation
-  - `Websocket::Tick::Parser`: Parses binary tick format
-  - `Websocket::Tick::Aggregator`: Aggregates ticks into candles
-
-- **RuleEvaluationService** (top-level): Orchestrates rule evaluation across instruments, coordinating Parser → Validator → Compiler → Executor pipeline
 
 - **Notifications/**: User notification system
   - `DispatchService`: Routes notifications to appropriate channels (currently Telegram)
   - `Telegram::ApiService`: HTTP client for Telegram Bot API (sendMessage, webhooks)
   - `Telegram::WebhookHandler`: Processes incoming Telegram webhook events
-
-- **TechnicalIndicators/**: Technical analysis calculations (auto-discovered by Registry)
-  - Available: `close`, `open`, `high`, `low`, `ltp`, `current_time`, `parse_time`
-  - Add new indicators by creating a class inheriting from `TechnicalIndicators::Base`
 
 ### Background Job System
 
@@ -255,6 +260,6 @@ current_time() > parse_time(9, 30)       # After 9:30 AM
 
 **Allowed intervals:** `day`, `5min`, `15min`, `30min`, `hour`
 
-**Adding new indicators:** Create a class in `app/services/technical_indicators/` inheriting from `Base` with a `value(*args)` method. It will be auto-discovered by `TechnicalIndicators::Registry`.
+**Adding new indicators:** Create a class in `app/domain/trading_engine/technical_indicators/` inheriting from `TradingEngine::TechnicalIndicators::Base` with a `value(*args)` method. It will be auto-discovered by `TradingEngine::TechnicalIndicators::Registry`.
 
-**Note on candle data:** The `CandleLoaderService` requires at least `(max_offset + 1)` candles per instrument. When using offset 0 in rules like `close('day', 0)`, the system still loads a minimum of 2 candles to ensure data availability.
+**Note on candle data:** The `CandleLoader` requires at least `(max_offset + 1)` candles per instrument. When using offset 0 in rules like `close('day', 0)`, the system still loads a minimum of 2 candles to ensure data availability.

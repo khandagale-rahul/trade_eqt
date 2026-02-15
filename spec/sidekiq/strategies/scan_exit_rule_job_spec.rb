@@ -41,15 +41,15 @@ RSpec.describe Strategies::ScanExitRuleJob, type: :job do
       end
 
       it 'creates exit rule execution' do
-        allow(RuleEvaluationService).to receive_message_chain(:new, :call).and_return([])
+        allow(TradingEngine::Rules::Evaluation).to receive_message_chain(:new, :call).and_return([])
 
         expect { described_class.new.perform(execution.id) }
           .to change { execution.exit_rule_executions.count }.by(1)
       end
 
-      it 'calls RuleEvaluationService with entered instruments and exit_rule' do
-        service_double = instance_double(RuleEvaluationService, call: [])
-        expect(RuleEvaluationService).to receive(:new).with(
+      it 'calls TradingEngine::Rules::Evaluation with entered instruments and exit_rule' do
+        service_double = instance_double(TradingEngine::Rules::Evaluation, call: [])
+        expect(TradingEngine::Rules::Evaluation).to receive(:new).with(
           instruments: execution.entered_instruments,
           rules: strategy.exit_rule
         ).and_return(service_double)
@@ -58,7 +58,7 @@ RSpec.describe Strategies::ScanExitRuleJob, type: :job do
       end
 
       it 'stores executed_raw_rule from strategy exit_rule' do
-        allow(RuleEvaluationService).to receive_message_chain(:new, :call).and_return([])
+        allow(TradingEngine::Rules::Evaluation).to receive_message_chain(:new, :call).and_return([])
 
         described_class.new.perform(execution.id)
 
@@ -67,14 +67,14 @@ RSpec.describe Strategies::ScanExitRuleJob, type: :job do
       end
 
       it 'creates rule_execution_instruments for matching instruments' do
-        allow(RuleEvaluationService).to receive_message_chain(:new, :call).and_return([ instrument.id ])
+        allow(TradingEngine::Rules::Evaluation).to receive_message_chain(:new, :call).and_return([ instrument.id ])
 
         expect { described_class.new.perform(execution.id) }
           .to change(RuleExecutions::Instrument, :count).by(1)
       end
 
       it 'does not create rule_execution_instruments when no matches' do
-        allow(RuleEvaluationService).to receive_message_chain(:new, :call).and_return([])
+        allow(TradingEngine::Rules::Evaluation).to receive_message_chain(:new, :call).and_return([])
 
         pre_count = RuleExecutions::Instrument.count
         described_class.new.perform(execution.id)
@@ -89,14 +89,14 @@ RSpec.describe Strategies::ScanExitRuleJob, type: :job do
         end
 
         it 'creates a RuleExecutionNotification when instruments match' do
-          allow(RuleEvaluationService).to receive_message_chain(:new, :call).and_return([ instrument.id ])
+          allow(TradingEngine::Rules::Evaluation).to receive_message_chain(:new, :call).and_return([ instrument.id ])
 
           expect { described_class.new.perform(execution.id) }
             .to change(RuleExecutionNotification, :count).by(1)
         end
 
         it 'sets the correct recipient on the notification' do
-          allow(RuleEvaluationService).to receive_message_chain(:new, :call).and_return([ instrument.id ])
+          allow(TradingEngine::Rules::Evaluation).to receive_message_chain(:new, :call).and_return([ instrument.id ])
 
           described_class.new.perform(execution.id)
 
@@ -105,7 +105,7 @@ RSpec.describe Strategies::ScanExitRuleJob, type: :job do
         end
 
         it 'sets the correct message with strategy name and URL' do
-          allow(RuleEvaluationService).to receive_message_chain(:new, :call).and_return([ instrument.id ])
+          allow(TradingEngine::Rules::Evaluation).to receive_message_chain(:new, :call).and_return([ instrument.id ])
 
           described_class.new.perform(execution.id)
 
@@ -115,7 +115,7 @@ RSpec.describe Strategies::ScanExitRuleJob, type: :job do
         end
 
         it 'associates notification with the exit rule execution' do
-          allow(RuleEvaluationService).to receive_message_chain(:new, :call).and_return([ instrument.id ])
+          allow(TradingEngine::Rules::Evaluation).to receive_message_chain(:new, :call).and_return([ instrument.id ])
 
           described_class.new.perform(execution.id)
 
@@ -124,7 +124,7 @@ RSpec.describe Strategies::ScanExitRuleJob, type: :job do
         end
 
         it 'does not create notification when no instruments match' do
-          allow(RuleEvaluationService).to receive_message_chain(:new, :call).and_return([])
+          allow(TradingEngine::Rules::Evaluation).to receive_message_chain(:new, :call).and_return([])
 
           expect { described_class.new.perform(execution.id) }
             .not_to change(RuleExecutionNotification, :count)
@@ -143,8 +143,8 @@ RSpec.describe Strategies::ScanExitRuleJob, type: :job do
         end
       end
 
-      it 'returns early without calling RuleEvaluationService' do
-        expect(RuleEvaluationService).not_to receive(:new)
+      it 'returns early without calling TradingEngine::Rules::Evaluation' do
+        expect(TradingEngine::Rules::Evaluation).not_to receive(:new)
 
         described_class.new.perform(execution.id)
       end
@@ -202,7 +202,7 @@ RSpec.describe Strategies::ScanExitRuleJob, type: :job do
         end
 
         it 'enqueues StrategyExecutionJob' do
-          allow(RuleEvaluationService).to receive_message_chain(:new, :call).and_return([ instrument.id ])
+          allow(TradingEngine::Rules::Evaluation).to receive_message_chain(:new, :call).and_return([ instrument.id ])
 
           Sidekiq::Testing.fake! do
             Orders::StrategyExecutionJob.jobs.clear
@@ -233,7 +233,7 @@ RSpec.describe Strategies::ScanExitRuleJob, type: :job do
         end
 
         it 'enqueues StrategyExecutionJob for simulation mode' do
-          allow(RuleEvaluationService).to receive_message_chain(:new, :call).and_return([ instrument.id ])
+          allow(TradingEngine::Rules::Evaluation).to receive_message_chain(:new, :call).and_return([ instrument.id ])
 
           Sidekiq::Testing.fake! do
             Orders::StrategyExecutionJob.jobs.clear
@@ -260,7 +260,7 @@ RSpec.describe Strategies::ScanExitRuleJob, type: :job do
         end
 
         it 'does not enqueue StrategyExecutionJob' do
-          allow(RuleEvaluationService).to receive_message_chain(:new, :call).and_return([ instrument.id ])
+          allow(TradingEngine::Rules::Evaluation).to receive_message_chain(:new, :call).and_return([ instrument.id ])
 
           Sidekiq::Testing.fake! do
             Orders::StrategyExecutionJob.jobs.clear
@@ -296,8 +296,8 @@ RSpec.describe Strategies::ScanExitRuleJob, type: :job do
         create(:order, :completed, user: user, instrument: instrument,
                api_configuration: api_config, strategy: strategy, strategies_execution: execution)
 
-        service_double = instance_double(RuleEvaluationService, call: [])
-        expect(RuleEvaluationService).to receive(:new).with(
+        service_double = instance_double(TradingEngine::Rules::Evaluation, call: [])
+        expect(TradingEngine::Rules::Evaluation).to receive(:new).with(
           instruments: execution.instruments_pending_exit.distinct,
           rules: strategy.exit_rule
         ).and_return(service_double)
@@ -309,7 +309,7 @@ RSpec.describe Strategies::ScanExitRuleJob, type: :job do
         create(:order, :rejected, user: user, instrument: instrument,
                api_configuration: api_config, strategy: strategy, strategies_execution: execution)
 
-        expect(RuleEvaluationService).not_to receive(:new)
+        expect(TradingEngine::Rules::Evaluation).not_to receive(:new)
         described_class.new.perform(execution.id)
       end
 
@@ -320,7 +320,7 @@ RSpec.describe Strategies::ScanExitRuleJob, type: :job do
                api_configuration: api_config, strategy: strategy, strategies_execution: execution,
                parent_order_id: entry_order.id)
 
-        expect(RuleEvaluationService).not_to receive(:new)
+        expect(TradingEngine::Rules::Evaluation).not_to receive(:new)
         described_class.new.perform(execution.id)
       end
 
@@ -331,14 +331,14 @@ RSpec.describe Strategies::ScanExitRuleJob, type: :job do
                api_configuration: api_config, strategy: strategy, strategies_execution: execution,
                parent_order_id: entry_order.id)
 
-        service_double = instance_double(RuleEvaluationService, call: [])
-        expect(RuleEvaluationService).to receive(:new).and_return(service_double)
+        service_double = instance_double(TradingEngine::Rules::Evaluation, call: [])
+        expect(TradingEngine::Rules::Evaluation).to receive(:new).and_return(service_double)
 
         described_class.new.perform(execution.id)
       end
 
       it 'returns early when no orders exist' do
-        expect(RuleEvaluationService).not_to receive(:new)
+        expect(TradingEngine::Rules::Evaluation).not_to receive(:new)
         described_class.new.perform(execution.id)
       end
     end
@@ -362,7 +362,7 @@ RSpec.describe Strategies::ScanExitRuleJob, type: :job do
 
       it 'skips scan after 3 PM IST' do
         travel_to(Time.zone.local(2024, 1, 15, 15, 30, 0)) do
-          expect(RuleEvaluationService).not_to receive(:new)
+          expect(TradingEngine::Rules::Evaluation).not_to receive(:new)
           described_class.new.perform(execution.id)
         end
       end

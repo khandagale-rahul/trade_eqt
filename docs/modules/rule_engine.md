@@ -12,7 +12,7 @@ AST (nested hash with :op/:fn/:parameters)
 Validated AST
     ↓ Compiler (AST → execution plan + dependencies)
 Execution Plan + Dependencies hash
-    ↓ CandleLoaderService (SQL + Redis → candle data)
+    ↓ CandleLoader (SQL + Redis → candle data)
 Candle Data per instrument
     ↓ Executor (walks plan tree, evaluates per instrument)
 Array of matched instrument IDs
@@ -69,7 +69,7 @@ close('day', 0) > 100 || close('day', 0) < 50
 - **Entry**: `.call(ast)` (class method)
 - Transforms AST into execution plan with `:type` (binary/indicator)
 - Extracts dependencies: `{ [fn_name, interval] => max_offset }`
-  - Used by `CandleLoaderService` to know what data to load
+  - Used by `CandleLoader` to know what data to load
   - Default dependency if no params: `["close", "day"] => 1`
 
 ### Rules::Executor (`app/services/rules/executor.rb`)
@@ -88,7 +88,7 @@ close('day', 0) > 100 || close('day', 0) < 50
 - **Entry**: `.call` (instance method, returns Array of matched instrument IDs)
 - **Orchestrator** — ties the full pipeline together:
   1. Parse → Validate → Compile
-  2. Load candle data via `MarketData::CandleLoaderService` with compiled dependencies
+  2. Load candle data via `MarketData::CandleLoader` with compiled dependencies
   3. Evaluate per instrument in batches of 1500
   4. Return array of matching instrument IDs
 - Catches per-instrument errors and reports to Sentry
@@ -118,7 +118,7 @@ close('day', 0) > 100 || close('day', 0) < 50
 | `open` | `open.rb` | `value(interval, offset=0)` | Candle open price |
 | `high` | `high.rb` | `value(interval, offset=0)` | Candle high price |
 | `low` | `low.rb` | `value(interval, offset=0)` | Candle low price |
-| `ltp` | `ltp.rb` | `value()` | Live price from Redis (`zerodha:ltp:{id}`), falls back to previous day close if market closed |
+| `ltp` | `ltp.rb` | `value()` | Live price from Redis (`ltp:{id}`), falls back to previous day close if market closed |
 | `current_time` | `current_time.rb` | `value()` | `Time.now` |
 | `parse_time` | `parse_time.rb` | `value(hour, minute, second=0)` | `Time.now.change(hour:, minute:, second:)` |
 
@@ -148,7 +148,7 @@ close('day', 0) > 100 || close('day', 0) < 50
 | LTP | `spec/services/technical_indicators/ltp_spec.rb` |
 | CurrentTime | `spec/services/technical_indicators/current_time_spec.rb` |
 | ParseTime | `spec/services/technical_indicators/parse_time_spec.rb` |
-| CandleLoaderService | `spec/services/market_data/candle_loader_service_spec.rb` |
+| CandleLoader | `spec/services/market_data/candle_loader_service_spec.rb` |
 
 ## Key Patterns
 
@@ -157,5 +157,5 @@ close('day', 0) > 100 || close('day', 0) < 50
 - **Safe lambda operator map**: Operators mapped to lambdas, not eval'd strings
 - **Auto-discovery**: New indicators are automatically available just by adding a file
 - **Batch evaluation**: Instruments processed in batches of 1500 to limit memory usage
-- **Dependency extraction**: Compiler figures out what data is needed, CandleLoaderService loads only what's required
+- **Dependency extraction**: Compiler figures out what data is needed, CandleLoader loads only what's required
 - **Short-circuit evaluation**: `&&`/`||` skip unnecessary right-side evaluation
