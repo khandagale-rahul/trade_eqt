@@ -2,7 +2,7 @@ class Strategies::ScanEntryRuleJob
   include Sidekiq::Job
   include JobLoggable
 
-  queue_as :default
+  queue_as :strategy_execution
   sidekiq_options backtrace: true,
                   lock: :until_executed,
                   lock_args: :lock_args_method,

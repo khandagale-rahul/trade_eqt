@@ -2,7 +2,7 @@ class Orders::ProcessPostbackJob
   include Sidekiq::Job
   include JobLoggable
 
-  queue_as :default
+  queue_as :order_processing
   sidekiq_options backtrace: true, retry: 3
 
   def perform(api_config_id, params)

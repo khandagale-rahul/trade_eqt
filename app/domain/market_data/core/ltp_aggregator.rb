@@ -24,29 +24,27 @@ class MarketData::Core::LtpAggregator
     return 1
   LUA
 
-  def self.process(data, instrument_id)
-    price = data["last_price"].to_f
-    set_ltp(instrument_id, price)
+  def self.process_batch(ticks)
+    return if ticks.empty?
 
-    ts = Time.at(data["ts"].to_i)
-    set_ohlc(instrument_id, price, ts)
-  end
+    ltp_expiry = 7.hours.to_i # Some instruments have no ltp for extended periods, so we set a longer expiry to avoid premature deletion
 
-  def self.set_ltp(instrument_id, price)
-    # Keeping LTP expiry 7.hours as for some instruments in upper or lower circuit don't receive LTP frequently
-    # In worst case no LTP at all till session end.
-    TradeEqt.redis.setex("ltp:#{instrument_id}", 7.hours.to_i, price)
-  end
+    TradeEqt.redis.pipelined do |pipe|
+      ticks.each do |data, instrument_id|
+        next unless instrument_id
+        pipe.setex("ltp:#{instrument_id}", ltp_expiry, data["last_price"])
+      end
+    end
 
-  def self.set_ohlc(instrument_id, price, ts)
-    bucket = (ts.to_i / 300) * 300
+    TradeEqt.redis_stream.pipelined do |pipe|
+      ticks.each do |data, instrument_id|
+        next unless instrument_id
+        price = data["last_price"].to_f
+        bucket = (data["ts"].to_i / 300) * 300
+        key = "candle:5m:#{instrument_id}:#{bucket}"
 
-    key = "candle:5m:#{instrument_id}:#{bucket}"
-
-    TradeEqt.redis_stream.eval(
-      LUA_CANDLE_UPDATE,
-      keys: [ key ],
-      argv: [ price, Time.zone.now.to_i ]
-    )
+        pipe.eval(LUA_CANDLE_UPDATE, keys: [ key ], argv: [ price, Time.at(data["ts"].to_i) ])
+      end
+    end
   end
 end

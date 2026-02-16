@@ -15,7 +15,7 @@ Instance A (Trading Engine)          Instance B (PostgreSQL)       Instance C (M
 │   ├── Strategy execution                                        ├── Sidekiq-market-data (-c 3)
 │   ├── Order placement                                           │   ├── MarketData::Timeframe::Flush5mJob
 │   ├── Notifications                                             │   ├── WS HealthCheck/Start/Stop
-│   └── Instrument import                                         │   └── Maintenance::TrimTickStreamJob
+│   └── Instrument import                                         │   └── MarketData::Maintenance::TrimTickStreamJob
 └── Domain: rails-zero.in                                         └── Sidekiq-candle-sync (-c 1)
 ```
 

@@ -2,7 +2,7 @@ class Orders::StrategyExecutionJob
   include Sidekiq::Job
   include JobLoggable
 
-  queue_as :default
+  queue_as :order_processing
   sidekiq_options backtrace: true
 
   def perform(execution_id, rule_execution_id, signal_type, instrument_ids)

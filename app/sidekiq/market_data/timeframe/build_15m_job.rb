@@ -2,7 +2,7 @@ class MarketData::Timeframe::Build15mJob
   include Sidekiq::Job
   include JobLoggable
 
-  queue_as :default
+  queue_as :market_data
   sidekiq_options backtrace: true,
                   lock: :until_executed,
                   lock_args: :lock_args_method,

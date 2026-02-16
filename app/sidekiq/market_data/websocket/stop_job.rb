@@ -1,4 +1,4 @@
-class Websocket::StartJob
+class MarketData::Websocket::StopJob
   include Sidekiq::Job
   include JobLoggable
 
@@ -16,14 +16,14 @@ class Websocket::StartJob
 
     @redis_connection = TradeEqt.redis_ws
 
-    job_logger.info({ message: "Dispatching start commands to WebSocket processes" })
+    job_logger.info({ message: "Dispatching stop commands to WebSocket processes" })
 
     [ 1, 2 ].each do |batch|
-      @redis_connection.set("zerodha:ws#{batch}:command", "start")
-      job_logger.info({ message: "Sent start command", batch: batch })
+      @redis_connection.set("zerodha:ws#{batch}:command", "stop")
+      job_logger.info({ message: "Sent stop command", batch: batch })
     end
 
-    log_job_end(start_time: start_time, batches_started: 2)
+    log_job_end(start_time: start_time, batches_stopped: 2)
   rescue => e
     log_job_error(e)
     raise
