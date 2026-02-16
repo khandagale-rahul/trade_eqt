@@ -58,9 +58,11 @@ set :rvm_ruby_version, "3.4.5"
 set :trading_services, %w[
   puma
   sidekiq-default
+  sidekiq-order-processing
+  sidekiq-strategy-execution
 ]
 
-# Instance C (Market Data Engine) services
+# Instance B (Market Data Engine) services
 set :market_data_services, %w[
   sidekiq-market-data
   sidekiq-candle-sync
@@ -101,10 +103,22 @@ namespace :deploy do
     end
   end
 
+  task :restart_sidekiq_order_processing do
+    on roles(:app) do
+      execute :sudo, :systemctl, :restart, "sidekiq-order-processing"
+    end
+  end
+
+  task :restart_sidekiq_strategy_execution do
+    on roles(:app) do
+      execute :sudo, :systemctl, :restart, "sidekiq-strategy-execution"
+    end
+  end
+
   # ---------------------------------------------------------------------------
-  # Instance C — Market Data Engine
+  # Instance B — Market Data Engine
   # ---------------------------------------------------------------------------
-  desc "Restart all Instance C (Market Data Engine) services"
+  desc "Restart all Instance B (Market Data Engine) services"
   task :restart_market_data_services do
     on roles(:market_data) do
       fetch(:market_data_services).each do |service|
@@ -147,9 +161,9 @@ namespace :deploy do
     invoke "deploy:restart_market_data_services"
   end
 
-  desc "Migrate all databases (primary)"
+  desc "Migrate database (runs from Instance A, targets Instance C PostgreSQL)"
   task :migrate_all do
-    on roles(:db) do
+    on roles(:app), in: :sequence, wait: 1 do
       within release_path do
         with rails_env: fetch(:rails_env) do
           execute :bundle, :exec, :rails, "db:migrate"
@@ -165,8 +179,5 @@ end
 after "deploy:publishing", "deploy:migrate_all"
 after "deploy:publishing", "deploy:restart_puma"
 
-# Uncomment after Instance C is provisioned and market_data role is active:
-# after "deploy:publishing", "deploy:restart_market_data_services"
-
-# Uncomment to auto-restart sidekiq-default on Instance A after deploy:
-# after "deploy:publishing", "deploy:restart_sidekiq_default"
+after "deploy:publishing", "deploy:restart_market_data_services"
+after "deploy:publishing", "deploy:restart_sidekiq_default"

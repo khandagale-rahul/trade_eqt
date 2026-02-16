@@ -150,7 +150,7 @@ flowchart TB
 
     subgraph BACKGROUND["Sidekiq Background Jobs"]
         direction TB
-        FLUSH["CandleFlushJob<br/><i>Every 5 min</i>"]
+        FLUSH["Flush5mJob<br/><i>Every 1 min</i>"]
         SCHED["ScheduleExecutionJob<br/><i>Every 5 min</i>"]
         ENTRY["ScanEntryRuleJob"]
         EXIT["ScanExitRuleJob"]
@@ -160,7 +160,7 @@ flowchart TB
     subgraph CORE["Core Application"]
         direction TB
         RULE["Rule Engine<br/><i>Parser → Validator → Compiler → Executor</i>"]
-        CANDLE_SVC["CandleLoaderService<br/><i>Historical + Live Data</i>"]
+        CANDLE_SVC["CandleLoader<br/><i>Historical + Live Data</i>"]
         PLACE["Order PlaceService<br/><i>Adapter Pattern</i>"]
         POSTBACK_H["PostbackHandler<br/><i>Status Updates</i>"]
     end
@@ -227,7 +227,7 @@ flowchart TB
 %%{init: {'theme': 'dark'}}%%
 sequenceDiagram
     participant Cron as Cron (09:14)
-    participant StartJob as Websocket::StartJob
+    participant StartJob as MarketData::Websocket::StartJob
     participant Redis_WS as Redis DB 1
     participant Sup1 as zerodha_ws_1<br/>(Supervisor)
     participant Sup2 as zerodha_ws_2<br/>(Supervisor)
@@ -283,7 +283,7 @@ flowchart LR
 
     STREAM[("Redis Stream<br/>stream:ticks")]
     OHLC[("Redis Hash<br/>candle:5m:{id}:{bucket}")]
-    LTP[("Redis Key<br/>zerodha:ltp:{id}")]
+    LTP[("Redis Key<br/>ltp:{id}")]
 
     STREAM -->|"XREADGROUP<br/>count=1000, block=2s"| SC
     SC -->|"Process each tick"| AGG
@@ -291,11 +291,11 @@ flowchart LR
     AGG -->|"SET last_price<br/>(TTL 900s)"| LTP
     SC -->|"XACK"| STREAM
 
-    subgraph FlushPipeline["CandleFlushJob (Every 5 min)"]
-        FLUSH["CandleFlushJob<br/><i>Read previous bucket</i>"]
+    subgraph FlushPipeline["Flush5mJob (Every 1 min)"]
+        FLUSH["Flush5mJob<br/><i>Read previous bucket</i>"]
         DB_CANDLE[("DB: instruments_<br/>historical_candles")]
-        AGG_DAY["AggregateDayCandleJob<br/><i>Always</i>"]
-        AGG_15["Aggregate15MinCandleJob<br/><i>Every 15 min</i>"]
+        AGG_DAY["BuildDailyJob<br/><i>Always</i>"]
+        AGG_15["Build15mJob<br/><i>Always</i>"]
         SYNC["SyncHistoricalCandleJob<br/><i>Every hour</i>"]
     end
 
@@ -400,7 +400,7 @@ flowchart LR
         PARSE["1. Parser<br/><i>Ripper S-expression → AST</i><br/>{op: '>', left: {fn: 'close', params: ['day',1]}, right: 100}"]
         VALIDATE["2. Validator<br/><i>Check operators whitelist</i><br/><i>Check function names vs Registry</i><br/><i>Check argument count</i>"]
         COMPILE["3. Compiler<br/><i>AST → Execution Plan</i><br/><i>Extract data dependencies:</i><br/>{['close','day'] => 1, ['ltp'] => 0}"]
-        LOAD["4. CandleLoaderService<br/><i>SQL: ROW_NUMBER() OVER</i><br/><i>(PARTITION BY instrument_id</i><br/><i>ORDER BY timestamp DESC)</i><br/><i>+ Live LTP from Redis</i>"]
+        LOAD["4. CandleLoader<br/><i>SQL: ROW_NUMBER() OVER</i><br/><i>(PARTITION BY instrument_id</i><br/><i>ORDER BY timestamp DESC)</i><br/><i>+ Live LTP from Redis</i>"]
         EXEC["5. Executor<br/><i>Walk plan tree per instrument</i><br/><i>Evaluate indicators via Registry</i><br/><i>Apply operators → true/false</i>"]
     end
 
@@ -575,7 +575,7 @@ gantt
     Health Check (every 1 min)        :09:15, 15:30
 
     section Candle Persistence
-    CandleFlushJob (every 5 min)      :09:15, 15:30
+    Flush5mJob (every 1 min)           :09:15, 15:30
     Day Candle Aggregation            :09:15, 15:30
     15-min Candle Aggregation         :09:15, 15:30
 

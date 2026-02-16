@@ -1,7 +1,7 @@
 require 'rails_helper'
 require 'sidekiq/testing'
 
-RSpec.describe Zerodha::SyncHistoricalCandleJob, type: :job do
+RSpec.describe MarketData::SyncHistoricalCandleJob, type: :job do
   describe '#perform' do
     it 'includes Sidekiq::Job' do
       expect(described_class.ancestors).to include(Sidekiq::Job)
@@ -205,7 +205,7 @@ RSpec.describe Zerodha::SyncHistoricalCandleJob, type: :job do
 
         job.perform({ from_timestamp: 1.day.ago.to_s, to_timestamp: Time.now.to_s }.stringify_keys)
 
-        expect(logger).to have_received(:error).with(hash_including(message: "Zerodha API Configuration is missing"))
+        expect(logger).to have_received(:error).with(hash_including(message: "API Configuration is missing for zerodha"))
       end
     end
 
@@ -232,7 +232,7 @@ RSpec.describe Zerodha::SyncHistoricalCandleJob, type: :job do
 
         job.perform({ from_timestamp: 1.day.ago.to_s, to_timestamp: Time.now.to_s }.stringify_keys)
 
-        expect(logger).to have_received(:error).with(hash_including(message: "Zerodha API Configuration is missing"))
+        expect(logger).to have_received(:error).with(hash_including(message: "API Configuration is missing for zerodha"))
       end
     end
 

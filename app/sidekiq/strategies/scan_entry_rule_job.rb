@@ -2,11 +2,11 @@ class Strategies::ScanEntryRuleJob
   include Sidekiq::Job
   include JobLoggable
 
-  queue_as :default
+  queue_as :strategy_execution
   sidekiq_options backtrace: true,
                   lock: :until_executed,
                   lock_args: :lock_args_method,
-                  lock_timeout: 1.minutes.to_i,
+                  lock_timeout: 5.minutes.to_i,
                   on_conflict: { client: :log, server: :reject }
 
   def perform(execution_id)
@@ -31,7 +31,7 @@ class Strategies::ScanEntryRuleJob
 
     job_logger.info({ message: "Starting rule evaluation", instrument_count: instruments.size })
 
-    instrument_ids = RuleEvaluationService.new(
+    instrument_ids = TradingEngine::Rules::Evaluation.new(
       instruments: instruments,
       rules: strategy.entry_rule
     ).call

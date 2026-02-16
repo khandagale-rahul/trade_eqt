@@ -10,8 +10,8 @@ RSpec.describe RuleExecution, type: :model do
 
   describe 'timestamps' do
     before do
-      allow(Rules::Parser).to receive(:parse).and_return(double('AST'))
-      allow(Rules::Validator).to receive(:call).and_return(true)
+      allow(TradingEngine::Rules::Parser).to receive(:parse).and_return(double('AST'))
+      allow(TradingEngine::Rules::Validator).to receive(:call).and_return(true)
     end
 
     it 'sets created_at on create' do

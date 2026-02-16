@@ -13,7 +13,7 @@ Redis Stream (stream:ticks, XADD pipelined)
     ↓ XREADGROUP (candle_group consumer)
 tick_stream_consumer process
     ↓ Aggregator (Lua script, atomic OHLC update)
-Redis Hash (candle:5m:{id}:{bucket}) + Redis Key (zerodha:ltp:{id})
+Redis Hash (candle:5m:{id}:{bucket}) + Redis Key (ltp:{id})
 ```
 
 ## Bin Scripts
@@ -87,7 +87,7 @@ Redis Hash (candle:5m:{id}:{bucket}) + Redis Key (zerodha:ltp:{id})
   - New candle: sets o=h=l=c=price
   - Existing candle: h=max(h, price), l=min(l, price), c=price
   - Auto-expire: 900 seconds (15 minutes)
-- Also caches LTP: `zerodha:ltp:{instrument_id}` with 15-min TTL
+- Also caches LTP: `ltp:{instrument_id}` with 15-min TTL
 
 ## Background Jobs
 
@@ -112,7 +112,7 @@ All jobs: queue=default, lock=until_executed
 | `zerodha:ws{N}:command:description` | String | none | Optional restart reason |
 | `stream:ticks` | Stream | persistent | Incoming tick data |
 | `candle:5m:{instrument_id}:{bucket}` | Hash | 900s | 5-min OHLC (o, h, l, c, u fields) |
-| `zerodha:ltp:{instrument_id}` | String | 900s | Last traded price cache |
+| `ltp:{instrument_id}` | String | 900s | Last traded price cache |
 
 **Note**: Keys with `ws{N}` use Redis DB 1 (`REDIS_WS_URL`). All other keys use Redis DB 0 (`REDIS_URL`).
 
@@ -120,7 +120,7 @@ All jobs: queue=default, lock=until_executed
 
 - **Redis connection pool**: `config/initializers/redis_connection_pool.rb` — `TradeEqt.redis` (thread-safe via ConnectionPool::Wrapper)
 - **Stream consumer group**: `config/initializers/redis_streams.rb` — creates `candle_group` on `stream:ticks` (idempotent, catches BUSYGROUP)
-- **Trim job**: `TrimTickStreamJob` — cron maintenance job to trim old stream entries
+- **Trim job**: `MarketData::Maintenance::TrimTickStreamJob` — cron maintenance job to trim old stream entries
 
 ## Concerns
 

@@ -115,8 +115,8 @@ class Strategy < ApplicationRecord
   end
 
   def validate_rule(raw_rules)
-    ast = Rules::Parser.parse(raw_rules)
-    Rules::Validator.call(ast)
+    ast = TradingEngine::Rules::Parser.parse(raw_rules)
+    TradingEngine::Rules::Validator.call(ast)
   end
 
   def clear_redundant_pre_scan_data

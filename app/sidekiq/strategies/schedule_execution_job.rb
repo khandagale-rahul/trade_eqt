@@ -2,11 +2,11 @@ class Strategies::ScheduleExecutionJob
   include Sidekiq::Job
   include JobLoggable
 
-  queue_as :default
+  queue_as :strategy_execution
   sidekiq_options backtrace: true,
                   lock: :until_executed,
                   lock_args: :lock_args_method,
-                  lock_timeout: 1.minutes.to_i,
+                  lock_timeout: 5.minutes.to_i,
                   on_conflict: { client: :log, server: :reject }
 
   def perform

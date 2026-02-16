@@ -1,7 +1,7 @@
 require 'rails_helper'
 require 'sidekiq/testing'
 
-RSpec.describe Zerodha::Websocket::StartJob, type: :job do
+RSpec.describe MarketData::Websocket::StartJob, type: :job do
   describe '#perform' do
     let(:redis_mock) { instance_double(Redis) }
 

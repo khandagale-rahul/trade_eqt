@@ -1,11 +1,6 @@
-# Instance A — Trading Engine
-# Runs: Puma, Sidekiq (default queue), Nginx, Redis
-server "3.6.78.133", user: "ubuntu", roles: %w[app db web]
-
-# Instance C — Market Data Engine
-# Runs: zerodha_ws, tick_stream_consumer, Sidekiq (market_data + candle_sync queues), Redis (local streams)
-# Replace INSTANCE_C_IP with actual IP before first multi-instance deploy
-# server "INSTANCE_C_IP", user: "ubuntu", roles: %w[market_data]
+# Single Instance Deployment — All roles on one server (4GB RAM, 2 core minimum)
+# Runs: Puma, all Sidekiq queues, zerodha_ws, tick_stream_consumer, PostgreSQL, Redis, Nginx
+server "3.6.78.133", user: "ubuntu", roles: %w[app web market_data db]
 
 # Custom SSH Options
 set :ssh_options, {

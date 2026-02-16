@@ -35,7 +35,7 @@ module JobLoggable
 
     # Returns the file path for this job's log file
     # Examples:
-    #   DailyInstrumentDetailImportJob -> log/sidekiq/daily_instrument_detail_import_job.log
+    #   MarketData::DailyInstrumentDetailImportJob -> log/sidekiq/daily_instrument_detail_import_job.log
     #   Strategies::ScanEntryRuleJob -> log/sidekiq/strategies/scan_entry_rule_job.log
     def job_log_file_path
       base_path = Rails.root.join("log", "sidekiq")

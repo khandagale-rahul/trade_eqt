@@ -1,7 +1,7 @@
 require 'rails_helper'
 require 'sidekiq/testing'
 
-RSpec.describe Zerodha::CandleFlushJob, type: :job do
+RSpec.describe MarketData::Timeframe::Flush5mJob, type: :job do
   describe '#perform' do
     let(:redis_mock) { instance_double(Redis) }
     let(:bucket) { (1.minute.ago.to_i / 300) * 300 }
@@ -217,10 +217,10 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
       allow(redis_mock).to receive(:scan_each).and_return([].each)
 
       # Clear job queues
-      Zerodha::CandleFlushJob.clear
-      Zerodha::AggregateDayCandleJob.clear
-      Zerodha::Aggregate15MinuteCandleJob.clear
-      Zerodha::SyncHistoricalCandleJob.clear
+      MarketData::Timeframe::Flush5mJob.clear
+      MarketData::Timeframe::BuildDailyJob.clear
+      MarketData::Timeframe::Build15mJob.clear
+      MarketData::SyncHistoricalCandleJob.clear
 
       # Clear sidekiq-unique-jobs locks
       Sidekiq.redis { |conn| conn.flushdb }
@@ -229,7 +229,7 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
     it 'always enqueues AggregateDayCandleJob' do
       described_class.new.perform
 
-      expect(Zerodha::AggregateDayCandleJob.jobs.size).to eq(1)
+      expect(MarketData::Timeframe::BuildDailyJob.jobs.size).to eq(1)
     end
 
     context 'when current time is at a 15-minute boundary' do
@@ -237,7 +237,7 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
         travel_to(Time.current.change(min: 0)) do
           described_class.new.perform
 
-          expect(Zerodha::Aggregate15MinuteCandleJob.jobs.size).to eq(1)
+          expect(MarketData::Timeframe::Build15mJob.jobs.size).to eq(1)
         end
       end
 
@@ -245,7 +245,7 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
         travel_to(Time.current.change(min: 15)) do
           described_class.new.perform
 
-          expect(Zerodha::Aggregate15MinuteCandleJob.jobs.size).to eq(1)
+          expect(MarketData::Timeframe::Build15mJob.jobs.size).to eq(1)
         end
       end
 
@@ -253,7 +253,7 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
         travel_to(Time.current.change(min: 30)) do
           described_class.new.perform
 
-          expect(Zerodha::Aggregate15MinuteCandleJob.jobs.size).to eq(1)
+          expect(MarketData::Timeframe::Build15mJob.jobs.size).to eq(1)
         end
       end
 
@@ -261,7 +261,7 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
         travel_to(Time.current.change(min: 45)) do
           described_class.new.perform
 
-          expect(Zerodha::Aggregate15MinuteCandleJob.jobs.size).to eq(1)
+          expect(MarketData::Timeframe::Build15mJob.jobs.size).to eq(1)
         end
       end
 
@@ -269,7 +269,7 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
         travel_to(Time.current.change(min: 15)) do
           described_class.new.perform
 
-          expect(Zerodha::SyncHistoricalCandleJob.jobs.size).to eq(0)
+          expect(MarketData::SyncHistoricalCandleJob.jobs.size).to eq(0)
         end
       end
     end
@@ -279,7 +279,7 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
         travel_to(Time.current.change(min: 5)) do
           described_class.new.perform
 
-          expect(Zerodha::Aggregate15MinuteCandleJob.jobs.size).to eq(1)
+          expect(MarketData::Timeframe::Build15mJob.jobs.size).to eq(1)
         end
       end
 
@@ -287,7 +287,7 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
         travel_to(Time.current.change(min: 23)) do
           described_class.new.perform
 
-          expect(Zerodha::SyncHistoricalCandleJob.jobs.size).to eq(0)
+          expect(MarketData::SyncHistoricalCandleJob.jobs.size).to eq(0)
         end
       end
     end
@@ -297,8 +297,8 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
         travel_to(Time.current.change(hour: 10, min: 0)) do
           described_class.new.perform
 
-          expect(Zerodha::SyncHistoricalCandleJob.jobs.size).to eq(1)
-          job = Zerodha::SyncHistoricalCandleJob.jobs.first
+          expect(MarketData::SyncHistoricalCandleJob.jobs.size).to eq(1)
+          job = MarketData::SyncHistoricalCandleJob.jobs.first
           expect(job['args'].first).to have_key('from_timestamp')
         end
       end
@@ -307,7 +307,7 @@ RSpec.describe Zerodha::CandleFlushJob, type: :job do
         travel_to(Time.current.change(hour: 14, min: 0)) do
           described_class.new.perform
 
-          job = Zerodha::SyncHistoricalCandleJob.jobs.first
+          job = MarketData::SyncHistoricalCandleJob.jobs.first
           from_timestamp = Time.parse(job['args'].first['from_timestamp'])
           expect(from_timestamp.hour).to eq(9)
           expect(from_timestamp.min).to eq(15)

@@ -41,3 +41,6 @@
 
 # Capistrano deployment logs
 /log/capistrano.log
+
+# Ignore key files for decrypting credentials and more.
+/config/credentials/*.key

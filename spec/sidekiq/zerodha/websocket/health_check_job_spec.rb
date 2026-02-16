@@ -1,7 +1,7 @@
 require 'rails_helper'
 require 'sidekiq/testing'
 
-RSpec.describe Zerodha::Websocket::HealthCheckJob, type: :job do
+RSpec.describe MarketData::Websocket::HealthCheckJob, type: :job do
   describe '#perform' do
     let(:redis_mock) { instance_double(Redis) }
     let(:current_time) { Time.zone.local(2024, 1, 15, 10, 30, 0) }
@@ -63,7 +63,7 @@ RSpec.describe Zerodha::Websocket::HealthCheckJob, type: :job do
               allow(redis_mock).to receive(:get).with('zerodha:ws1:heartbeat').and_return((trading_time.to_i - 5).to_s)
               allow(redis_mock).to receive(:get).with('zerodha:ws2:heartbeat').and_return((trading_time.to_i - 5).to_s)
 
-              expect(Zerodha::Websocket::RestartJob).not_to receive(:perform_async)
+              expect(MarketData::Websocket::RestartJob).not_to receive(:perform_async)
 
               described_class.new.perform
             end
@@ -76,7 +76,7 @@ RSpec.describe Zerodha::Websocket::HealthCheckJob, type: :job do
               allow(redis_mock).to receive(:get).with('zerodha:ws1:heartbeat').and_return((trading_time.to_i - 15).to_s)
               allow(redis_mock).to receive(:get).with('zerodha:ws2:heartbeat').and_return((trading_time.to_i - 5).to_s)
 
-              expect(Zerodha::Websocket::RestartJob).to receive(:perform_async).with({ 'batch' => 1 })
+              expect(MarketData::Websocket::RestartJob).to receive(:perform_async).with({ 'batch' => 1 })
 
               described_class.new.perform
             end
@@ -86,7 +86,7 @@ RSpec.describe Zerodha::Websocket::HealthCheckJob, type: :job do
             travel_to(trading_time) do
               allow(redis_mock).to receive(:get).with('zerodha:ws1:heartbeat').and_return((trading_time.to_i - 15).to_s)
               allow(redis_mock).to receive(:get).with('zerodha:ws2:heartbeat').and_return((trading_time.to_i - 5).to_s)
-              allow(Zerodha::Websocket::RestartJob).to receive(:perform_async)
+              allow(MarketData::Websocket::RestartJob).to receive(:perform_async)
 
               described_class.new.perform
 
@@ -104,7 +104,7 @@ RSpec.describe Zerodha::Websocket::HealthCheckJob, type: :job do
               allow(redis_mock).to receive(:get).with('zerodha:ws1:heartbeat').and_return((trading_time.to_i - 5).to_s)
               allow(redis_mock).to receive(:get).with('zerodha:ws2:heartbeat').and_return((trading_time.to_i - 15).to_s)
 
-              expect(Zerodha::Websocket::RestartJob).to receive(:perform_async).with({ 'batch' => 2 })
+              expect(MarketData::Websocket::RestartJob).to receive(:perform_async).with({ 'batch' => 2 })
 
               described_class.new.perform
             end
@@ -117,8 +117,8 @@ RSpec.describe Zerodha::Websocket::HealthCheckJob, type: :job do
               allow(redis_mock).to receive(:get).with('zerodha:ws1:heartbeat').and_return((trading_time.to_i - 15).to_s)
               allow(redis_mock).to receive(:get).with('zerodha:ws2:heartbeat').and_return((trading_time.to_i - 15).to_s)
 
-              expect(Zerodha::Websocket::RestartJob).to receive(:perform_async).with({ 'batch' => 1 })
-              expect(Zerodha::Websocket::RestartJob).to receive(:perform_async).with({ 'batch' => 2 })
+              expect(MarketData::Websocket::RestartJob).to receive(:perform_async).with({ 'batch' => 1 })
+              expect(MarketData::Websocket::RestartJob).to receive(:perform_async).with({ 'batch' => 2 })
 
               described_class.new.perform
             end
@@ -131,8 +131,8 @@ RSpec.describe Zerodha::Websocket::HealthCheckJob, type: :job do
               allow(redis_mock).to receive(:get).with('zerodha:ws1:heartbeat').and_return(nil)
               allow(redis_mock).to receive(:get).with('zerodha:ws2:heartbeat').and_return(nil)
 
-              expect(Zerodha::Websocket::RestartJob).to receive(:perform_async).with({ 'batch' => 1 })
-              expect(Zerodha::Websocket::RestartJob).to receive(:perform_async).with({ 'batch' => 2 })
+              expect(MarketData::Websocket::RestartJob).to receive(:perform_async).with({ 'batch' => 1 })
+              expect(MarketData::Websocket::RestartJob).to receive(:perform_async).with({ 'batch' => 2 })
 
               described_class.new.perform
             end
@@ -149,7 +149,7 @@ RSpec.describe Zerodha::Websocket::HealthCheckJob, type: :job do
 
         it 'does not trigger any restarts' do
           travel_to(non_trading_time) do
-            expect(Zerodha::Websocket::RestartJob).not_to receive(:perform_async)
+            expect(MarketData::Websocket::RestartJob).not_to receive(:perform_async)
 
             described_class.new.perform
           end
