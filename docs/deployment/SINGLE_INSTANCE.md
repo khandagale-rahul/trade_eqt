@@ -45,8 +45,13 @@ This guide consolidates all three roles (Trading Engine, Market Data Engine, Pos
 ### 1. Install Ruby 3.4.5 via RVM (system-wide)
 
 ```bash
-curl -sSL https://get.rvm.io | sudo bash -s stable
-sudo usermod -aG rvm ubuntu
+sudo apt-get install software-properties-common
+sudo apt-add-repository -y ppa:rael-gc/rvm
+sudo apt-get update
+sudo apt-get install rvm
+
+sudo usermod -a -G rvm $USER
+
 # Reload shell or login again, then:
 rvm install 3.4.5
 rvm use 3.4.5 --default
@@ -370,49 +375,21 @@ sudo systemctl enable puma \
 
 ## Nginx Configuration
 
-### /etc/nginx/sites-available/trade_eqt
+### /etc/nginx/sites-available/trade_eqt (initial HTTP-only config)
+
+Start with HTTP-only so nginx can start before SSL certificates exist. Certbot will add the SSL configuration automatically.
 
 ```nginx
 upstream puma_trade_eqt {
   server unix:///var/www/trade_eqt/shared/tmp/sockets/puma.sock fail_timeout=0;
 }
 
-# Redirect HTTP to HTTPS
 server {
   listen 80;
   listen [::]:80;
   server_name rails-zero.in www.rails-zero.in;
 
-  location /.well-known/acme-challenge/ {
-    root /var/www/certbot;
-  }
-
-  location / {
-    return 301 https://$server_name$request_uri;
-  }
-}
-
-# HTTPS server
-server {
-  listen 443 ssl http2;
-  listen [::]:443 ssl http2;
-  server_name rails-zero.in www.rails-zero.in;
-
   root /var/www/trade_eqt/current/public;
-
-  ssl_certificate /etc/letsencrypt/live/rails-zero.in/fullchain.pem;
-  ssl_certificate_key /etc/letsencrypt/live/rails-zero.in/privkey.pem;
-
-  ssl_protocols TLSv1.2 TLSv1.3;
-  ssl_prefer_server_ciphers on;
-  ssl_ciphers 'ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:DHE-RSA-AES128-GCM-SHA256:DHE-RSA-AES256-GCM-SHA384';
-  ssl_session_cache shared:SSL:10m;
-  ssl_session_timeout 10m;
-  ssl_session_tickets off;
-
-  add_header X-Frame-Options "SAMEORIGIN" always;
-  add_header X-Content-Type-Options "nosniff" always;
-  add_header X-XSS-Protection "1; mode=block" always;
 
   client_max_body_size 100M;
 
@@ -463,8 +440,16 @@ sudo systemctl reload nginx
 
 ### SSL Certificate
 
+Certbot will obtain the certificate and automatically modify the nginx config to add the HTTPS server block, SSL directives, and HTTP-to-HTTPS redirect.
+
 ```bash
 sudo certbot --nginx -d rails-zero.in -d www.rails-zero.in
+```
+
+Verify the final config after certbot:
+```bash
+sudo nginx -t
+sudo systemctl reload nginx
 ```
 
 ## Environment Configuration
@@ -489,6 +474,31 @@ REDIS_WS_URL=redis://127.0.0.1:6379/2
 
 SECRET_KEY_BASE=<generate with: rails secret>
 ```
+
+### Add database.yml
+```bash
+mkdir -p /var/www/trade_eqt/shared/config
+nano /var/www/trade_eqt/shared/config/database.yml
+```
+add following
+```
+production:
+  primary:
+    url: postgresql://<user-name>:<password>@<IP>:5432/trade_eqt_production
+  cache:
+    adapter: sqlite3
+    database: storage/production_cache.sqlite3
+    migrations_paths: db/cache_migrate
+  queue:
+    adapter: sqlite3
+    database: storage/production_queue.sqlite3
+    migrations_paths: db/queue_migrate
+  cable:
+    adapter: sqlite3
+    database: storage/production_cable.sqlite3
+    migrations_paths: db/cable_migrate
+```
+
 
 ### Upload Credentials
 
