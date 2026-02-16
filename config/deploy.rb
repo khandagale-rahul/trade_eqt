@@ -161,9 +161,9 @@ namespace :deploy do
     invoke "deploy:restart_market_data_services"
   end
 
-  desc "Migrate all databases (primary)"
+  desc "Migrate database (runs from Instance A, targets Instance C PostgreSQL)"
   task :migrate_all do
-    on roles(:db) do
+    on roles(:app), in: :sequence, wait: 1 do
       within release_path do
         with rails_env: fetch(:rails_env) do
           execute :bundle, :exec, :rails, "db:migrate"

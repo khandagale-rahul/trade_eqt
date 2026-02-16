@@ -37,11 +37,14 @@ RSpec.describe MarketData::Brokers::Zerodha::Tick::Manager do
       expect(MarketData::Brokers::Zerodha::Tick::Parser).to have_received(:call).with('binary_data')
     end
 
-    it 'publishes ticks to stream producer' do
+    it 'publishes normalized ticks to stream producer' do
       handler = described_class.new('binary_data', time)
       handler.call
 
-      expect(MarketData::Core::StreamProducer).to have_received(:publish_batch).with(ticks, time)
+      expected_ticks = ticks.map do |tick|
+        { broker: :zerodha, instrument_token: tick[:instrument_token], last_price: tick[:last_price], mode: tick[:mode], ts: time.to_i }
+      end
+      expect(MarketData::Core::StreamProducer).to have_received(:publish_batch).with(expected_ticks)
     end
 
     context 'when no ticks are parsed' do

@@ -18,13 +18,14 @@ class MarketData::Maintenance::TrimTickStreamJob
     log_job_start
     start_time = Time.zone.now
 
-    job_logger.info({ message: "Trimming tick stream", max_length: 1_000_000 })
+    max_length = 500_000
+    job_logger.info({ message: "Trimming tick stream", max_length: max_length })
 
     entries_before = TradeEqt.redis_stream.xlen("stream:ticks")
 
     trimmed = TradeEqt.redis_stream.xtrim(
       "stream:ticks",
-      1_000_000,
+      max_length,
       approximate: true
     )
 

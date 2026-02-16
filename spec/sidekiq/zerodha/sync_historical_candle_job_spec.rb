@@ -205,7 +205,7 @@ RSpec.describe MarketData::SyncHistoricalCandleJob, type: :job do
 
         job.perform({ from_timestamp: 1.day.ago.to_s, to_timestamp: Time.now.to_s }.stringify_keys)
 
-        expect(logger).to have_received(:error).with(hash_including(message: "Zerodha API Configuration is missing"))
+        expect(logger).to have_received(:error).with(hash_including(message: "API Configuration is missing for zerodha"))
       end
     end
 
@@ -232,7 +232,7 @@ RSpec.describe MarketData::SyncHistoricalCandleJob, type: :job do
 
         job.perform({ from_timestamp: 1.day.ago.to_s, to_timestamp: Time.now.to_s }.stringify_keys)
 
-        expect(logger).to have_received(:error).with(hash_including(message: "Zerodha API Configuration is missing"))
+        expect(logger).to have_received(:error).with(hash_including(message: "API Configuration is missing for zerodha"))
       end
     end
 

@@ -6,7 +6,7 @@
 
 | Service | Command | Concurrency |
 |---------|---------|-------------|
-| **web** (Puma) | `bundle exec puma -C config/puma.rb` | 1 worker, 3 threads |
+| **web** (Puma) | `bundle exec puma -C config/puma.rb` | 2 workers, 3 threads |
 | **sidekiq-default** | `bundle exec sidekiq -q default -c 1` | 1 worker |
 | **sidekiq-order-processing** | `bundle exec sidekiq -q order_processing -c 2` | 2 workers |
 | **sidekiq-strategy-execution** | `bundle exec sidekiq -q strategy_execution -c 2` | 2 workers |
@@ -28,7 +28,7 @@
   - DB 0 (`REDIS_URL`): App cache, LTP storage
   - DB 1 (`SIDEKIQ_REDIS_URL`): Sidekiq jobs, cron, unique locks
   - DB 2 (`REDIS_WS_URL`): WebSocket coordination (commands, heartbeats, status)
-- **PostgreSQL** — primary database
+- **PostgreSQL** — on Instance C (remote, accessed via private IP)
 - **Domain:** rails-zero.in
 
 ## Server Prerequisites
@@ -44,17 +44,11 @@ rvm use 3.4.5 --default
 gem install bundler
 ```
 
-### 2. Install PostgreSQL
+### 2. Install PostgreSQL Client
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y postgresql postgresql-contrib libpq-dev
-sudo systemctl enable postgresql
-sudo systemctl start postgresql
-
-# Create database user
-sudo -u postgres createuser -s ubuntu
-sudo -u postgres psql -c "ALTER USER ubuntu WITH PASSWORD '<db_password>';"
+sudo apt-get install -y postgresql-client libpq-dev
 ```
 
 ### 3. Install Redis
@@ -330,10 +324,10 @@ sudo certbot --nginx -d rails-zero.in -d www.rails-zero.in
 RAILS_ENV=production
 RACK_ENV=production
 
-# PostgreSQL (local)
-DATABASE_HOST=127.0.0.1
+# PostgreSQL (remote, Instance C)
+DATABASE_HOST=<INSTANCE_C_PRIVATE_IP>
 DATABASE_PORT=5432
-DATABASE_USERNAME=ubuntu
+DATABASE_USERNAME=<db_user>
 DATABASE_PASSWORD=<db_password>
 
 # Redis (local, 3 databases)
@@ -365,7 +359,7 @@ bundle exec cap production deploy
 
 ### 2. Setup Database (first time only)
 
-SSH into Instance A:
+SSH into Instance A (code runs here, connects to Instance C PostgreSQL):
 ```bash
 cd /var/www/trade_eqt/current
 RAILS_ENV=production bundle exec rails db:create db:migrate db:seed
@@ -381,10 +375,9 @@ sudo systemctl start puma sidekiq-default sidekiq-order-processing sidekiq-strat
 
 | Process | Estimated Memory |
 |---------|-----------------|
-| PostgreSQL | ~200 MB |
-| Redis | ~100 MB |
+| Redis (serves both Instance A and B) | ~200 MB |
 | Nginx | ~20 MB |
-| Puma (1 worker, 3 threads) | ~300 MB |
+| Puma (2 workers, 3 threads) | ~400 MB |
 | Sidekiq default (-c 1) | ~150 MB |
 | Sidekiq order-processing (-c 2) | ~200 MB |
 | Sidekiq strategy-execution (-c 2) | ~200 MB |
@@ -440,7 +433,8 @@ sudo systemctl status puma sidekiq-default sidekiq-order-processing sidekiq-stra
 ### Database Backup
 
 ```bash
-pg_dump -U ubuntu -h 127.0.0.1 trade_eqt_production > backup_$(date +%Y%m%d).sql
+# Run from Instance A (connects to Instance C)
+pg_dump -U <db_user> -h <INSTANCE_C_PRIVATE_IP> trade_eqt_production > backup_$(date +%Y%m%d).sql
 ```
 
 ## Verification Checklist
@@ -449,7 +443,7 @@ pg_dump -U ubuntu -h 127.0.0.1 trade_eqt_production > backup_$(date +%Y%m%d).sql
 2. SSL certificate valid (green padlock)
 3. All 4 services running: `sudo systemctl status puma sidekiq-default sidekiq-order-processing sidekiq-strategy-execution`
 4. Redis accessible: `redis-cli -a <password> ping`
-5. Database connection: `RAILS_ENV=production bundle exec rails console` → `ActiveRecord::Base.connection.active?`
+5. Database connection (Instance C): `RAILS_ENV=production bundle exec rails console` → `ActiveRecord::Base.connection.active?`
 6. Sidekiq queues visible at `/sidekiq` — 3 queues active (default, order_processing, strategy_execution)
 7. Cron jobs registered: check Sidekiq-Cron UI
 

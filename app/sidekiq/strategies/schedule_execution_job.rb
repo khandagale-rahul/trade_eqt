@@ -6,7 +6,7 @@ class Strategies::ScheduleExecutionJob
   sidekiq_options backtrace: true,
                   lock: :until_executed,
                   lock_args: :lock_args_method,
-                  lock_timeout: 1.minutes.to_i,
+                  lock_timeout: 5.minutes.to_i,
                   on_conflict: { client: :log, server: :reject }
 
   def perform

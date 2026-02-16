@@ -6,7 +6,7 @@ require "sidekiq-unique-jobs"
 SidekiqUniqueJobs.configure do |config|
   config.enabled = true
   config.debug_lua = false
-  config.lock_ttl = 7200 # 2 hours default TTL for locks
+  config.lock_ttl = 1800 # 30 minutes default TTL for locks
   config.max_history = 1000
 end
 

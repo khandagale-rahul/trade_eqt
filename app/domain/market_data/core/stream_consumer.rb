@@ -20,6 +20,8 @@ class MarketData::Core::StreamConsumer
     @mapping_refreshed_at = Time.zone.now
     log_info "Loaded instrument mappings", count: @mapping.size
 
+    recover_pending_entries
+
     messages_processed = 0
     last_log_time = Time.zone.now
 
@@ -65,6 +67,47 @@ class MarketData::Core::StreamConsumer
   end
 
   private
+
+  # On startup, reprocess any entries that were read but not ACKed (e.g. crash during previous run).
+  # Uses "0" as the start ID to read pending entries for this consumer.
+  def recover_pending_entries
+    recovered = 0
+
+    loop do
+      entries = TradeEqt.redis_stream.xreadgroup(
+        GROUP,
+        CONSUMER,
+        "stream:ticks",
+        "0",
+        count: 1000
+      )
+
+      break unless entries
+
+      has_messages = false
+      entries.each do |_stream, messages|
+        break if messages.empty?
+        has_messages = true
+
+        ack_ids = []
+        ticks = []
+
+        messages.each do |id, data|
+          instrument_id = @mapping.dig(data["broker"], data["instrument_token"])
+          ticks << [ data, instrument_id ]
+          ack_ids << id
+          recovered += 1
+        end
+
+        MarketData::Core::LtpAggregator.process_batch(ticks)
+        TradeEqt.redis_stream.xack("stream:ticks", GROUP, *ack_ids) if ack_ids.any?
+      end
+
+      break unless has_messages
+    end
+
+    log_info "Recovered pending entries", count: recovered if recovered > 0
+  end
 
   def token_instrument_mapping
     {
