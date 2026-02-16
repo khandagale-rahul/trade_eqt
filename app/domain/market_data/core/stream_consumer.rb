@@ -39,11 +39,16 @@ class MarketData::Core::StreamConsumer
 
       entries.each do |_stream, messages|
         ack_ids = []
+        ticks = []
+
         messages.each do |id, data|
-          MarketData::Core::LtpAggregator.process(data, @mapping.dig(data["broker"], data["instrument_token"]))
+          instrument_id = @mapping.dig(data["broker"], data["instrument_token"])
+          ticks << [ data, instrument_id ]
           ack_ids << id
           messages_processed += 1
         end
+
+        MarketData::Core::LtpAggregator.process_batch(ticks)
         TradeEqt.redis_stream.xack("stream:ticks", GROUP, *ack_ids) if ack_ids.any?
       end
 

@@ -1,4 +1,4 @@
-class Maintenance::TrimTickStreamJob
+class MarketData::Maintenance::TrimTickStreamJob
   include Sidekiq::Job
   include JobLoggable
 

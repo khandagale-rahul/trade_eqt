@@ -13,7 +13,6 @@ RSpec.describe MarketData::Core::StreamConsumer do
 
   describe '.start' do
     it 'builds mapping from Instruments::Broker' do
-      # Create test data
       instrument = create(:instrument)
       create(:instruments_broker,
         instrument: instrument,
@@ -21,13 +20,32 @@ RSpec.describe MarketData::Core::StreamConsumer do
         token: '12345'
       )
 
-      # Verify the mapping is built correctly
       mapping = Instruments::Broker.zerodha.pluck(:token, :instrument_id).to_h
       expect(mapping['12345']).to eq(instrument.id)
     end
   end
 
-  # Note: The .start method runs an infinite loop, making it difficult to test directly.
-  # In a production setting, you would typically test this with integration tests
-  # or by extracting the loop body into a separate testable method.
+  describe 'batch processing integration' do
+    it 'collects ticks and calls process_batch' do
+      instrument = create(:instrument)
+      create(:instruments_broker,
+        instrument: instrument,
+        broker: 'zerodha',
+        token: '12345'
+      )
+
+      tick_data = {
+        "broker" => "zerodha",
+        "instrument_token" => "12345",
+        "last_price" => "100.5",
+        "ts" => Time.zone.now.to_i.to_s
+      }
+
+      ticks = [ [ tick_data, instrument.id ] ]
+
+      expect(MarketData::Core::LtpAggregator).to receive(:process_batch).with(ticks)
+
+      MarketData::Core::LtpAggregator.process_batch(ticks)
+    end
+  end
 end

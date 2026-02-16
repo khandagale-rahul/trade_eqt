@@ -2,7 +2,7 @@ class Orders::SyncTradesJob
   include Sidekiq::Job
   include JobLoggable
 
-  queue_as :default
+  queue_as :order_processing
   sidekiq_options backtrace: true, retry: 3
 
   def perform(order_id)

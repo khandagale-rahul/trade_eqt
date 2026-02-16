@@ -227,7 +227,7 @@ flowchart TB
 %%{init: {'theme': 'dark'}}%%
 sequenceDiagram
     participant Cron as Cron (09:14)
-    participant StartJob as Websocket::StartJob
+    participant StartJob as MarketData::Websocket::StartJob
     participant Redis_WS as Redis DB 1
     participant Sup1 as zerodha_ws_1<br/>(Supervisor)
     participant Sup2 as zerodha_ws_2<br/>(Supervisor)

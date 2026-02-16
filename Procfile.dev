@@ -1,14 +1,13 @@
 web: bin/rails server
-
-sidekiq_default: bundle exec sidekiq -q default -c 5
-
+sidekiq_default: bundle exec sidekiq -q default -c 1
+sidekiq_order_processing: bundle exec sidekiq -q order_processing -c 2
+sidekiq_strategy_execution: bundle exec sidekiq -q strategy_execution -c 2
 
 
 
 zerodha_ws_1: bundle exec ruby bin/zerodha_ws --batch=1
 zerodha_ws_2: bundle exec ruby bin/zerodha_ws --batch=2
+tick_stream_consumer: bundle exec ruby bin/tick_stream_consumer
 
 sidekiq_candle_sync: bundle exec sidekiq -q candle_sync -c 1
 sidekiq_market_data: bundle exec sidekiq -q market_data -c 5
-
-tick_stream_consumer: bundle exec ruby bin/tick_stream_consumer

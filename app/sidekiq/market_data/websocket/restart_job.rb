@@ -1,4 +1,4 @@
-class Websocket::RestartJob
+class MarketData::Websocket::RestartJob
   include Sidekiq::Job
   include JobLoggable
 

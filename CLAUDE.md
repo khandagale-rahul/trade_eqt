@@ -118,7 +118,7 @@ Remaining services in `app/services/`:
 Sidekiq jobs in `app/sidekiq/`:
 
 - **MarketData::DailyInstrumentDetailImportJob**: Cron job to refresh instrument data daily
-- **Maintenance::TrimTickStreamJob**: Cron job to clean up old tick data from Redis Stream
+- **MarketData::Maintenance::TrimTickStreamJob**: Cron job to clean up old tick data from Redis Stream
 - **Strategies/**: Strategy execution jobs
   - `ScheduleExecutionJob`: Creates daily execution records for deployed strategies
   - `ScanEntryRuleJob`: Evaluates entry rules against strategy instruments
@@ -139,7 +139,7 @@ Cron jobs configured in `config/schedule.yml` (Sidekiq-Cron settings in `config/
 - `default` (10 workers): All jobs except candle sync
 - `candle_sync` (1 worker): `MarketData::SyncHistoricalCandleJob` only — intentionally single-threaded due to Zerodha API rate limits
 
-**Cron Namespaces:** `default` and `maintenance`. Jobs in `config/schedule.yml` with `namespace: maintenance` (e.g., `Maintenance::TrimTickStreamJob`, `Logs::RotateJob`) won't appear in the default Sidekiq-Cron UI tab.
+**Cron Namespaces:** `default` and `maintenance`. Jobs in `config/schedule.yml` with `namespace: maintenance` (e.g., `MarketData::Maintenance::TrimTickStreamJob`, `Logs::RotateJob`) won't appear in the default Sidekiq-Cron UI tab.
 
 ### Real-Time Data Pipeline
 
