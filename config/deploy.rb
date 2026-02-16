@@ -179,8 +179,5 @@ end
 after "deploy:publishing", "deploy:migrate_all"
 after "deploy:publishing", "deploy:restart_puma"
 
-# Uncomment after Instance B is provisioned and market_data role is active:
-# after "deploy:publishing", "deploy:restart_market_data_services"
-
-# Uncomment to auto-restart sidekiq-default on Instance A after deploy:
-# after "deploy:publishing", "deploy:restart_sidekiq_default"
+after "deploy:publishing", "deploy:restart_market_data_services"
+after "deploy:publishing", "deploy:restart_sidekiq_default"
