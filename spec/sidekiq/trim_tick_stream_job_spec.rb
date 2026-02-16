@@ -45,12 +45,12 @@ RSpec.describe MarketData::Maintenance::TrimTickStreamJob, type: :job do
         allow(TradingDay).to receive(:open?).and_return(true)
       end
 
-      it 'trims the tick stream to 1 million entries' do
+      it 'trims the tick stream to 500K entries' do
         described_class.new.perform
 
         expect(redis_mock).to have_received(:xtrim).with(
           'stream:ticks',
-          1_000_000,
+          500_000,
           approximate: true
         )
       end

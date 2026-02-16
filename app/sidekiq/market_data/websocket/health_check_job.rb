@@ -37,6 +37,11 @@ class MarketData::Websocket::HealthCheckJob
       end
     end
 
+    # Schedule a mid-interval check 30s from now to reduce the detection gap.
+    # Cron fires every 60s; this gives us ~30s effective check interval.
+    # The until_executed lock on the cron-triggered run will have released by then.
+    self.class.perform_in(30)
+
     log_job_end(start_time: start_time, unhealthy_batches: unhealthy_batches)
   rescue => e
     log_job_error(e)

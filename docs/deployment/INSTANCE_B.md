@@ -33,7 +33,7 @@
 - **Redis (local)** — DB 0: tick streams (`stream:ticks`), in-flight candle hashes (`candle:5m:*`)
 - **Redis (remote, Instance A)** — Sidekiq jobs (DB 1), LTP writes (DB 0), WS coordination (DB 2)
 - No Nginx needed on this instance
-- No PostgreSQL needed locally (connects to Instance A)
+- No PostgreSQL needed locally (connects to Instance C)
 
 ### Redis Topology
 
@@ -245,8 +245,8 @@ sudo systemctl enable zerodha-ws-1 zerodha-ws-2 tick-stream-consumer sidekiq-can
 RAILS_ENV=production
 RACK_ENV=production
 
-# PostgreSQL (remote, Instance A)
-DATABASE_HOST=<INSTANCE_A_PRIVATE_IP>
+# PostgreSQL (remote, Instance C)
+DATABASE_HOST=<INSTANCE_C_PRIVATE_IP>
 DATABASE_PORT=5432
 DATABASE_USERNAME=ubuntu
 DATABASE_PASSWORD=<db_password>
@@ -410,10 +410,13 @@ sudo systemctl restart zerodha-ws-1 zerodha-ws-2 tick-stream-consumer sidekiq-ca
 ## Network Requirements
 
 Instance B needs outbound access to:
-- **Instance A** (private IP): Redis on port 6379, PostgreSQL on port 5432
+- **Instance A** (private IP): Redis on port 6379
+- **Instance C** (private IP): PostgreSQL on port 5432
 - **Zerodha API**: `wss://ws.kite.trade` (WebSocket), `https://api.kite.trade` (REST)
 - **GitHub**: `github.com` port 22 (for Capistrano deploys)
 
 Instance A security group must allow inbound from Instance B:
 - TCP 6379 (Redis)
+
+Instance C security group must allow inbound from Instance A and Instance B:
 - TCP 5432 (PostgreSQL)

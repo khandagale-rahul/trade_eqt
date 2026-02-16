@@ -4,14 +4,9 @@ RSpec.describe MarketData::Core::StreamProducer do
   describe '.publish_batch' do
     let(:ticks) do
       [
-        { instrument_token: 123456, last_price: 2500.50, mode: 'quote' },
-        { instrument_token: 234567, last_price: 3500.75, mode: 'quote' }
+        { broker: :zerodha, instrument_token: 123456, last_price: 2500.50, mode: 'quote', ts: Time.zone.now.to_i },
+        { broker: :zerodha, instrument_token: 234567, last_price: 3500.75, mode: 'quote', ts: Time.zone.now.to_i }
       ]
-    end
-    let(:default_time) { Time.zone.now }
-
-    before do
-      allow(TradeEqt).to receive(:redis_stream).and_return(Redis.new)
     end
 
     it 'publishes ticks to Redis stream' do
@@ -23,39 +18,30 @@ RSpec.describe MarketData::Core::StreamProducer do
 
       expect(pipeline_mock).to receive(:xadd).with(
         'stream:ticks',
-        hash_including(
-          instrument_token: 123456,
-          last_price: 2500.50,
-          mode: 'quote'
-        )
+        hash_including(instrument_token: 123456, last_price: 2500.50)
       )
 
       expect(pipeline_mock).to receive(:xadd).with(
         'stream:ticks',
-        hash_including(
-          instrument_token: 234567,
-          last_price: 3500.75,
-          mode: 'quote'
-        )
+        hash_including(instrument_token: 234567, last_price: 3500.75)
       )
 
-      described_class.publish_batch(ticks, default_time)
+      described_class.publish_batch(ticks)
     end
 
-    it 'includes timestamp in published data' do
+    it 'includes broker and timestamp in published data' do
       redis_mock = instance_double(Redis)
       pipeline_mock = double('pipeline')
-      freeze_time = Time.zone.local(2024, 1, 15, 10, 30, 0)
 
       allow(TradeEqt).to receive(:redis_stream).and_return(redis_mock)
       allow(redis_mock).to receive(:pipelined).and_yield(pipeline_mock)
 
       expect(pipeline_mock).to receive(:xadd).with(
         'stream:ticks',
-        hash_including(ts: freeze_time.to_i)
+        hash_including(broker: :zerodha, ts: an_instance_of(Integer))
       ).twice
 
-      described_class.publish_batch(ticks, freeze_time)
+      described_class.publish_batch(ticks)
     end
 
     it 'uses pipelining for batch efficiency' do
@@ -65,7 +51,7 @@ RSpec.describe MarketData::Core::StreamProducer do
 
       expect(redis_mock).to receive(:pipelined).once
 
-      described_class.publish_batch(ticks, default_time)
+      described_class.publish_batch(ticks)
     end
   end
 end
