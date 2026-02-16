@@ -24,10 +24,9 @@
 ## Infrastructure
 
 - **Nginx** — reverse proxy with SSL (Let's Encrypt)
-- **Redis** — 3 databases:
+- **Redis** — 2 databases:
   - DB 0 (`REDIS_URL`): App cache, LTP storage
   - DB 1 (`SIDEKIQ_REDIS_URL`): Sidekiq jobs, cron, unique locks
-  - DB 2 (`REDIS_WS_URL`): WebSocket coordination (commands, heartbeats, status)
 - **PostgreSQL** — on Instance C (remote, accessed via private IP)
 - **Domain:** rails-zero.in
 
@@ -333,8 +332,8 @@ DATABASE_PASSWORD=<db_password>
 # Redis (local, 3 databases)
 REDIS_URL=redis://:password@127.0.0.1:6379/0
 SIDEKIQ_REDIS_URL=redis://:password@127.0.0.1:6379/1
-REDIS_WS_URL=redis://:password@127.0.0.1:6379/2
-# REDIS_STREAM_URL not set — defaults to REDIS_URL (local)
+# REDIS_WS_URL not set — WebSocket coordination is on Instance B local Redis
+# REDIS_STREAM_URL not set — tick streams are on Instance B local Redis
 
 SECRET_KEY_BASE=<generate with: rails secret>
 ```
@@ -428,13 +427,6 @@ tail -f /var/www/trade_eqt/current/log/sidekiq/*.log
 
 ```bash
 sudo systemctl status puma sidekiq-default sidekiq-order-processing sidekiq-strategy-execution
-```
-
-### Database Backup
-
-```bash
-# Run from Instance A (connects to Instance C)
-pg_dump -U <db_user> -h <INSTANCE_C_PRIVATE_IP> trade_eqt_production > backup_$(date +%Y%m%d).sql
 ```
 
 ## Verification Checklist

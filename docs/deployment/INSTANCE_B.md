@@ -30,21 +30,28 @@
 
 ## Infrastructure
 
-- **Redis (local)** — DB 0: tick streams (`stream:ticks`), in-flight candle hashes (`candle:5m:*`)
-- **Redis (remote, Instance A)** — Sidekiq jobs (DB 1), LTP writes (DB 0), WS coordination (DB 2)
+- **Redis (local)** — 2 databases:
+  - DB 0: tick streams (`stream:ticks`), in-flight candle hashes (`candle:5m:*`)
+  - DB 1: WebSocket coordination (commands, heartbeats, status)
+- **Redis (remote, Instance A)** — Sidekiq jobs (DB 1), LTP writes (DB 0)
 - No Nginx needed on this instance
 - No PostgreSQL needed locally (connects to Instance C)
 
 ### Redis Topology
 
 ```
-Instance B (local Redis, DB 0)          Instance A (remote Redis)
-├── stream:ticks                        ├── DB 0: ltp:{id}, app cache
-├── candle:5m:{instrument_id}:{bucket}  ├── DB 1: Sidekiq jobs, cron, unique locks
-└── (tick aggregation scratch space)    └── DB 2: zerodha:ws{N}:command/running/heartbeat
+Instance B (local Redis)                    Instance A (remote Redis)
+├── DB 0: stream:ticks                      ├── DB 0: ltp:{id}, app cache
+│   ├── candle:5m:{instrument_id}:{bucket}  └── DB 1: Sidekiq jobs, cron, unique locks
+│   └── (tick aggregation scratch space)
+└── DB 1: zerodha:ws{N}:command/running/heartbeat
 ```
 
-**Key env variable:** `REDIS_STREAM_URL=redis://localhost:6379/0` — ensures tick stream and candle aggregation use local Redis, while all other Redis operations go to Instance A.
+**Key env variables:**
+- `REDIS_STREAM_URL=redis://localhost:6379/0` — tick streams and candle aggregation use local Redis
+- `REDIS_WS_URL=redis://localhost:6379/1` — WebSocket coordination uses local Redis
+
+Both avoid network round-trips to Instance A for high-frequency read/write operations.
 
 ## Server Prerequisites
 
@@ -251,13 +258,13 @@ DATABASE_PORT=5432
 DATABASE_USERNAME=ubuntu
 DATABASE_PASSWORD=<db_password>
 
-# Remote: Instance A Redis for app cache, LTP, Sidekiq, WS coordination
+# Remote: Instance A Redis for app cache, LTP, Sidekiq
 REDIS_URL=redis://:password@<INSTANCE_A_PRIVATE_IP>:6379/0
 SIDEKIQ_REDIS_URL=redis://:password@<INSTANCE_A_PRIVATE_IP>:6379/1
-REDIS_WS_URL=redis://:password@<INSTANCE_A_PRIVATE_IP>:6379/2
 
-# Local: Instance B Redis for tick streams and in-flight candle aggregation
+# Local: Instance B Redis (no network overhead)
 REDIS_STREAM_URL=redis://localhost:6379/0
+REDIS_WS_URL=redis://localhost:6379/1
 
 SECRET_KEY_BASE=<same as Instance A>
 ```
@@ -381,18 +388,18 @@ redis-cli -h <INSTANCE_A_PRIVATE_IP> -a <password> get "ltp:1"
 ### WebSocket Health
 
 ```bash
-# Check WS status via Instance A Redis
-redis-cli -h <INSTANCE_A_PRIVATE_IP> -a <password> get "zerodha:ws1:running"
-redis-cli -h <INSTANCE_A_PRIVATE_IP> -a <password> get "zerodha:ws1:heartbeat"
-redis-cli -h <INSTANCE_A_PRIVATE_IP> -a <password> get "zerodha:ws2:running"
-redis-cli -h <INSTANCE_A_PRIVATE_IP> -a <password> get "zerodha:ws2:heartbeat"
+# Check WS status (local Redis DB 1)
+redis-cli -n 1 get "zerodha:ws1:running"
+redis-cli -n 1 get "zerodha:ws1:heartbeat"
+redis-cli -n 1 get "zerodha:ws2:running"
+redis-cli -n 1 get "zerodha:ws2:heartbeat"
 ```
 
 ## Verification Checklist
 
 1. All 5 services running: `sudo systemctl status zerodha-ws-1 zerodha-ws-2 tick-stream-consumer sidekiq-candle-sync sidekiq-market-data`
-2. Local Redis: `redis-cli ping`
-3. Remote Redis (Instance A): `redis-cli -h <INSTANCE_A_IP> -a <password> ping`
+2. Local Redis: `redis-cli ping` (DB 0: tick streams, DB 1: WS coordination)
+3. Remote Redis (Instance A): `redis-cli -h <INSTANCE_A_IP> -a <password> ping` (DB 0: LTP/cache, DB 1: Sidekiq)
 4. WebSocket connections active: `sudo journalctl -u zerodha-ws-1 --since "5 min ago"`
 5. Tick stream flowing (during market hours): `redis-cli xlen stream:ticks` (should be > 0)
 6. LTP being written to Instance A: `redis-cli -h <INSTANCE_A_IP> -a <password> get "ltp:1"`
