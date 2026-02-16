@@ -18,8 +18,7 @@ module TradeEqt
           credentials_key: :app,
           default: "redis://localhost:6379/0"
         ),
-        reconnect_attempts: 3,
-        reconnect_delay: 0.5
+        reconnect_attempts: 3
       )
     end
   end
@@ -33,8 +32,7 @@ module TradeEqt
           credentials_key: :stream,
           default: "redis://localhost:6379/1"
         ),
-        reconnect_attempts: 3,
-        reconnect_delay: 0.5
+        reconnect_attempts: 3
       )
     end
   end
@@ -48,8 +46,7 @@ module TradeEqt
           credentials_key: :ws,
           default: "redis://localhost:6379/2"
         ),
-        reconnect_attempts: 3,
-        reconnect_delay: 0.5
+        reconnect_attempts: 3
       )
     end
   end
