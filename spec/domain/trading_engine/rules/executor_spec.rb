@@ -339,6 +339,59 @@ RSpec.describe TradingEngine::Rules::Executor do
       end
     end
 
+    context 'with nil operands' do
+      it 'returns false when left operand is nil' do
+        plan = {
+          type: :binary,
+          op: '>',
+          left: { type: :indicator, name: 'ltp', parameters: [], key: [ 'ltp' ] },
+          right: 100,
+          dependencies: {}
+        }
+
+        allow_any_instance_of(TradingEngine::TechnicalIndicators::Ltp)
+          .to receive(:value).and_return(nil)
+
+        result = described_class.call(plan: plan, instrument_id: instrument.id, data: data)
+
+        expect(result).to be false
+      end
+
+      it 'returns false when right operand is nil' do
+        plan = {
+          type: :binary,
+          op: '<',
+          left: 100,
+          right: { type: :indicator, name: 'ltp', parameters: [], key: [ 'ltp' ] },
+          dependencies: {}
+        }
+
+        allow_any_instance_of(TradingEngine::TechnicalIndicators::Ltp)
+          .to receive(:value).and_return(nil)
+
+        result = described_class.call(plan: plan, instrument_id: instrument.id, data: data)
+
+        expect(result).to be false
+      end
+
+      it 'does not report nil operands to Sentry' do
+        plan = {
+          type: :binary,
+          op: '>',
+          left: { type: :indicator, name: 'ltp', parameters: [], key: [ 'ltp' ] },
+          right: 100,
+          dependencies: {}
+        }
+
+        allow_any_instance_of(TradingEngine::TechnicalIndicators::Ltp)
+          .to receive(:value).and_return(nil)
+
+        expect(Sentry).not_to receive(:capture_exception)
+
+        described_class.call(plan: plan, instrument_id: instrument.id, data: data)
+      end
+    end
+
     context 'with invalid operators' do
       it 'raises SecurityError for unknown operators' do
         plan = {

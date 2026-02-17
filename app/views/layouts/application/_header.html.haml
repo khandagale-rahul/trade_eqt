@@ -15,9 +15,11 @@
           %span.d-none.d-md-inline
             = current_user.full_name
         %ul.dropdown-menu.dropdown-menu-lg.dropdown-menu-end{"data-dropdown-target"=>"menu", style: "right: 0; left: auto;"}
-          %li.user-header.text-bg-primary
+          %li.user-header.text-bg-secondary
             %p
               = current_user.full_name
           %li.user-footer
+            = link_to "Reset Password", settings_path,
+              class: "btn btn-info btn-flat"
             = link_to "Sign Out", session_path, data: { turbo_method: :delete },
               class: "btn btn-danger btn-flat float-end"
