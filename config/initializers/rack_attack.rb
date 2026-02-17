@@ -110,21 +110,31 @@ class Rack::Attack
     req = payload[:request]
 
     if [ :throttle, :blocklist ].include?(req.env["rack.attack.match_type"])
-      Rails.logger.warn "[Rack::Attack] #{req.env['rack.attack.match_type']} - IP: #{req.ip} - Path: #{req.path}"
+      logger.error "[Rack::Attack] #{req.env['rack.attack.match_type']} - IP: #{req.ip} - Path: #{req.path}"
 
       # Report to Sentry in production
-      if Rails.env.production?
-        Sentry.capture_message(
-          "Rate limit exceeded",
-          level: :warning,
-          extra: {
-            ip: req.ip,
-            path: req.path,
-            match_type: req.env["rack.attack.match_type"],
-            match_discriminator: req.env["rack.attack.match_discriminator"]
-          }
-        )
-      end
+      # if Rails.env.production?
+      #   Sentry.capture_message(
+      #     "Rate limit exceeded",
+      #     level: :warning,
+      #     extra: {
+      #       ip: req.ip,
+      #       path: req.path,
+      #       match_type: req.env["rack.attack.match_type"],
+      #       match_discriminator: req.env["rack.attack.match_discriminator"]
+      #     }
+      #   )
+      # end
+    end
+  end
+
+  def self.logger
+    @job_logger ||= begin
+      log_file_path = Rails.root.join("log", "rack_attack.log").to_s
+      FileUtils.mkdir_p(File.dirname(log_file_path))
+
+      logger = Logger.new(log_file_path)
+      logger
     end
   end
 end
