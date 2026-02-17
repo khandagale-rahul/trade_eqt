@@ -87,6 +87,7 @@ RSpec.describe MarketData::SyncHistoricalCandleJob, type: :job do
       end
 
       let!(:instrument) { create(:instrument, :tradeable) }
+      let!(:instrument_broker) { create(:instruments_broker, instrument: instrument, broker: 'zerodha', exchange: 'nse', token: '123456') }
       let(:from_timestamp) { frozen_time.change(hour: 9, min: 15) }
       let(:to_timestamp) { frozen_time }
       let(:zerodha_import_service) { instance_double(Instruments::HistoricalCandles::ZerodhaImportService) }
@@ -118,6 +119,7 @@ RSpec.describe MarketData::SyncHistoricalCandleJob, type: :job do
 
       it 'processes all instruments' do
         another_instrument = create(:instrument, :tradeable)
+        create(:instruments_broker, instrument: another_instrument, broker: 'zerodha', exchange: 'nse', token: '789012')
 
         described_class.new.perform({ 'from_timestamp' => from_timestamp.to_s, 'to_timestamp' => to_timestamp.to_s })
 

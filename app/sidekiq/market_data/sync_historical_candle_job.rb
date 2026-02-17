@@ -50,7 +50,11 @@ class MarketData::SyncHistoricalCandleJob
 
     historical_candle_import_class = Brokers::Registry.fetch(@broker.to_sym, type: :historical_candle_import)
 
+    instrument_tokens = preload_instrument_tokens
+
     Instrument.available_for_trading.find_each(batch_size: 100) do |instrument|
+      next unless instrument_tokens[instrument.id]
+
       instruments_processed += 1
 
       if instruments_processed % 100 == 0
@@ -74,6 +78,7 @@ class MarketData::SyncHistoricalCandleJob
               from_timestamp: from_timestamp,
               to_timestamp: to_timestamp,
               instrument: instrument,
+              instrument_token: instrument_tokens[instrument.id],
               interval: interval,
               with_oi: false
             )
@@ -100,6 +105,16 @@ class MarketData::SyncHistoricalCandleJob
   end
 
   private
+
+  def preload_instrument_tokens
+    Instruments::Broker.zerodha
+      .joins(:instrument)
+      .merge(Instrument.available_for_trading)
+      .select("DISTINCT ON (instrument_id) instrument_id, token")
+      .order(:instrument_id, :exchange)
+      .pluck(:instrument_id, :token)
+      .to_h
+  end
 
   def set_api_service
     api_config = ApiConfiguration.for_admin.active.send(@broker).first

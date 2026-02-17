@@ -11,6 +11,7 @@ RSpec.describe Instruments::HistoricalCandles::ZerodhaImportService do
     described_class.new(
       api_service: api_service,
       instrument: instrument,
+      instrument_token: '123456',
       interval: 'day',
       from_timestamp: from_timestamp,
       to_timestamp: to_timestamp,
@@ -122,8 +123,16 @@ RSpec.describe Instruments::HistoricalCandles::ZerodhaImportService do
     end
 
     context 'when instrument has no broker token' do
-      before do
-        broker.destroy
+      subject do
+        described_class.new(
+          api_service: api_service,
+          instrument: instrument,
+          instrument_token: nil,
+          interval: 'day',
+          from_timestamp: from_timestamp,
+          to_timestamp: to_timestamp,
+          with_oi: false
+        )
       end
 
       it 'does not call API' do
@@ -142,6 +151,7 @@ RSpec.describe Instruments::HistoricalCandles::ZerodhaImportService do
           service = described_class.new(
             api_service: api_service,
             instrument: instrument,
+            instrument_token: '123456',
             interval: interval,
             from_timestamp: from_timestamp,
             to_timestamp: to_timestamp
@@ -167,6 +177,7 @@ RSpec.describe Instruments::HistoricalCandles::ZerodhaImportService do
         described_class.new(
           api_service: api_service,
           instrument: instrument,
+          instrument_token: '123456',
           interval: 'day',
           from_timestamp: from_timestamp,
           to_timestamp: to_timestamp,
