@@ -10,13 +10,14 @@ class Instruments::HistoricalCandles::ZerodhaImportService
     "day" => "day"
   }.freeze
 
-  def initialize(api_service:, instrument:, interval:, from_timestamp:, to_timestamp:, with_oi: false)
+  def initialize(api_service:, instrument:, interval:, from_timestamp:, to_timestamp:, instrument_token:, with_oi: false)
     @api_service = api_service
     @instrument = instrument
     @interval = interval
     @from_timestamp = from_timestamp
     @to_timestamp = to_timestamp
     @with_oi = with_oi
+    @instrument_token = instrument_token
   end
 
   def import
@@ -48,17 +49,11 @@ class Instruments::HistoricalCandles::ZerodhaImportService
 
   private
 
-  def instrument_token
-    instruments_broker = @instrument.instruments_brokers.nse.find_by(broker: "zerodha") ||
-      @instrument.instruments_brokers.bse.find_by(broker: "zerodha")
-    instruments_broker&.token
-  end
-
   def fetch_candles
-    return if instrument_token.nil?
+    return if @instrument_token.nil?
 
     @api_service.historical_data(
-      instrument_token: instrument_token,
+      instrument_token: @instrument_token,
       interval: INTERVAL_MAPPING[@interval],
       from: @from_timestamp,
       to: @to_timestamp,
