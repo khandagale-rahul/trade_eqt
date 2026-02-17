@@ -42,4 +42,6 @@
           = form.submit "Sign In", class: "btn btn-primary"
 
       .text-center
-        %a{href: "#"} Sign Up
+        %p.mb-1
+          = link_to "Forgot password?", new_password_path
+        = link_to "Sign Up", new_registration_path

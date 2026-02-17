@@ -1,8 +1,38 @@
-%h1 Update your password
-= tag.div(flash[:alert], style: "color:red") if flash[:alert]
-= form_with url: password_path(params[:token]), method: :put do |form|
-  = form.password_field :password, required: true, autocomplete: "new-password", placeholder: "Enter new password", maxlength: 72
-  %br/
-  = form.password_field :password_confirmation, required: true, autocomplete: "new-password", placeholder: "Repeat new password", maxlength: 72
-  %br/
-  = form.submit "Save"
+!!!
+%html{lang: "en"}
+  %head
+    %meta{content: "text/html; charset=utf-8", "http-equiv" => "Content-Type"}/
+    %title Reset Password
+    %meta{content: "light dark", name: "supported-color-schemes"}/
+    %link{crossorigin: "anonymous", href: "https://cdn.jsdelivr.net/npm/@fontsource/source-sans-3@5.0.12/index.css", integrity: "sha256-tXJfXfp6Ewt1ilPzLDtQnJV4hclT9XuaZUKyUvmyr+Q=", media: "print", onload: "this.media='all'", rel: "stylesheet"}/
+    %link{crossorigin: "anonymous", href: "https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css", rel: "stylesheet"}/
+    = stylesheet_link_tag :app, "data-turbo-track": "reload"
+    = javascript_importmap_tags
+  %body.login-page.bg-body-secondary
+    .login-box
+      .login-logo
+        %a{href: root_path}
+          %b> Trade EQT
+      .card
+        .card-body.login-card-body
+          %p.login-box-msg Set your new password
+
+          - if flash[:alert]
+            .alert.alert-danger{role: "alert"}= flash[:alert]
+
+          = form_with url: password_path(params[:token]), method: :put do |form|
+            .input-group.mb-3
+              = form.password_field :password, required: true, autocomplete: "new-password", placeholder: "New password", maxlength: 72, class: "form-control"
+              .input-group-text
+                %span.bi.bi-lock-fill
+            .input-group.mb-3
+              = form.password_field :password_confirmation, required: true, autocomplete: "new-password", placeholder: "Confirm new password", maxlength: 72, class: "form-control"
+              .input-group-text
+                %span.bi.bi-lock
+            .row
+              .col-12
+                .d-grid
+                  = form.submit "Reset password", class: "btn btn-primary"
+
+          %p.mt-3.mb-0
+            = link_to "Back to sign in", root_path

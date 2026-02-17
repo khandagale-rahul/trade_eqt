@@ -1,5 +1,8 @@
 class User < ApplicationRecord
   has_secure_password
+  generates_token_for :email_verification, expires_in: 24.hours do
+    email_verified
+  end
 
   normalizes :email_address, with: ->(e) { e.strip.downcase }
 
