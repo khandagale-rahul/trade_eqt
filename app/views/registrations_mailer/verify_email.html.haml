@@ -1,0 +1,10 @@
+%p Hi #{@user.full_name},
+
+%p
+  Welcome to TradeEqt! Please verify your email address by clicking the link below:
+
+%p= link_to "Verify my email", @verify_url
+
+%p This link will expire in 24 hours.
+
+%p If you did not create an account, you can safely ignore this email.

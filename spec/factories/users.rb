@@ -4,6 +4,7 @@ FactoryBot.define do
     password { "ValidPassword123!" }
     full_name { "Test User" }
     active { true }
+    email_verified { true }
 
     trait :admin do
       admin { true }
@@ -11,6 +12,10 @@ FactoryBot.define do
 
     trait :inactive do
       active { false }
+    end
+
+    trait :unverified do
+      email_verified { false }
     end
   end
 end

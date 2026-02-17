@@ -7,6 +7,12 @@ Rails.application.routes.draw do
 
   resource :session
   resources :passwords, param: :token
+  resources :registrations, only: [ :new, :create ] do
+    collection do
+      get :verify
+      post :resend_verification
+    end
+  end
   resource :settings, only: [ :show, :update ] do
     post :connect_telegram, on: :member
     delete :disconnect_telegram, on: :member

@@ -160,6 +160,26 @@ RSpec.describe User, type: :model do
     end
   end
 
+  describe 'email verification token' do
+    let(:user) { create(:user, :unverified) }
+
+    it 'generates a token that can be used to find the user' do
+      token = user.generate_token_for(:email_verification)
+      found = User.find_by_token_for(:email_verification, token)
+      expect(found).to eq(user)
+    end
+
+    it 'returns nil for an invalid token' do
+      expect(User.find_by_token_for(:email_verification, "invalid")).to be_nil
+    end
+
+    it 'invalidates token after email_verified changes' do
+      token = user.generate_token_for(:email_verification)
+      user.update!(email_verified: true)
+      expect(User.find_by_token_for(:email_verification, token)).to be_nil
+    end
+  end
+
   describe '#generate_telegram_connect_token!' do
     let(:user) { create(:user) }
 

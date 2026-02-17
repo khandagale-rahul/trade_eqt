@@ -86,7 +86,7 @@ group :development do
   gem "bullet", "~> 8.1.0"
   # Diagramming tool for Rails applications [https://github.com/voormedia/rails-erd]
   gem "rails-erd", "1.7.2", require: false
-
+  gem "letter_opener"
 
   # Capistrano deployment
   gem "capistrano", "~> 3.20.0", require: false

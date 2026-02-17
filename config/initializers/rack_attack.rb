@@ -6,12 +6,22 @@ class Rack::Attack
   # Allow requests from localhost in development
   # Commented out to test throttling in development
   safelist("allow-localhost") do |req|
-    req.ip == "127.0.0.1" || req.ip == "::1" if Rails.env.development?
+    (req.ip == "127.0.0.1" || req.ip == "::1") if Rails.env.development? || Rails.env.test?
   end
 
   # Throttle general API requests by IP
   throttle("api/ip", limit: 300, period: 5.minutes) do |req|
     req.ip
+  end
+
+  # Throttle registration requests by IP
+  throttle("registrations/ip", limit: 10, period: 1.hour) do |req|
+    req.ip if req.path == "/registrations" && req.post?
+  end
+
+  # Throttle resend verification requests by IP
+  throttle("registrations/resend", limit: 10, period: 1.hour) do |req|
+    req.ip if req.path == "/registrations/resend_verification" && req.post?
   end
 
   # Throttle password reset requests by email

@@ -8,11 +8,13 @@ class SessionsController < ApplicationController
 
   def create
     if user = User.authenticate_by(params.permit(:email_address, :password))
-      if user.active?
+      if !user.active?
+        redirect_to root_path, alert: "Your account has been deactivated."
+      elsif !user.email_verified?
+        redirect_to root_path, alert: "Please verify your email before signing in. Check your inbox."
+      else
         start_new_session_for user
         redirect_to after_authentication_url
-      else
-        redirect_to root_path, alert: "Your account has been deactivated."
       end
     else
       redirect_to root_path, alert: "Try another email address or password."
