@@ -58,6 +58,10 @@ module TradingEngine
 
           right = eval_node(node[:right])
 
+          if left.nil? || right.nil?
+            return false
+          end
+
           begin
             operator_fn.call(left, right)
           rescue => e
