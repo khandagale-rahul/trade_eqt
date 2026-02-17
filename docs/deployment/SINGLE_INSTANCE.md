@@ -139,6 +139,7 @@ After=network.target
 Type=notify
 User=ubuntu
 Group=ubuntu
+Environment=APP_HOST=rails-zero.in
 Environment=RAILS_ENV=production
 Environment=RACK_ENV=production
 WorkingDirectory=/var/www/trade_eqt/current
