@@ -1,13 +1,14 @@
 module Orders
   class PostbackHandler
-    def self.call(api_config:, params:)
-      new(api_config, params).call
+    def self.call(api_config:, params:, logger: Rails.logger)
+      new(api_config, params, logger).call
     end
 
-    def initialize(api_config, params)
+    def initialize(api_config, params, logger = Rails.logger)
       @api_config = api_config
       @params = params
       @broker_order_id = params[:order_id]
+      @logger = logger
     end
 
     def call
@@ -35,9 +36,8 @@ module Orders
     end
 
     def create_unknown_order_log
-      Rails.logger.warn(
-        "[PostbackHandler] Unknown order: broker_order_id=#{@broker_order_id}, " \
-        "api_config_id=#{@api_config.id}"
+      @logger.warn(
+        { message: "Unknown order", broker_order_id: @broker_order_id, api_config_id: @api_config.id }
       )
       nil
     end

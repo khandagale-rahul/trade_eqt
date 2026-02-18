@@ -11,9 +11,12 @@ class Orders::ProcessPostbackJob
 
     api_config = ApiConfiguration.find(api_config_id)
 
+    job_logger.info({ message: "Postback params", **params.symbolize_keys })
+
     order = ::Orders::PostbackHandler.call(
       api_config: api_config,
-      params: params.with_indifferent_access
+      params: params.with_indifferent_access,
+      logger: job_logger
     )
 
     if order
