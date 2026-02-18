@@ -5,7 +5,7 @@
 .card
   .card-header
     .d-flex.justify-content-between.align-items-center
-      %h1.mb-0
+      %h3.mb-0
         Trading Calendar - #{Date::MONTHNAMES[@month]} #{@year}
       .btn-group
         = link_to admin_trading_days_path(year: @year), class: "btn btn-secondary me-2" do
@@ -16,29 +16,22 @@
           Add Exception
 
   .card-body
-    .d-flex.justify-content-between.mb-4.align-items-center
+    .d-flex.justify-content-between.align-items-center
       - prev_month = @month == 1 ? 12 : @month - 1
       - prev_year = @month == 1 ? @year - 1 : @year
       = link_to calendar_admin_trading_days_path(year: prev_year, month: prev_month), class: "btn btn-sm btn-outline-secondary" do
         %i.fas.fa-chevron-left
         = "#{Date::MONTHNAMES[prev_month]} #{prev_year}"
-
-      .d-flex.gap-2
-        = form_with url: calendar_admin_trading_days_path, method: :get, local: true, class: "d-flex gap-2" do |f|
-          = f.select :month, (1..12).map { |m| [Date::MONTHNAMES[m], m] }, { selected: @month }, class: "form-select form-select-sm", onchange: "this.form.submit()"
-          = f.select :year, (Date.current.year - 2..Date.current.year + 2).to_a, { selected: @year }, class: "form-select form-select-sm", onchange: "this.form.submit()"
-
+      .alert.alert-info
+        %strong Legend:
+        %span.badge.bg-success.ms-2 Active Trading Day
+        %span.badge.bg-danger.ms-2 Market Closed
+        %span.badge.bg-info.ms-2 Exception (click to toggle)
       - next_month = @month == 12 ? 1 : @month + 1
       - next_year = @month == 12 ? @year + 1 : @year
       = link_to calendar_admin_trading_days_path(year: next_year, month: next_month), class: "btn btn-sm btn-outline-secondary" do
         = "#{Date::MONTHNAMES[next_month]} #{next_year}"
         %i.fas.fa-chevron-right
-
-    .alert.alert-info
-      %strong Legend:
-      %span.badge.bg-success.ms-2 Active Trading Day
-      %span.badge.bg-danger.ms-2 Market Closed
-      %span.badge.bg-info.ms-2 Exception (click to toggle)
 
     %table.table.table-bordered.calendar-table
       %thead
@@ -110,6 +103,6 @@
   }
   @media (min-width: 1200px) {
     .calendar-table td {
-      height: 160px;
+      height: 125px;
     }
   }

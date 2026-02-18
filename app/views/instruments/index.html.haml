@@ -25,44 +25,46 @@
                 = f.submit "Search", class: "btn btn-primary"
                 = link_to "Reset", instruments_path, class: "btn btn-warning"
           .card-body
-            .table-responsive{"data-controller": "sortable-table"}
-              %table.table.table-bordered.table-striped.table-hover{"data-sortable-table-target": "table"}
-                %thead
-                  %tr
-                    %th No.
-                    %th Company Name
-                    %th Symbol
-                    %th Open
-                    %th High
-                    %th Low
-                    %th Close(LTP)
-                    %th Exchanges
-                %tbody
-                  - if @instruments.any?
-                    - @instruments.each.with_index(@pagy.offset) do |instrument, index|
-                      - last_candle = @candle_data.dig(instrument.id, "day")[0] rescue nil
+            .card
+              .card-body
+                .table-responsive{"data-controller": "sortable-table", style: "max-height: 600px; overflow-y: auto;"}
+                  %table.table.table-bordered.table-striped.table-hover{"data-sortable-table-target": "table"}
+                    %thead
                       %tr
-                        %td= index + 1
-                        %td
-                          = instrument.name
-                          .float-end
-                            = link_to instrument_path(instrument), class: "btn btn-sm btn-outline-primary" do
-                              %i.bi.bi-bar-chart-fill
-                        %td= instrument.symbol
-                        %td
-                          - if last_candle
-                            = last_candle["open"]
-                        %td
-                          - if last_candle
-                            = last_candle["high"]
-                        %td
-                          - if last_candle
-                            = last_candle["low"]
-                        %td= @instrument_ltp_mapping[instrument.id]
-                        %td= instrument.instruments_exchanges.map{ |ie| ie.exchange.upcase }.join(" | ")
-                  - else
-                    %tr
-                      %td.text-center{colspan: 8}
-                        %em No instruments found
+                        %th No.
+                        %th Company Name
+                        %th Symbol
+                        %th Open
+                        %th High
+                        %th Low
+                        %th Close(LTP)
+                        %th Exchanges
+                    %tbody
+                      - if @instruments.any?
+                        - @instruments.each.with_index(@pagy.offset) do |instrument, index|
+                          - last_candle = @candle_data.dig(instrument.id, "day")[0] rescue nil
+                          %tr
+                            %td= index + 1
+                            %td
+                              = instrument.name
+                              .float-end
+                                = link_to instrument_path(instrument), class: "btn btn-sm btn-outline-primary" do
+                                  %i.bi.bi-bar-chart-fill
+                            %td= instrument.symbol
+                            %td
+                              - if last_candle
+                                = last_candle["open"]
+                            %td
+                              - if last_candle
+                                = last_candle["high"]
+                            %td
+                              - if last_candle
+                                = last_candle["low"]
+                            %td= @instrument_ltp_mapping[instrument.id]
+                            %td= instrument.instruments_exchanges.map{ |ie| ie.exchange.upcase }.join(" | ")
+                      - else
+                        %tr
+                          %td.text-center{colspan: 8}
+                            %em No instruments found
             .d-flex.justify-content-center.mt-3
               != pagy_bootstrap_nav(@pagy) if @pagy.pages > 1
