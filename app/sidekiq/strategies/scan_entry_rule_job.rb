@@ -49,8 +49,6 @@ class Strategies::ScanEntryRuleJob
 
     job_logger.info({ message: "Instruments matched entry rules", matched_count: instrument_ids.size })
 
-    dispatch_notification(entry_rule_execution, strategy)
-
     rows = instrument_ids.map do |instrument_id|
       {
         rule_execution_id: entry_rule_execution.id,
@@ -70,6 +68,8 @@ class Strategies::ScanEntryRuleJob
         instrument_ids
       )
     end
+
+    dispatch_notification(entry_rule_execution, strategy)
 
     log_job_end(start_time: start_time, matched_instruments: instrument_ids.size)
   rescue => e
