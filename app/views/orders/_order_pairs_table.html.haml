@@ -28,11 +28,11 @@
           %td= order_time_display(entry_order)
           %td= entry_order.instrument.symbol
           %td
-            - if strategy.live?
+            - if entry_order.strategy.live?
               %span.live-indicator.me-2
             - else
               %span.simulation-indicator.me-2
-            = entry_order.strategy&.name || "-"
+            = entry_order.strategy.name || "-"
           %td= transaction_type_badge(entry_order)
           %td= quantity_display(entry_order)
           %td= price_display(entry_order.average_price)
