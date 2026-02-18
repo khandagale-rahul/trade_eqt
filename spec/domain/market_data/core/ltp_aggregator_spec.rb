@@ -42,7 +42,7 @@ RSpec.describe MarketData::Core::LtpAggregator do
       expect(redis_stream_mock).to receive(:eval).with(
         described_class::LUA_CANDLE_UPDATE,
         keys: [ expected_key ],
-        argv: [ 2500.5, Time.at(tick_time.to_i) ]
+        argv: [ 2500.5, tick_time.to_i ]
       )
 
       described_class.process_batch([ [ data, instrument_id ] ])
