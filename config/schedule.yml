@@ -36,6 +36,12 @@ Strategies::ScheduleExecutionJob:
   class: Strategies::ScheduleExecutionJob
   queue: strategy_execution
 
+# Orders
+Orders::SyncFromBrokerJob:
+  cron: "*/1 9-15 * * *"
+  class: Orders::SyncFromBrokerJob
+  queue: order_processing
+
 # Maintenance Jobs
 trim_tick_stream:
   namespace: maintenance
