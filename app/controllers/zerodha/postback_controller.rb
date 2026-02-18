@@ -23,7 +23,7 @@ module Zerodha
         return
       end
 
-      Orders::ProcessPostbackJob.perform_async(api_config.id, postback_params.to_h)
+      Orders::ProcessPostbackJob.perform_async(api_config.id, postback_params.to_unsafe_h.to_h)
 
       render json: { status: "ok" }
     rescue => e
