@@ -4,6 +4,9 @@
   - if current_user.admin?
     .clearfix.p-1
       .mb-3.float-end
+        = link_to rails_performance_path, class: "btn btn-info me-1", target: '_blank' do
+          %i.bi.bi-cpu
+          Performance
         = link_to sidekiq_web_path, class: "btn btn-secondary", target: '_blank' do
           %i.fas.fa-tachometer-alt
           Sidekiq Dashboard
