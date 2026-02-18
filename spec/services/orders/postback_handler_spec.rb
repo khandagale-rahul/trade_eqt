@@ -121,7 +121,7 @@ RSpec.describe Orders::PostbackHandler do
       end
 
       it "returns nil and logs warning" do
-        expect(Rails.logger).to receive(:warn).with(/Unknown order/)
+        expect(Rails.logger).to receive(:warn).with(hash_including(message: "Unknown order"))
 
         result = described_class.call(api_config: api_config, params: postback_params)
 
