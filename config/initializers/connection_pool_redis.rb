@@ -23,28 +23,30 @@ module TradeEqt
     end
   end
 
-  # db-1 (stream-local): Tick streams + aggregation
+  # db-1 (Jobs): sidekiq and sidekiq-unique-jobs /config/initializers/sidekiq.rb
+
+  # db-2 (stream-local): Tick streams + aggregation
   def self.redis_stream
     @redis_stream ||= ConnectionPool::Wrapper.new(size: 5, timeout: 3) do
       Redis.new(
         url: fetch_redis_url(
           env_key: "REDIS_STREAM_URL",
           credentials_key: :stream,
-          default: "redis://localhost:6379/1"
+          default: "redis://localhost:6379/2"
         ),
         reconnect_attempts: 3
       )
     end
   end
 
-  # db-2: websocket-coordination
+  # db-3: websocket-coordination
   def self.redis_ws
     @redis_ws ||= ConnectionPool::Wrapper.new(size: 3, timeout: 3) do
       Redis.new(
         url: fetch_redis_url(
           env_key: "REDIS_WS_URL",
           credentials_key: :ws,
-          default: "redis://localhost:6379/2"
+          default: "redis://localhost:6379/3"
         ),
         reconnect_attempts: 3
       )

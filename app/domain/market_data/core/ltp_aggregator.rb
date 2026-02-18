@@ -27,7 +27,8 @@ class MarketData::Core::LtpAggregator
   def self.process_batch(ticks)
     return if ticks.empty?
 
-    ltp_expiry = 7.hours.to_i # Some instruments have no ltp for extended periods, so we set a longer expiry to avoid premature deletion
+    # Some instruments have no ltp for extended periods, so we set a longer expiry to avoid premature deletion
+    ltp_expiry = 1.hour.to_i
 
     TradeEqt.redis.pipelined do |pipe|
       ticks.each do |data, instrument_id|

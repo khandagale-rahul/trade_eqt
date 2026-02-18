@@ -4,6 +4,7 @@ require "sidekiq_unique_jobs/web"
 
 Rails.application.routes.draw do
   mount Sidekiq::Web => "/sidekiq", constraints: SidekiqAdminConstraint.new
+  mount RailsPerformance::Engine, at: "rails/performance", constraints: SidekiqAdminConstraint.new
 
   resource :session
   resources :passwords, param: :token
