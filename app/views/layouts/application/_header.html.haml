@@ -10,7 +10,7 @@
           %i.bi.bi-arrows-fullscreen{"data-lte-icon" => "maximize"}
           %i.bi.bi-fullscreen-exit{"data-lte-icon" => "minimize", style: "display: none"}
       %li.nav-item.dropdown.user-menu
-        %a.nav-link.btn.btn-secondary.dropdown-toggle{"data-action" => "click->dropdown#toggle"}
+        %a.btn.btn-info.dropdown-toggle{"data-action" => "click->dropdown#toggle"}
           -# %img.user-image.rounded-circle.shadow{alt: "User Image", src: "../assets/img/user2-160x160.jpg"}/
           %span.d-none.d-md-inline
             = current_user.full_name

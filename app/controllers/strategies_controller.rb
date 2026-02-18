@@ -94,6 +94,7 @@ class StrategiesController < ApplicationController
         :product_type,
         :quantity,
         :daily_max_entries,
+        :status,
         pre_rule_execution_attributes: [
           :id,
           instrument_ids: []
