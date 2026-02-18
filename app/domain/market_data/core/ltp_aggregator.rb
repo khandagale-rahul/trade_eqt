@@ -43,7 +43,7 @@ class MarketData::Core::LtpAggregator
         bucket = (data["ts"].to_i / 300) * 300
         key = "candle:5m:#{instrument_id}:#{bucket}"
 
-        pipe.eval(LUA_CANDLE_UPDATE, keys: [ key ], argv: [ price, Time.at(data["ts"].to_i) ])
+        pipe.eval(LUA_CANDLE_UPDATE, keys: [ key ], argv: [ price, data["ts"].to_i ])
       end
     end
   end
