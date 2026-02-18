@@ -120,7 +120,7 @@ module Zerodha
         JSON.parse(api_response)
       rescue RestClient::ExceptionWithResponse => e
         log_api_error("place_order", e)
-        { status: "failed", message: "Unable to place order. Please try again later." }
+        { status: "failed", message: extract_error_message(e) || "Unable to place order. Please try again later." }
       rescue => e
         log_api_error("place_order", e)
         { status: "failed", message: "An unexpected error occurred." }
@@ -212,7 +212,7 @@ module Zerodha
         JSON.parse(api_response)
       rescue RestClient::ExceptionWithResponse => e
         log_api_error("modify_order", e)
-        { status: "failed", message: "Unable to modify order. Please try again later." }
+        { status: "failed", message: extract_error_message(e) || "Unable to modify order. Please try again later." }
       rescue => e
         log_api_error("modify_order", e)
         { status: "failed", message: "An unexpected error occurred." }
@@ -234,7 +234,7 @@ module Zerodha
         JSON.parse(api_response)
       rescue RestClient::ExceptionWithResponse => e
         log_api_error("cancel_order", e)
-        { status: "failed", message: "Unable to cancel order. Please try again later." }
+        { status: "failed", message: extract_error_message(e) || "Unable to cancel order. Please try again later." }
       rescue => e
         log_api_error("cancel_order", e)
         { status: "failed", message: "An unexpected error occurred." }
@@ -339,6 +339,13 @@ module Zerodha
 
     def credentials
       { "Authorization": "token #{@api_key}:#{@access_token}" }
+    end
+
+    def extract_error_message(exception)
+      return unless exception.respond_to?(:http_body)
+      JSON.parse(exception.http_body)["message"]
+    rescue JSON::ParserError
+      nil
     end
 
     def log_api_error(method_name, exception)
