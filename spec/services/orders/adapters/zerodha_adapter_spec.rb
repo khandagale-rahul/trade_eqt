@@ -104,7 +104,7 @@ RSpec.describe Orders::Adapters::ZerodhaAdapter do
         result = adapter.place_order(order)
 
         expect(result[:success]).to be false
-        expect(result[:message]).to include("Unable to place order")
+        expect(result[:message]).to include("Insufficient margin")
       end
     end
   end

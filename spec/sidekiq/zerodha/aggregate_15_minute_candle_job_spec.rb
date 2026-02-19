@@ -10,8 +10,12 @@ RSpec.describe MarketData::Timeframe::Build15mJob, type: :job do
     end
 
     context "when there are 3 consecutive 5-minute candles" do
-      let(:bucket_end) { Time.current.beginning_of_minute }
-      let(:bucket_start) { bucket_end - 15.minutes }
+      let(:bucket_start) { Time.at((1.minute.ago.to_i / 900) * 900).in_time_zone }
+      let(:bucket_end) { bucket_start + 15.minutes }
+
+      around do |example|
+        freeze_time { example.run }
+      end
 
       before do
         create(:instruments_historical_candle, :five_minute,
@@ -44,33 +48,27 @@ RSpec.describe MarketData::Timeframe::Build15mJob, type: :job do
       end
 
       it "creates a 15-minute candle" do
-        freeze_time do
-          expect {
-            described_class.new.perform
-          }.to change { Instruments::HistoricalCandle.where(interval: "15minute").count }.by(1)
-        end
+        expect {
+          described_class.new.perform
+        }.to change { Instruments::HistoricalCandle.where(interval: "15minute").count }.by(1)
       end
 
       it "aggregates OHLCV correctly" do
-        freeze_time do
-          described_class.new.perform
+        described_class.new.perform
 
-          candle = Instruments::HistoricalCandle.find_by(interval: "15minute", instrument: instrument)
-          expect(candle.open).to eq(100.0)
-          expect(candle.high).to eq(110.0)
-          expect(candle.low).to eq(98.0)
-          expect(candle.close).to eq(109.0)
-          expect(candle.volume).to eq(4500)
-        end
+        candle = Instruments::HistoricalCandle.find_by(interval: "15minute", instrument: instrument)
+        expect(candle.open).to eq(100.0)
+        expect(candle.high).to eq(110.0)
+        expect(candle.low).to eq(98.0)
+        expect(candle.close).to eq(109.0)
+        expect(candle.volume).to eq(4500)
       end
 
       it "sets the correct timestamp" do
-        freeze_time do
-          described_class.new.perform
+        described_class.new.perform
 
-          candle = Instruments::HistoricalCandle.find_by(interval: "15minute", instrument: instrument)
-          expect(candle.timestamp).to eq(bucket_start)
-        end
+        candle = Instruments::HistoricalCandle.find_by(interval: "15minute", instrument: instrument)
+        expect(candle.timestamp).to eq(bucket_start)
       end
 
       context "when 15-minute candle already exists" do
@@ -88,24 +86,20 @@ RSpec.describe MarketData::Timeframe::Build15mJob, type: :job do
         end
 
         it "does not create a duplicate record" do
-          freeze_time do
-            expect {
-              described_class.new.perform
-            }.not_to change { Instruments::HistoricalCandle.where(interval: "15minute").count }
-          end
+          expect {
+            described_class.new.perform
+          }.not_to change { Instruments::HistoricalCandle.where(interval: "15minute").count }
         end
 
         it "updates the existing candle with new aggregated data" do
-          freeze_time do
-            described_class.new.perform
+          described_class.new.perform
 
-            existing_candle.reload
-            expect(existing_candle.open).to eq(100.0)
-            expect(existing_candle.high).to eq(110.0)
-            expect(existing_candle.low).to eq(98.0)
-            expect(existing_candle.close).to eq(109.0)
-            expect(existing_candle.volume).to eq(4500)
-          end
+          existing_candle.reload
+          expect(existing_candle.open).to eq(100.0)
+          expect(existing_candle.high).to eq(110.0)
+          expect(existing_candle.low).to eq(98.0)
+          expect(existing_candle.close).to eq(109.0)
+          expect(existing_candle.volume).to eq(4500)
         end
       end
     end
@@ -146,8 +140,12 @@ RSpec.describe MarketData::Timeframe::Build15mJob, type: :job do
 
     context "with multiple instruments" do
       let!(:instrument2) { create(:instrument) }
-      let(:bucket_end) { Time.current.beginning_of_minute }
-      let(:bucket_start) { bucket_end - 15.minutes }
+      let(:bucket_start) { Time.at((1.minute.ago.to_i / 900) * 900).in_time_zone }
+      let(:bucket_end) { bucket_start + 15.minutes }
+
+      around do |example|
+        freeze_time { example.run }
+      end
 
       before do
         # First instrument - complete set
@@ -170,11 +168,9 @@ RSpec.describe MarketData::Timeframe::Build15mJob, type: :job do
       end
 
       it "creates 15-minute candles for all instruments with complete data" do
-        freeze_time do
-          expect {
-            described_class.new.perform
-          }.to change { Instruments::HistoricalCandle.where(interval: "15minute").count }.by(2)
-        end
+        expect {
+          described_class.new.perform
+        }.to change { Instruments::HistoricalCandle.where(interval: "15minute").count }.by(2)
       end
     end
 

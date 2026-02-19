@@ -4,7 +4,7 @@ require "sidekiq_unique_jobs/web"
 
 Rails.application.routes.draw do
   mount Sidekiq::Web => "/sidekiq", constraints: SidekiqAdminConstraint.new
-  mount RailsPerformance::Engine, at: "rails/performance", constraints: SidekiqAdminConstraint.new
+  mount RailsPerformance::Engine, at: "rails/performance", constraints: SidekiqAdminConstraint.new if defined?(RailsPerformance)
 
   resource :session
   resources :passwords, param: :token
@@ -54,10 +54,13 @@ Rails.application.routes.draw do
         patch :activate
       end
     end
-    resource :setting, only: [ :show ] do
-      get :telegram_webhook_info
-      post :set_telegram_webhook
-      delete :delete_telegram_webhook
+    resource :setting, only: [ :show ]
+    namespace :settings do
+      resource :telegram, only: [] do
+        get :webhook_info
+        post :set_webhook
+        delete :delete_webhook
+      end
     end
     resources :logs, only: [ :index, :show ] do
       member do

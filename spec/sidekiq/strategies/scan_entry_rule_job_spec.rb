@@ -46,7 +46,7 @@ RSpec.describe Strategies::ScanEntryRuleJob, type: :job do
       it 'calls TradingEngine::Rules::Evaluation with strategy instruments and entry_rule' do
         service_double = instance_double(TradingEngine::Rules::Evaluation, call: [])
         expect(TradingEngine::Rules::Evaluation).to receive(:new).with(
-          instruments: strategy.instruments_to_scan,
+          instrument_ids: strategy.instruments_to_scan.distinct.ids,
           rules: strategy.entry_rule
         ).and_return(service_double)
 

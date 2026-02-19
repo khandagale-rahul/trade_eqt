@@ -50,7 +50,7 @@ RSpec.describe Strategies::ScanExitRuleJob, type: :job do
       it 'calls TradingEngine::Rules::Evaluation with entered instruments and exit_rule' do
         service_double = instance_double(TradingEngine::Rules::Evaluation, call: [])
         expect(TradingEngine::Rules::Evaluation).to receive(:new).with(
-          instruments: execution.entered_instruments,
+          instrument_ids: execution.entered_instruments.distinct.ids,
           rules: strategy.exit_rule
         ).and_return(service_double)
 
@@ -298,7 +298,7 @@ RSpec.describe Strategies::ScanExitRuleJob, type: :job do
 
         service_double = instance_double(TradingEngine::Rules::Evaluation, call: [])
         expect(TradingEngine::Rules::Evaluation).to receive(:new).with(
-          instruments: execution.instruments_pending_exit.distinct,
+          instrument_ids: execution.instruments_pending_exit.distinct.ids,
           rules: strategy.exit_rule
         ).and_return(service_double)
 

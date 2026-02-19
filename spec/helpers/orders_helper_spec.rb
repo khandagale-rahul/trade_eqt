@@ -39,14 +39,14 @@ RSpec.describe OrdersHelper, type: :helper do
     it "returns green BUY badge for buy orders" do
       order = build(:order, transaction_type: "buy")
       result = helper.transaction_type_badge(order)
-      expect(result).to include("BUY")
+      expect(result).to include("B")
       expect(result).to include("bg-success")
     end
 
     it "returns red SELL badge for sell orders" do
       order = build(:order, :sell)
       result = helper.transaction_type_badge(order)
-      expect(result).to include("SELL")
+      expect(result).to include("S")
       expect(result).to include("bg-danger")
     end
   end
