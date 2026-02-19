@@ -67,9 +67,9 @@ class Strategies::ScanEntryRuleJob
         "entry",
         instrument_ids
       )
-    end
 
-    dispatch_notification(entry_rule_execution, strategy)
+      # dispatch_notification(entry_rule_execution, strategy)
+    end
 
     log_job_end(start_time: start_time, matched_instruments: instrument_ids.size)
   rescue => e

@@ -53,6 +53,7 @@ module Orders
     end
 
     def dispatch_notification
+      return unless @order.strategy&.live?
       return unless @order.user.telegram_notification_enabled?
 
       @order.order_notifications.create!(
