@@ -14,7 +14,8 @@ class Strategy < ApplicationRecord
           dependent: :destroy
 
   has_one :todays_execution, -> { where("DATE(initiated_at) = ?", Date.current) },
-          class_name: "Strategies::Execution"
+          class_name: "Strategies::Execution",
+          dependent: :destroy
 
   has_many :executions, class_name: "Strategies::Execution", dependent: :destroy
   has_many :orders, dependent: :nullify
