@@ -19,7 +19,6 @@
             %p
               = current_user.full_name
           %li.user-footer
-            = link_to "Reset Password", settings_path,
-              class: "btn btn-info btn-flat"
-            = link_to "Sign Out", session_path, data: { turbo_method: :delete },
-              class: "btn btn-danger btn-flat float-end"
+            - unless current_user.admin?
+              = link_to "Reset Password", settings_path, class: "btn btn-info btn-flat"
+            = link_to "Sign Out", session_path, data: { turbo_method: :delete }, class: "btn btn-danger btn-flat float-end"

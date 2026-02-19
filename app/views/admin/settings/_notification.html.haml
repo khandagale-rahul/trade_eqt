@@ -12,7 +12,7 @@
     %hr
 
     %h6.mb-3 Set Webhook URL
-    = form_tag set_telegram_webhook_admin_setting_path, method: :post, class: "mb-3" do
+    = form_tag set_webhook_admin_settings_telegram_path, method: :post, class: "mb-3" do
       .row.align-items-end
         .col-md-2.mt-2.mt-md-0
           = submit_tag "Set Webhook", class: "btn btn-primary w-100"
@@ -21,7 +21,7 @@
 
     %h6.mb-3 Delete Webhook
     .d-flex.align-items-center
-      = link_to delete_telegram_webhook_admin_setting_path, method: :delete, class: "btn btn-outline-danger", data: { turbo_method: :delete, turbo_confirm: "Are you sure you want to delete the webhook?" } do
+      = link_to delete_webhook_admin_settings_telegram_path, method: :delete, class: "btn btn-outline-danger", data: { turbo_method: :delete, turbo_confirm: "Are you sure you want to delete the webhook?" } do
         %i.bi.bi-trash.me-2
         Delete Webhook
       %span.text-muted.ms-3 Remove the current webhook configuration
@@ -40,7 +40,7 @@
       const statusContainer = document.getElementById('telegram-webhook-status');
       if (!statusContainer) return;
 
-      fetch('#{telegram_webhook_info_admin_setting_path}')
+      fetch('#{webhook_info_admin_settings_telegram_path}')
         .then(response => response.json())
         .then(data => {
           if (data.success) {

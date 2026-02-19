@@ -58,7 +58,9 @@ RSpec.describe "Orders", type: :request do
 
         it "does not show exit orders as standalone rows" do
           get orders_path(tab: "today")
-          expect(response.body.scan(entry_order.instrument.symbol).count).to eq(1)
+          # Symbol appears twice per entry row: once in the cell and once in the chart modal title.
+          # If exit_order were shown as a standalone row, count would be 4 (2 per row × 2 rows).
+          expect(response.body.scan(entry_order.instrument.symbol).count).to eq(2)
         end
 
         it "is the default tab" do

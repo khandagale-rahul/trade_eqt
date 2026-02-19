@@ -14,7 +14,7 @@ CI.run do
   step "Security: Rails vulnerability scan", "bin/brakeman --quiet --no-pager --exit-on-warn --exit-on-error"
 
   # Database: Prepare and validate
-  step "Database: Prepare test database", "bin/rails db:test:prepare"
+  step "Database: Prepare test database", "bin/rails db:test:prepare RAILS_ENV=test"
 
   # Tests: Run test suite
   step "Tests: RSpec test suite", "bundle exec rspec"

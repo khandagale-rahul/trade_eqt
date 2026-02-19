@@ -23,7 +23,8 @@ class RegistrationsController < ApplicationController
 
     if user
       user.update!(email_verified: true)
-      redirect_to root_path, notice: "Email verified successfully! You can now log in to your account."
+      start_new_session_for user
+      redirect_to dashboard_path, notice: "Email verified successfully! Welcome to TradeEqt."
     else
       redirect_to root_path, alert: "Invalid or expired verification link."
     end

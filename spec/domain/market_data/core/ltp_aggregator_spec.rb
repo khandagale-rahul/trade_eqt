@@ -26,7 +26,7 @@ RSpec.describe MarketData::Core::LtpAggregator do
       expect(redis_mock).to receive(:pipelined).and_yield(redis_mock)
       expect(redis_mock).to receive(:setex).with(
         "ltp:#{instrument_id}",
-        7.hours.to_i,
+        1.hour.to_i,
         '2500.50'
       )
 

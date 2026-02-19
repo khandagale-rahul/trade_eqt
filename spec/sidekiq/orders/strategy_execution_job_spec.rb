@@ -113,6 +113,15 @@ RSpec.describe Orders::StrategyExecutionJob, type: :job do
         execution.entry_rule_executions.create!(executed_raw_rule: strategy.entry_rule, execution_time_in_seconds: 0.5)
       end
 
+      before do
+        stub_request(:get, /api\.kite\.trade\/quote\/ltp/)
+          .to_return(
+            status: 200,
+            body: { status: "success", data: {} }.to_json,
+            headers: { "Content-Type" => "application/json" }
+          )
+      end
+
       it "creates order records" do
         _rule_exec = rule_execution
         _inst = instrument
@@ -261,6 +270,15 @@ RSpec.describe Orders::StrategyExecutionJob, type: :job do
       end
       let(:exit_rule_execution) do
         execution.exit_rule_executions.create!(executed_raw_rule: strategy.exit_rule, execution_time_in_seconds: 0.5)
+      end
+
+      before do
+        stub_request(:get, /api\.kite\.trade\/quote\/ltp/)
+          .to_return(
+            status: 200,
+            body: { status: "success", data: {} }.to_json,
+            headers: { "Content-Type" => "application/json" }
+          )
       end
 
       it "sets parent_order_id on exit orders to the corresponding entry order" do

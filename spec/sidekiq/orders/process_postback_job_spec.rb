@@ -45,7 +45,8 @@ RSpec.describe Orders::ProcessPostbackJob, type: :job do
       it "calls PostbackHandler with the correct params" do
         expect(Orders::PostbackHandler).to receive(:call).with(
           api_config: api_config,
-          params: hash_including("order_id" => "220101000001")
+          params: hash_including("order_id" => "220101000001"),
+          logger: anything
         )
 
         described_class.new.perform(api_config.id, postback_params)
