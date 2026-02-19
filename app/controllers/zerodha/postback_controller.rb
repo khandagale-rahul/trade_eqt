@@ -3,28 +3,12 @@ module Zerodha
     skip_before_action :require_authentication
     skip_before_action :verify_authenticity_token
 
+    before_action :parse_postback_body
+    before_action :find_api_config
     before_action :verify_postback_authenticity
 
     def receive
-      api_config = ApiConfiguration.find_by(
-        id: params[:api_config_id],
-        user_id: params[:user_id]
-      )
-
-      unless api_config
-        Rails.logger.warn "Postback received for unknown config: user_id=#{params[:user_id]}, api_config_id=#{params[:api_config_id]}"
-        render json: { status: "error", message: "Configuration not found" }, status: :not_found
-        return
-      end
-
-      unless api_config.oauth_authorized?
-        Rails.logger.warn "Postback received for unauthorized config: #{api_config.id}"
-        render json: { status: "error", message: "Configuration not authorized" }, status: :unauthorized
-        return
-      end
-
-      Orders::ProcessPostbackJob.perform_async(api_config.id, postback_params.to_unsafe_h.to_h)
-
+      Orders::ProcessPostbackJob.perform_async(@api_config.id, @postback_data)
       render json: { status: "ok" }
     rescue => e
       Rails.logger.error "Postback processing error: #{e.class} - #{e.message}"
@@ -34,47 +18,43 @@ module Zerodha
 
     private
 
-    def verify_postback_authenticity
-      # Zerodha sends postbacks from specific IP ranges
-      # In production, you should validate the source IP or implement
-      # checksum verification if Zerodha provides one
-      #
-      # For now, we rely on the obscurity of the user_id/api_config_id URL
-      # and validate the configuration exists and is authorized
-      true
+    def parse_postback_body
+      raw = request.raw_post
+      @postback_data = JSON.parse(raw)
+    rescue JSON::ParserError
+      Rails.logger.warn "Postback received with unparseable body"
+      render json: { status: "error", message: "Invalid request body" }, status: :bad_request
     end
 
-    def postback_params
-      params.permit(
-        :order_id,
-        :exchange_order_id,
-        :placed_by,
-        :status,
-        :status_message,
-        :status_message_raw,
-        :tradingsymbol,
-        :exchange,
-        :order_type,
-        :transaction_type,
-        :validity,
-        :product,
-        :quantity,
-        :disclosed_quantity,
-        :price,
-        :trigger_price,
-        :average_price,
-        :filled_quantity,
-        :pending_quantity,
-        :cancelled_quantity,
-        :market_protection,
-        :meta,
-        :tag,
-        :guid,
-        :order_timestamp,
-        :exchange_timestamp,
-        :exchange_update_timestamp,
-        :checksum
+    def find_api_config
+      @api_config = ApiConfiguration.find_by(
+        id: params[:api_config_id],
+        user_id: params[:user_id]
       )
+
+      unless @api_config
+        Rails.logger.warn "Postback received for unknown config: user_id=#{params[:user_id]}, api_config_id=#{params[:api_config_id]}"
+        render json: { status: "error", message: "Configuration not found" }, status: :not_found
+        return
+      end
+
+      unless @api_config.oauth_authorized?
+        Rails.logger.warn "Postback received for unauthorized config: #{@api_config.id}"
+        render json: { status: "error", message: "Configuration not authorized" }, status: :unauthorized
+      end
+    end
+
+    def verify_postback_authenticity
+      checksum = @postback_data["checksum"].to_s
+      order_id = @postback_data["order_id"].to_s
+      order_timestamp = @postback_data["order_timestamp"].to_s
+
+      expected = Digest::SHA2.hexdigest("#{order_id}#{order_timestamp}#{@api_config.api_secret}")
+
+      unless ActiveSupport::SecurityUtils.secure_compare(expected, checksum)
+        Rails.logger.warn "Postback checksum mismatch: order_id=#{order_id}, api_config_id=#{@api_config.id}"
+        render json: { status: "error", message: "Invalid checksum" }, status: :forbidden
+      end
     end
   end
 end

@@ -1,0 +1,17 @@
+%turbo-frame{"id": "chart_frame_#{@instrument.id}"}
+  - if @candle_series.any?
+    .mb-2
+      .btn-group.btn-group-sm
+        - @chart_intervals.each do |key, label|
+          = link_to label, chart_instrument_path(@instrument, interval: key),
+              class: "btn btn-sm #{key == @interval ? 'btn-primary' : 'btn-outline-secondary'}",
+              "data-turbo-frame": "chart_frame_#{@instrument.id}"
+    %div{"data-controller": "candlestick-chart",
+         "data-candlestick-chart-candles-value": @candle_series.to_json,
+         "data-candlestick-chart-volume-value": @volume_series.to_json,
+         "data-candlestick-chart-symbol-value": @instrument.symbol,
+         "data-candlestick-chart-height-value": "480"}
+  - else
+    .text-center.py-5
+      %i.bi.bi-bar-chart.fs-1.text-muted
+      %p.text-muted.mt-2 No candle data available for this interval.

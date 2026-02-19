@@ -2,26 +2,6 @@
 
 .container-fluid
   - if current_user.admin?
-    .clearfix.p-1
-      .mb-3.float-end
-        = link_to rails_performance_path, class: "btn btn-info me-1", target: '_blank' do
-          %i.bi.bi-cpu
-          Performance
-        = link_to sidekiq_web_path, class: "btn btn-secondary", target: '_blank' do
-          %i.fas.fa-tachometer-alt
-          Sidekiq Dashboard
-
-  .row.p-1.mb-3
-    .col-4
-      = render 'market_meta'
-    .col-8
-      = render 'api_configurations'
-
-  - unless current_user.admin?
-    %hr
-    .row.mt-3
-      .col-6
-        .mb-3
-          = render 'strategies'
-      .col-6
-        = render 'today_orders'
+    = render "admin_dashboard"
+  - else
+    = render "user_dashboard"

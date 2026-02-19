@@ -15,9 +15,9 @@ module OrdersHelper
 
   def transaction_type_badge(order)
     if order.transaction_type_buy?
-      tag.span("BUY", class: "badge bg-success")
+      tag.span("B", class: "badge bg-success")
     else
-      tag.span("SELL", class: "badge bg-danger")
+      tag.span("S", class: "badge bg-danger")
     end
   end
 

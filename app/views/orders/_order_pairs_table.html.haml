@@ -26,7 +26,9 @@
         - exit_order = entry_order.child_orders.first
         %tr
           %td= order_time_display(entry_order)
-          %td= entry_order.instrument.symbol
+          %td
+            = entry_order.instrument.symbol
+            = render "instruments/chart_modal", instrument: entry_order.instrument
           %td
             - if entry_order.strategy.live?
               %span.live-indicator.me-2

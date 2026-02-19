@@ -1,0 +1,13 @@
+%div{"data-controller": "modal", "data-modal-frame-url-value": chart_instrument_path(instrument)}
+  %button.btn.btn-link.p-0{"data-action": "modal#open", title: "View Chart", type: "button"}
+    %i.bi.bi-bar-chart-fill
+  %dialog.modal-dialog.modal-xl{"data-modal-target": "dialog", "data-action": "click->modal#clickOutside"}
+    .modal-content
+      .modal-header
+        %h5.modal-title= "#{instrument.name} (#{instrument.symbol})"
+        %button.btn-close{"data-action": "modal#close", "aria-label": "Close", type: "button"}
+      .modal-body.p-2
+        %turbo-frame{"id": "chart_frame_#{instrument.id}", "data-modal-target": "frame"}
+          .text-center.py-4
+            .spinner-border.text-secondary{"role": "status"}
+              %span.visually-hidden Loading...

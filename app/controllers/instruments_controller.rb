@@ -11,6 +11,14 @@ class InstrumentsController < ApplicationController
     "day" => 120
   }.freeze
 
+  MODAL_CANDLE_LIMITS = {
+    "5minute" => 100,
+    "15minute" => 30,
+    "day" => 60
+  }.freeze
+
+  before_action :find_instrument, only: [ :show, :chart ]
+
   def index
     @q = Instrument.available_for_trading.includes(:instruments_exchanges).ransack(params[:q])
     @q.sorts = "name asc" if @q.sorts.empty?
@@ -29,13 +37,28 @@ class InstrumentsController < ApplicationController
   end
 
   def show
-    @instrument = Instrument.find(params[:id])
     @interval = CHART_INTERVALS.key?(params[:interval]) ? params[:interval] : "day"
+    fetch_candle_data(@interval, CANDLE_LIMITS[@interval])
+  end
+
+  def chart
+    @interval = CHART_INTERVALS.key?(params[:interval]) ? params[:interval] : "5minute"
+    fetch_candle_data(@interval, MODAL_CANDLE_LIMITS[@interval])
+    render layout: false
+  end
+
+  private
+
+  def find_instrument
+    @instrument = Instrument.find(params[:id])
+  end
+
+  def fetch_candle_data(interval, limit)
     @chart_intervals = CHART_INTERVALS
     candles = @instrument.historical_candles
       .where(interval: @interval)
       .order(timestamp: :asc)
-      .last(CANDLE_LIMITS[@interval])
+      .last(limit)
 
     time_format = @interval == "day" ? "%-d %b %Y" : "%-d %b %H:%M"
 

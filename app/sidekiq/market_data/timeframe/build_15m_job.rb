@@ -13,9 +13,8 @@ class MarketData::Timeframe::Build15mJob
     log_job_start
     start_time = Time.zone.now
 
-    # Calculate the 15-minute bucket that just completed
-    bucket_end = Time.current.beginning_of_minute
-    bucket_start = bucket_end - 15.minutes
+    bucket_start = Time.at((1.minute.ago.to_i / 900) * 900).in_time_zone
+    bucket_end = bucket_start + 15.minutes
 
     job_logger.info({ message: "Aggregating 15-minute candles", bucket_start: bucket_start, bucket_end: bucket_end })
 
