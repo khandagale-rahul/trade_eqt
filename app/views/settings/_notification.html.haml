@@ -19,6 +19,6 @@
       .alert.alert-info.d-flex.align-items-center
         %i.bi.bi-info-circle-fill.me-2
         %span Connect your Telegram account to receive notifications.
-      = button_to connect_telegram_settings_path, method: :post, class: "btn btn-primary", data: { turbo: false } do
+      = button_to connect_telegram_settings_path, method: :post, class: "btn btn-primary", form: { data: { turbo: false } } do
         %i.bi.bi-telegram.me-2
         Connect with Telegram
