@@ -81,6 +81,7 @@ module Orders
     end
 
     def dispatch_notification(event)
+      return unless @order.strategy&.live?
       return unless @order.user.telegram_notification_enabled?
 
       message = case event

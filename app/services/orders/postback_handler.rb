@@ -78,6 +78,7 @@ module Orders
 
     def dispatch_notification(order, from_status, to_status)
       return if from_status == to_status
+      return unless order.strategy&.live?
       return unless order.user.telegram_notification_enabled?
 
       message = build_notification_message(order, to_status)
