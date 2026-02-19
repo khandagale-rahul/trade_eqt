@@ -5,7 +5,8 @@ export default class extends Controller {
   static values = {
     candles: Array,
     volume: Array,
-    symbol: String
+    symbol: String,
+    height: { type: Number, default: 0 }
   }
 
   connect() {
@@ -21,7 +22,7 @@ export default class extends Controller {
 
   renderChart() {
     const chartTop = this.element.getBoundingClientRect().top
-    const chartHeight = Math.max(300, window.innerHeight - chartTop - 50)
+    const chartHeight = this.heightValue > 0 ? this.heightValue : Math.max(300, window.innerHeight - chartTop - 50)
 
     const options = {
       chart: {
