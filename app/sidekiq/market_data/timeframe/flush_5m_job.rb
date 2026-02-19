@@ -82,13 +82,19 @@ class MarketData::Timeframe::Flush5mJob
   private
 
   def trigger_aggregation_jobs
-    # Always update day candle
-    MarketData::Timeframe::BuildDailyJob.perform_async
+    current_time = Time.zone.now
 
-    MarketData::Timeframe::Build15mJob.perform_async
+    threads = [
+      Thread.new { MarketData::Timeframe::BuildDailyJob.new.perform },
+      Thread.new { MarketData::Timeframe::Build15mJob.new.perform }
+    ]
+    threads.each(&:join)
 
-    # sync historical candles for data correction for wrong/missed candles every hour
-    if Time.current.min == 0
+    if current_time.min % 5 == 0
+      Strategies::ScheduleExecutionJob.perform_async
+    end
+
+    if current_time.min == 0
       MarketData::SyncHistoricalCandleJob.perform_in(1.minutes, { from_timestamp: Time.zone.now.change(hour: 9, min: 15).to_s }.stringify_keys)
     end
   end

@@ -4,7 +4,7 @@ RSpec.describe TradingEngine::Rules::Evaluation do
   let(:instrument1) { create(:instrument) }
   let(:instrument2) { create(:instrument) }
   let(:instrument3) { create(:instrument) }
-  let(:instruments) { Instrument.where(id: [ instrument1.id, instrument2.id, instrument3.id ]) }
+  let(:instrument_ids) { [ instrument1.id, instrument2.id, instrument3.id ] }
 
   describe '#call' do
     context 'with valid rules' do
@@ -54,7 +54,7 @@ RSpec.describe TradingEngine::Rules::Evaluation do
 
       it 'returns instruments that satisfy the rule' do
         service = described_class.new(
-          instruments: instruments,
+          instrument_ids: instrument_ids,
           rules: "close('day', 0) > 100"
         )
 
@@ -65,7 +65,7 @@ RSpec.describe TradingEngine::Rules::Evaluation do
 
       it 'returns empty array when no instruments match' do
         service = described_class.new(
-          instruments: instruments,
+          instrument_ids: instrument_ids,
           rules: "close('day', 0) > 500"
         )
 
@@ -76,7 +76,7 @@ RSpec.describe TradingEngine::Rules::Evaluation do
 
       it 'handles complex rules with AND operator' do
         service = described_class.new(
-          instruments: instruments,
+          instrument_ids: instrument_ids,
           rules: "close('day', 0) > 100 && close('day', 0) < 120"
         )
 
@@ -87,7 +87,7 @@ RSpec.describe TradingEngine::Rules::Evaluation do
 
       it 'handles complex rules with OR operator' do
         service = described_class.new(
-          instruments: instruments,
+          instrument_ids: instrument_ids,
           rules: "close('day', 0) > 120 || close('day', 0) < 90"
         )
 
@@ -114,7 +114,7 @@ RSpec.describe TradingEngine::Rules::Evaluation do
         )
 
         service = described_class.new(
-          instruments: instruments,
+          instrument_ids: instrument_ids,
           rules: "close('day', 0) > 100"
         )
 

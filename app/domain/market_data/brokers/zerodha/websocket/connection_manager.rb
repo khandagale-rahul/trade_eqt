@@ -81,7 +81,7 @@ class MarketData::Brokers::Zerodha::Websocket::ConnectionManager
   rescue => e
     Rails.logger.error "Exception occurred in [WS] => #{e.message}"
   ensure
-    Rails.logger.error "Closing WebSocket connection"
+    Rails.logger.warn "Closing WebSocket connection"
     client&.close
     @redis_connection.set(redis_ws_status_key, "0")
   end

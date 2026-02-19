@@ -41,6 +41,14 @@ RSpec.describe MarketData::Timeframe::Flush5mJob, type: :job do
 
       before do
         allow(TradingDay).to receive(:active?).and_return(true)
+
+        # Mock inline aggregation jobs to prevent side effects
+        daily_job = instance_double(MarketData::Timeframe::BuildDailyJob)
+        build_15m_job = instance_double(MarketData::Timeframe::Build15mJob)
+        allow(MarketData::Timeframe::BuildDailyJob).to receive(:new).and_return(daily_job)
+        allow(daily_job).to receive(:perform)
+        allow(MarketData::Timeframe::Build15mJob).to receive(:new).and_return(build_15m_job)
+        allow(build_15m_job).to receive(:perform)
       end
 
       context 'when processing single candle' do
@@ -210,84 +218,81 @@ RSpec.describe MarketData::Timeframe::Flush5mJob, type: :job do
 
   describe '#trigger_aggregation_jobs' do
     let(:redis_mock) { instance_double(Redis) }
+    let(:daily_job_instance) { instance_double(MarketData::Timeframe::BuildDailyJob) }
+    let(:build_15m_job_instance) { instance_double(MarketData::Timeframe::Build15mJob) }
 
     before do
       allow(TradingDay).to receive(:active?).and_return(true)
       allow(TradeEqt).to receive(:redis_stream).and_return(redis_mock)
       allow(redis_mock).to receive(:scan_each).and_return([].each)
 
+      # Mock inline aggregation jobs
+      allow(MarketData::Timeframe::BuildDailyJob).to receive(:new).and_return(daily_job_instance)
+      allow(daily_job_instance).to receive(:perform)
+      allow(MarketData::Timeframe::Build15mJob).to receive(:new).and_return(build_15m_job_instance)
+      allow(build_15m_job_instance).to receive(:perform)
+
       # Clear job queues
       MarketData::Timeframe::Flush5mJob.clear
-      MarketData::Timeframe::BuildDailyJob.clear
-      MarketData::Timeframe::Build15mJob.clear
+      Strategies::ScheduleExecutionJob.clear
       MarketData::SyncHistoricalCandleJob.clear
 
       # Clear sidekiq-unique-jobs locks
       Sidekiq.redis { |conn| conn.flushdb }
     end
 
-    it 'always enqueues AggregateDayCandleJob' do
+    it 'runs BuildDailyJob inline' do
       described_class.new.perform
 
-      expect(MarketData::Timeframe::BuildDailyJob.jobs.size).to eq(1)
+      expect(daily_job_instance).to have_received(:perform)
     end
 
-    context 'when current time is at a 15-minute boundary' do
-      it 'enqueues Aggregate15MinuteCandleJob at minute 0' do
+    it 'runs Build15mJob inline' do
+      described_class.new.perform
+
+      expect(build_15m_job_instance).to have_received(:perform)
+    end
+
+    context 'when current time is at a 5-minute boundary' do
+      it 'enqueues ScheduleExecutionJob at minute 0' do
         travel_to(Time.current.change(min: 0)) do
           described_class.new.perform
 
-          expect(MarketData::Timeframe::Build15mJob.jobs.size).to eq(1)
+          expect(Strategies::ScheduleExecutionJob.jobs.size).to eq(1)
         end
       end
 
-      it 'enqueues Aggregate15MinuteCandleJob at minute 15' do
-        travel_to(Time.current.change(min: 15)) do
+      it 'enqueues ScheduleExecutionJob at minute 5' do
+        travel_to(Time.current.change(min: 5)) do
           described_class.new.perform
 
-          expect(MarketData::Timeframe::Build15mJob.jobs.size).to eq(1)
+          expect(Strategies::ScheduleExecutionJob.jobs.size).to eq(1)
         end
       end
 
-      it 'enqueues Aggregate15MinuteCandleJob at minute 30' do
-        travel_to(Time.current.change(min: 30)) do
+      it 'enqueues ScheduleExecutionJob at minute 10' do
+        travel_to(Time.current.change(min: 10)) do
           described_class.new.perform
 
-          expect(MarketData::Timeframe::Build15mJob.jobs.size).to eq(1)
-        end
-      end
-
-      it 'enqueues Aggregate15MinuteCandleJob at minute 45' do
-        travel_to(Time.current.change(min: 45)) do
-          described_class.new.perform
-
-          expect(MarketData::Timeframe::Build15mJob.jobs.size).to eq(1)
-        end
-      end
-
-      it 'does not schedule SyncHistoricalCandleJob at 15-minute boundaries' do
-        travel_to(Time.current.change(min: 15)) do
-          described_class.new.perform
-
-          expect(MarketData::SyncHistoricalCandleJob.jobs.size).to eq(0)
+          expect(Strategies::ScheduleExecutionJob.jobs.size).to eq(1)
         end
       end
     end
 
-    context 'when current time is not at a 15-minute boundary' do
-      it 'always enqueues Aggregate15MinuteCandleJob' do
-        travel_to(Time.current.change(min: 5)) do
+    context 'when current time is not at a 5-minute boundary' do
+      it 'does not enqueue ScheduleExecutionJob at minute 3' do
+        travel_to(Time.current.change(min: 3)) do
           described_class.new.perform
 
-          expect(MarketData::Timeframe::Build15mJob.jobs.size).to eq(1)
+          expect(Strategies::ScheduleExecutionJob.jobs.size).to eq(0)
         end
       end
 
-      it 'does not schedule SyncHistoricalCandleJob at non-hour boundaries' do
-        travel_to(Time.current.change(min: 23)) do
+      it 'does not enqueue ScheduleExecutionJob at minute 7' do
+        travel_to(Time.current.change(min: 7)) do
           described_class.new.perform
 
-          expect(MarketData::SyncHistoricalCandleJob.jobs.size).to eq(0)
+          expect(Strategies::ScheduleExecutionJob.jobs.size).to eq(0)
         end
       end
     end
@@ -311,6 +316,16 @@ RSpec.describe MarketData::Timeframe::Flush5mJob, type: :job do
           from_timestamp = Time.parse(job['args'].first['from_timestamp'])
           expect(from_timestamp.hour).to eq(9)
           expect(from_timestamp.min).to eq(15)
+        end
+      end
+    end
+
+    context 'when current time is not at an hourly boundary' do
+      it 'does not schedule SyncHistoricalCandleJob' do
+        travel_to(Time.current.change(min: 23)) do
+          described_class.new.perform
+
+          expect(MarketData::SyncHistoricalCandleJob.jobs.size).to eq(0)
         end
       end
     end

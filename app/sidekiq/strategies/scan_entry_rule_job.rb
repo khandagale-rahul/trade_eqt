@@ -23,16 +23,16 @@ class Strategies::ScanEntryRuleJob
 
     job_logger.info({ message: "Loaded strategy", strategy_id: strategy.id, strategy_name: strategy.name })
 
-    instruments = strategy.instruments_to_scan
-    if instruments.empty?
+    instrument_ids_to_scan = strategy.instruments_to_scan.distinct.ids
+    if instrument_ids_to_scan.empty?
       job_logger.info({ message: "No instruments to scan", strategy_id: strategy.id })
       return
     end
 
-    job_logger.info({ message: "Starting rule evaluation", instrument_count: instruments.size })
+    job_logger.info({ message: "Starting rule evaluation", instrument_count: instrument_ids_to_scan.size })
 
     instrument_ids = TradingEngine::Rules::Evaluation.new(
-      instruments: instruments,
+      instrument_ids: instrument_ids_to_scan,
       rules: strategy.entry_rule
     ).call
 

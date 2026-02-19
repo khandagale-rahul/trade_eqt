@@ -63,7 +63,7 @@ class ScreenersController < ApplicationController
       start_time = Time.zone.now
 
       instrument_ids = TradingEngine::Rules::Evaluation.new(
-        instruments: Instrument.available_for_trading,
+        instrument_ids: Instrument.available_for_trading.ids,
         rules: @screener.raw_rules
       ).call
 
