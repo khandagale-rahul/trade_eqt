@@ -87,14 +87,13 @@ class Strategy < ApplicationRecord
   end
 
   def instruments_to_scan
-    base = if is_custom?
+    if is_custom?
       pre_rule_execution.instruments
     elsif is_screener_based?
       screener.instruments
     else
       Instrument.none
-    end
-    base.merge(Instrument.available_for_trading)
+    end.available_for_trading
   end
 
   private

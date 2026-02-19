@@ -1,8 +1,8 @@
 module TradingEngine
   module Rules
     class Evaluation
-      def initialize(instruments:, rules:)
-        @instruments = instruments.distinct
+      def initialize(instrument_ids:, rules:)
+        @instrument_ids = instrument_ids
         @rules = rules
       end
 
@@ -14,18 +14,18 @@ module TradingEngine
         if are_rules_valid?(ast)
           plan = compile_rules(ast)
 
-          @instruments.find_in_batches(batch_size: 1500).each do |instruments_batch|
-            candle_data = get_candle_data(instruments_batch.map(&:id), plan[:dependencies])
+          @instrument_ids.each_slice(1500) do |batch|
+            candle_data = get_candle_data(batch, plan[:dependencies])
 
-            instruments_batch.each do |instrument|
-              next if candle_data[instrument.id].empty?
+            batch.each do |instrument_id|
+              next if candle_data[instrument_id].empty?
 
               begin
-                if is_rule_satisfied?(plan, instrument, candle_data[instrument.id])
-                  filtered_instrument_ids << instrument.id
+                if is_rule_satisfied?(plan, instrument_id, candle_data[instrument_id])
+                  filtered_instrument_ids << instrument_id
                 end
               rescue => e
-                error_details = { method: instrument.id }
+                error_details = { instrument_id: instrument_id }
                 Sentry.capture_exception(e, extra: error_details) if defined?(Sentry)
               end
             end
@@ -56,10 +56,10 @@ module TradingEngine
         )
       end
 
-      def is_rule_satisfied?(plan, instrument, candles)
+      def is_rule_satisfied?(plan, instrument_id, candles)
         Executor.call(
           plan: plan,
-          instrument_id: instrument.id,
+          instrument_id: instrument_id,
           data: candles
         )
       end

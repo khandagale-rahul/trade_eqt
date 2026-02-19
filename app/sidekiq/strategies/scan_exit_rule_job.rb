@@ -23,21 +23,21 @@ class Strategies::ScanExitRuleJob
 
     job_logger.info({ message: "Loaded strategy", strategy_id: strategy.id, strategy_name: strategy.name })
 
-    instruments_to_scan = if strategy.active_mode?
-                             execution.instruments_pending_exit
+    instrument_ids_to_scan = if strategy.active_mode?
+                                execution.instruments_pending_exit.distinct.ids
     else
-                             execution.entered_instruments
+                                execution.entered_instruments.distinct.ids
     end
 
-    if instruments_to_scan.empty?
+    if instrument_ids_to_scan.empty?
       job_logger.info({ message: "No instruments to check for exit", strategy_id: strategy.id })
       return
     end
 
-    job_logger.info({ message: "Checking exit rules", instrument_count: instruments_to_scan.size })
+    job_logger.info({ message: "Checking exit rules", instrument_count: instrument_ids_to_scan.size })
 
     instrument_ids = TradingEngine::Rules::Evaluation.new(
-      instruments: instruments_to_scan.distinct,
+      instrument_ids: instrument_ids_to_scan,
       rules: strategy.exit_rule
     ).call
 

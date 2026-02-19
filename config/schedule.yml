@@ -30,12 +30,6 @@ MarketData::Timeframe::Flush5mJob:
   class: MarketData::Timeframe::Flush5mJob
   queue: market_data
 
-#Strategy
-Strategies::ScheduleExecutionJob:
-  cron: "*/5 9-15 * * *"
-  class: Strategies::ScheduleExecutionJob
-  queue: strategy_execution
-
 # Orders
 Orders::SyncFromBrokerJob:
   cron: "*/1 9-15 * * *"
