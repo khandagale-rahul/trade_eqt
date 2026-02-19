@@ -14,7 +14,7 @@ Rails.application.configure do
     policy.style_src   :self, :https, :unsafe_inline
     policy.frame_ancestors :none
     policy.base_uri    :self
-    policy.form_action :self, "https://kite.zerodha.com"
+    policy.form_action :self, "https://kite.zerodha.com", "https://t.me"
   end
 
   # Use session-scoped nonces so they remain consistent across Turbo Drive navigations.
