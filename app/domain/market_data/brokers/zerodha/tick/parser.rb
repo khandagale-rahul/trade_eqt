@@ -13,10 +13,16 @@ class MarketData::Brokers::Zerodha::Tick::Parser
 
     num_packets.times do
       # Next 2 bytes contain the packet length
+      break if offset + 2 > binary_data.bytesize
+
       packet_length = binary_data[offset, 2].unpack1("n")
+      break if packet_length.nil?
+
       offset += 2
 
       # Extract packet data
+      break if offset + packet_length > binary_data.bytesize
+
       packet_data = binary_data[offset, packet_length]
       offset += packet_length
 
