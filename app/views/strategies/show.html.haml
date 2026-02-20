@@ -16,10 +16,18 @@
           %td= @strategy.position_type&.humanize
         %tr
           %th Entry Rule
-          %td= @strategy.entry_rule
+          %td
+            %pre.bg-light.p-2.rounded.mb-0= format_rule(@strategy.entry_rule)
+            - conditions = humanize_rule(@strategy.entry_rule)
+            - if conditions.any?
+              .mt-2= render "shared/rule_conditions", nodes: conditions, label: "Entry Conditions (all must match):"
         %tr
           %th Exit Rule
-          %td= @strategy.exit_rule
+          %td
+            %pre.bg-light.p-2.rounded.mb-0= format_rule(@strategy.exit_rule)
+            - conditions = humanize_rule(@strategy.exit_rule)
+            - if conditions.any?
+              .mt-2= render "shared/rule_conditions", nodes: conditions, label: "Exit Conditions (all must match):"
         %tr
           %th
             Instrument Filter

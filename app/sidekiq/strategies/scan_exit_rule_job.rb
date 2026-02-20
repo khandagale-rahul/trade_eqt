@@ -13,11 +13,6 @@ class Strategies::ScanExitRuleJob
     log_job_start(execution_id: execution_id)
     start_time = Time.zone.now
 
-    if Time.current.in_time_zone("Asia/Kolkata").hour >= 15
-      job_logger.info({ message: "Skipping exit scan - after market hours", execution_id: execution_id })
-      return
-    end
-
     execution = Strategies::Execution.find(execution_id)
     strategy = execution.strategy
 

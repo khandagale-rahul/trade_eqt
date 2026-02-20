@@ -29,10 +29,10 @@
                 = form.select :position_type, options_for_select(Strategy.position_types.map { |k, v| [k.titleize, k] }, strategy.position_type), { include_blank: "Select long/short" }, class: "form-control", required: true
               .form-group.mb-3
                 = form.label :entry_rule, class: "form-label required"
-                = form.text_area :entry_rule, class: "form-control", rows: 4, placeholder: "Enter strategy entry rule", required: true
+                = form.text_area :entry_rule, class: "form-control", rows: 6, placeholder: "Enter strategy entry rule", required: true, data: { controller: "rule-formatter" }
               .form-group.mb-3
                 = form.label :exit_rule, class: "form-label required"
-                = form.text_area :exit_rule, class: "form-control", rows: 4, placeholder: "Enter strategy exit rule", required: true
+                = form.text_area :exit_rule, class: "form-control", rows: 6, placeholder: "Enter strategy exit rule", required: true, data: { controller: "rule-formatter" }
           %hr
           .mb-3
             = render "order_config", strategy: strategy, form: form

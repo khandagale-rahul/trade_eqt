@@ -1,0 +1,33 @@
+-# Renders a recursive condition tree returned by TradingEngine::Rules::Humanizer.call
+-# Locals: nodes (Array<String | { all: [...] } | { any: [...] }>), label (String)
+%p.text-muted.small.mb-1= label
+%ul.small.mb-0
+  - nodes.each do |node|
+    - if node.is_a?(String)
+      %li= node
+    - elsif node.is_a?(Hash) && node[:any]
+      %li
+        Any one of:
+        %ul
+          - node[:any].each do |child|
+            - if child.is_a?(String)
+              %li= child
+            - elsif child.is_a?(Hash) && child[:all]
+              %li
+                All of:
+                %ul
+                  - child[:all].each do |grandchild|
+                    %li= grandchild
+    - elsif node.is_a?(Hash) && node[:all]
+      %li
+        All of:
+        %ul
+          - node[:all].each do |child|
+            - if child.is_a?(String)
+              %li= child
+            - elsif child.is_a?(Hash) && child[:any]
+              %li
+                Any one of:
+                %ul
+                  - child[:any].each do |grandchild|
+                    %li= grandchild
