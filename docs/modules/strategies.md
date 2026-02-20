@@ -100,13 +100,13 @@ Trading strategies with state management, daily execution scheduling, and entry/
   3. Evaluate `strategy.entry_rule` via `RuleEvaluationService`
   4. Create `RuleExecution` record (system_tag="entry_rule")
   5. Bulk insert matched instruments (`RuleExecutions::Instrument.insert_all`)
-  6. If `strategy.active_mode?`: enqueue `Orders::StrategyExecutionJob` with signal="entry"
+  6. If `strategy.active_mode?`: enqueue `Orders::EntryExecutionJob`
   7. Dispatch Telegram notification
 
 ### ScanExitRuleJob (`app/sidekiq/strategies/scan_exit_rule_job.rb`)
 - **Parameters**: `execution_id`
 - Mirror of ScanEntryRuleJob, but:
-  - Uses `strategy.exit_rule`, system_tag="exit_rule", enqueues with signal="exit"
+  - Uses `strategy.exit_rule`, system_tag="exit_rule", enqueues `Orders::ExitExecutionJob`
   - **Instrument selection is conditional on strategy mode**:
     - `active_mode?` (simulation/live): uses `execution.instruments_pending_exit` — only instruments with a non-failed entry order and no active exit order
     - Draft mode: uses `execution.entered_instruments` (rule-based, no orders exist)
@@ -143,7 +143,7 @@ Strategies::Execution (find or create today's record)
 │  instruments_to_scan (screener or custom)│
 │  → RuleEvaluationService (entry_rule)   │
 │  → RuleExecution + matched instruments  │
-│  → if active_mode: StrategyExecutionJob │
+│  → if active_mode: EntryExecutionJob    │
 │  → Telegram notification                │
 └─────────────────────────────────────────┘
 ┌─ ScanExitRuleJob ───────────────────────┐
@@ -153,7 +153,7 @@ Strategies::Execution (find or create today's record)
 │    entered_instruments (rule-based)     │
 │  → RuleEvaluationService (exit_rule)    │
 │  → RuleExecution + matched instruments  │
-│  → if active_mode: StrategyExecutionJob │
+│  → if active_mode: ExitExecutionJob     │
 │  → Telegram notification                │
 └─────────────────────────────────────────┘
 ```

@@ -154,7 +154,8 @@ flowchart TB
         SCHED["ScheduleExecutionJob<br/><i>Every 5 min</i>"]
         ENTRY["ScanEntryRuleJob"]
         EXIT["ScanExitRuleJob"]
-        ORDERJOB["StrategyExecutionJob"]
+        ENTRYJOB["EntryExecutionJob"]
+        EXITJOB["ExitExecutionJob"]
     end
 
     subgraph CORE["Core Application"]
@@ -353,8 +354,8 @@ flowchart TB
         NOTIFY_X["RuleExecutionNotification<br/><i>→ Telegram</i>"]
         AUTO_E{"auto_execute?"}
         AUTO_X{"auto_execute?"}
-        ORD_E["Orders::StrategyExecutionJob<br/><i>signal: entry → BUY</i>"]
-        ORD_X["Orders::StrategyExecutionJob<br/><i>signal: exit → SELL</i>"]
+        ORD_E["Orders::EntryExecutionJob<br/><i>→ EntryOrderCreator</i>"]
+        ORD_X["Orders::ExitExecutionJob<br/><i>→ ExitOrderCreator</i>"]
     end
 
     DEPLOYED -->|"Picked by"| SCHED
@@ -439,7 +440,7 @@ flowchart LR
 %%{init: {'theme': 'dark'}}%%
 sequenceDiagram
     participant Rule as ScanEntry/ExitRuleJob
-    participant SEJ as StrategyExecutionJob
+    participant SEJ as Entry/ExitExecutionJob
     participant Order as Order Model
     participant PS as PlaceService
     participant Adapter as ZerodhaAdapter

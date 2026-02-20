@@ -124,6 +124,12 @@ RSpec.describe Strategy, type: :model do
         expect(strategy).not_to be_valid
         expect(strategy.errors[:product_type]).to include("can't be blank")
       end
+
+      it 'requires position_type' do
+        strategy = build(:strategy, :custom, :live, user: user, position_type: nil)
+        expect(strategy).not_to be_valid
+        expect(strategy.errors[:position_type]).to include("can't be blank")
+      end
     end
 
     context 'when in draft (not active mode)' do
@@ -239,6 +245,46 @@ RSpec.describe Strategy, type: :model do
 
       strategy.reload
       expect(strategy.todays_execution).to be_nil
+    end
+  end
+
+  describe '#position_type' do
+    let(:user) { create(:user) }
+
+    it 'defaults to long' do
+      strategy = create(:strategy, :custom, user: user)
+      expect(strategy).to be_long
+    end
+
+    it 'can be set to short' do
+      strategy = create(:strategy, :custom, user: user, position_type: :short)
+      expect(strategy).to be_short
+    end
+  end
+
+  describe '#entry_transaction_type' do
+    let(:user) { create(:user) }
+
+    it 'returns buy for long position type' do
+      strategy = build(:strategy, position_type: :long)
+      expect(strategy.entry_transaction_type).to eq('buy')
+    end
+
+    it 'returns sell for short position type' do
+      strategy = build(:strategy, position_type: :short)
+      expect(strategy.entry_transaction_type).to eq('sell')
+    end
+  end
+
+  describe '#exit_transaction_type' do
+    it 'returns sell for long position type' do
+      strategy = build(:strategy, position_type: :long)
+      expect(strategy.exit_transaction_type).to eq('sell')
+    end
+
+    it 'returns buy for short position type' do
+      strategy = build(:strategy, position_type: :short)
+      expect(strategy.exit_transaction_type).to eq('buy')
     end
   end
 

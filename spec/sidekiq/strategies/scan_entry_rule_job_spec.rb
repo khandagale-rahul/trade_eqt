@@ -80,43 +80,11 @@ RSpec.describe Strategies::ScanEntryRuleJob, type: :job do
       end
 
       context 'notification dispatch' do
-        before do
-          allow(Rails.application.credentials).to receive(:host_url).and_return('https://example.com')
-        end
-
-        it 'creates a RuleExecutionNotification when instruments match' do
+        it 'does not create notification (dispatch_notification is disabled pending order execution flow)' do
           allow(TradingEngine::Rules::Evaluation).to receive_message_chain(:new, :call).and_return([ instrument.id ])
 
           expect { described_class.new.perform(execution.id) }
-            .to change(RuleExecutionNotification, :count).by(1)
-        end
-
-        it 'sets the correct recipient on the notification' do
-          allow(TradingEngine::Rules::Evaluation).to receive_message_chain(:new, :call).and_return([ instrument.id ])
-
-          described_class.new.perform(execution.id)
-
-          notification = RuleExecutionNotification.last
-          expect(notification.recipient).to eq(user)
-        end
-
-        it 'sets the correct message with strategy name and URL' do
-          allow(TradingEngine::Rules::Evaluation).to receive_message_chain(:new, :call).and_return([ instrument.id ])
-
-          described_class.new.perform(execution.id)
-
-          notification = RuleExecutionNotification.last
-          expect(notification.message).to include("Entry Rule executed for Strategy: #{strategy.name}")
-          expect(notification.message).to include("https://example.com/strategies/#{strategy.id}")
-        end
-
-        it 'associates notification with the entry rule execution' do
-          allow(TradingEngine::Rules::Evaluation).to receive_message_chain(:new, :call).and_return([ instrument.id ])
-
-          described_class.new.perform(execution.id)
-
-          entry_rule_exec = execution.entry_rule_executions.last
-          expect(entry_rule_exec.rule_execution_notifications.count).to eq(1)
+            .not_to change(RuleExecutionNotification, :count)
         end
 
         it 'does not create notification when no instruments match' do
@@ -184,13 +152,13 @@ RSpec.describe Strategies::ScanEntryRuleJob, type: :job do
           )
         end
 
-        it 'enqueues StrategyExecutionJob' do
+        it 'enqueues EntryExecutionJob' do
           allow(TradingEngine::Rules::Evaluation).to receive_message_chain(:new, :call).and_return([ instrument.id ])
 
           Sidekiq::Testing.fake! do
-            Orders::StrategyExecutionJob.jobs.clear
+            Orders::EntryExecutionJob.jobs.clear
             described_class.new.perform(execution.id)
-            expect(Orders::StrategyExecutionJob.jobs.size).to eq(1)
+            expect(Orders::EntryExecutionJob.jobs.size).to eq(1)
           end
         end
       end
@@ -207,13 +175,13 @@ RSpec.describe Strategies::ScanEntryRuleJob, type: :job do
           )
         end
 
-        it 'enqueues StrategyExecutionJob for simulation mode' do
+        it 'enqueues EntryExecutionJob for simulation mode' do
           allow(TradingEngine::Rules::Evaluation).to receive_message_chain(:new, :call).and_return([ instrument.id ])
 
           Sidekiq::Testing.fake! do
-            Orders::StrategyExecutionJob.jobs.clear
+            Orders::EntryExecutionJob.jobs.clear
             described_class.new.perform(execution.id)
-            expect(Orders::StrategyExecutionJob.jobs.size).to eq(1)
+            expect(Orders::EntryExecutionJob.jobs.size).to eq(1)
           end
         end
       end
@@ -229,13 +197,13 @@ RSpec.describe Strategies::ScanEntryRuleJob, type: :job do
           )
         end
 
-        it 'does not enqueue StrategyExecutionJob' do
+        it 'does not enqueue EntryExecutionJob' do
           allow(TradingEngine::Rules::Evaluation).to receive_message_chain(:new, :call).and_return([ instrument.id ])
 
           Sidekiq::Testing.fake! do
-            Orders::StrategyExecutionJob.jobs.clear
+            Orders::EntryExecutionJob.jobs.clear
             described_class.new.perform(execution.id)
-            expect(Orders::StrategyExecutionJob.jobs.size).to eq(0)
+            expect(Orders::EntryExecutionJob.jobs.size).to eq(0)
           end
         end
       end

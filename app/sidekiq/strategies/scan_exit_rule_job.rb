@@ -54,8 +54,6 @@ class Strategies::ScanExitRuleJob
 
     job_logger.info({ message: "Instruments matched exit rules", exited_count: instrument_ids.size })
 
-    dispatch_notification(exit_rule_execution, strategy)
-
     rows = instrument_ids.map do |instrument_id|
       {
         rule_execution_id: exit_rule_execution.id,
@@ -66,12 +64,13 @@ class Strategies::ScanExitRuleJob
     end
     RuleExecutions::Instrument.insert_all(rows)
 
+    dispatch_notification(exit_rule_execution, strategy)
+
     if strategy.active_mode?
       job_logger.info({ message: "Auto-executing orders for exit signals", mode: strategy.status, instrument_count: instrument_ids.size })
-      Orders::StrategyExecutionJob.perform_async(
+      Orders::ExitExecutionJob.perform_async(
         execution.id,
         exit_rule_execution.id,
-        "exit",
         instrument_ids
       )
     end

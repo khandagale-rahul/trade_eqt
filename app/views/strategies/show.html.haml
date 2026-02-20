@@ -12,6 +12,9 @@
     %table.table.table-bordered
       %tbody
         %tr
+          %th Long/Short
+          %td= @strategy.position_type&.humanize
+        %tr
           %th Entry Rule
           %td= @strategy.entry_rule
         %tr

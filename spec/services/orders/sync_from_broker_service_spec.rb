@@ -262,6 +262,18 @@ RSpec.describe Orders::SyncFromBrokerService do
     end
 
     context "when notification is enabled and status changes" do
+      let(:strategy) { create(:strategy, :custom, :live, user: user, api_configuration: api_config) }
+      let(:order) do
+        create(:order, :placed,
+               user: user,
+               instrument: instrument,
+               api_configuration: api_config,
+               strategy: strategy,
+               broker_order_id: "220101000001",
+               quantity: 10,
+               filled_quantity: 0)
+      end
+
       before do
         user.update!(telegram_notification_enabled: true, telegram_chat_id: "123456789")
 

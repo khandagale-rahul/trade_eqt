@@ -201,13 +201,13 @@ RSpec.describe Strategies::ScanExitRuleJob, type: :job do
                  api_configuration: api_config, strategy: strategy, strategies_execution: execution)
         end
 
-        it 'enqueues StrategyExecutionJob' do
+        it 'enqueues ExitExecutionJob' do
           allow(TradingEngine::Rules::Evaluation).to receive_message_chain(:new, :call).and_return([ instrument.id ])
 
           Sidekiq::Testing.fake! do
-            Orders::StrategyExecutionJob.jobs.clear
+            Orders::ExitExecutionJob.jobs.clear
             described_class.new.perform(execution.id)
-            expect(Orders::StrategyExecutionJob.jobs.size).to eq(1)
+            expect(Orders::ExitExecutionJob.jobs.size).to eq(1)
           end
         end
       end
@@ -232,13 +232,13 @@ RSpec.describe Strategies::ScanExitRuleJob, type: :job do
                  api_configuration: api_config, strategy: strategy, strategies_execution: execution)
         end
 
-        it 'enqueues StrategyExecutionJob for simulation mode' do
+        it 'enqueues ExitExecutionJob for simulation mode' do
           allow(TradingEngine::Rules::Evaluation).to receive_message_chain(:new, :call).and_return([ instrument.id ])
 
           Sidekiq::Testing.fake! do
-            Orders::StrategyExecutionJob.jobs.clear
+            Orders::ExitExecutionJob.jobs.clear
             described_class.new.perform(execution.id)
-            expect(Orders::StrategyExecutionJob.jobs.size).to eq(1)
+            expect(Orders::ExitExecutionJob.jobs.size).to eq(1)
           end
         end
       end
@@ -259,13 +259,13 @@ RSpec.describe Strategies::ScanExitRuleJob, type: :job do
           )
         end
 
-        it 'does not enqueue StrategyExecutionJob' do
+        it 'does not enqueue ExitExecutionJob' do
           allow(TradingEngine::Rules::Evaluation).to receive_message_chain(:new, :call).and_return([ instrument.id ])
 
           Sidekiq::Testing.fake! do
-            Orders::StrategyExecutionJob.jobs.clear
+            Orders::ExitExecutionJob.jobs.clear
             described_class.new.perform(execution.id)
-            expect(Orders::StrategyExecutionJob.jobs.size).to eq(0)
+            expect(Orders::ExitExecutionJob.jobs.size).to eq(0)
           end
         end
       end
