@@ -97,7 +97,22 @@ sudo systemctl start redis-server
 
 Redis is local-only (default `bind 127.0.0.1` is fine). No password needed for localhost-only access.
 
-### 4. Install Nginx + Certbot
+### 4. Install MongoDB
+
+```bash
+sudo apt-get install gnupg curl
+curl -fsSL https://www.mongodb.org/static/pgp/server-8.0.asc | \
+   sudo gpg -o /usr/share/keyrings/mongodb-server-8.0.gpg \
+   --dearmor
+echo "deb [ arch=amd64,arm64 signed-by=/usr/share/keyrings/mongodb-server-8.0.gpg ] https://repo.mongodb.org/apt/ubuntu noble/mongodb-org/8.0 multiverse" | sudo tee /etc/apt/sources.list.d/mongodb-org-8.0.list
+sudo apt-get update
+sudo apt-get install -y mongodb-org
+
+sudo systemctl enable mongod
+sudo systemctl start mongod
+```
+
+### 5. Install Nginx + Certbot
 
 ```bash
 sudo apt-get install -y nginx certbot python3-certbot-nginx
@@ -105,7 +120,7 @@ sudo systemctl enable nginx
 sudo systemctl start nginx
 ```
 
-### 5. Setup SSH & Deploy Directory
+### 6. Setup SSH & Deploy Directory
 
 ```bash
 # SSH key for deploy user
