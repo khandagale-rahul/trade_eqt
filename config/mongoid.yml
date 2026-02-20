@@ -1,0 +1,38 @@
+development:
+  clients:
+    default:
+      database: trade_eqt_api_logs_development
+      hosts:
+        - localhost:27017
+      options:
+        server_selection_timeout: 5
+        connect_timeout: 5
+        socket_timeout: 5
+        write:
+          w: 0
+
+test:
+  clients:
+    default:
+      database: trade_eqt_api_logs_test
+      hosts:
+        - localhost:27017
+      options:
+        server_selection_timeout: 5
+        connect_timeout: 5
+        socket_timeout: 5
+        write:
+          w: 1
+
+production:
+  clients:
+    default:
+      database: trade_eqt_api_logs_production
+      hosts:
+        - localhost:27017
+      options:
+        server_selection_timeout: 5
+        connect_timeout: 5
+        socket_timeout: 5
+        write:
+          w: 0

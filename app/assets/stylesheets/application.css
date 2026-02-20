@@ -102,3 +102,7 @@ dialog.modal-dialog .modal-footer {
 .tab-panel.active {
   display: block;
 }
+
+.filter-box {
+  background-color: #f0f2f4
+}

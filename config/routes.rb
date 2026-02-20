@@ -62,6 +62,7 @@ Rails.application.routes.draw do
         delete :delete_webhook
       end
     end
+    resources :api_logs, only: [ :index, :show ]
     resources :logs, only: [ :index, :show ] do
       member do
         get :download
