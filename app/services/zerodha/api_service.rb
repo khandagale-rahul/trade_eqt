@@ -1,13 +1,19 @@
+# frozen_string_literal: true
+
 module Zerodha
   class ApiService
+    include ApiLoggable
+
     BASE_URL = "https://api.kite.trade"
     INSTRUMENTS_PATH = "/instruments"
 
     attr_reader :response
 
-    def initialize(api_key:, access_token:)
+    def initialize(api_key:, access_token:, user_id: nil, api_config_id: nil)
       @api_key = api_key
       @access_token = access_token
+      @user_id = user_id
+      @api_config_id = api_config_id
     end
 
     def instruments
@@ -105,16 +111,18 @@ module Zerodha
       nil
     end
 
-    def place_order(params)
+    def place_order(params, context: {})
       url = "#{BASE_URL}/orders/#{params[:variety]}"
 
       @response = begin
-        api_response = RestClient::Request.execute(
+        api_response = logged_request(
           method: :post,
           url: url,
-          timeout: 5,
+          endpoint: "place_order",
+          headers: credentials.merge({ 'Content-Type': "application/json" }),
           payload: params,
-          headers: credentials.merge({ 'Content-Type': "application/json" })
+          timeout: 5,
+          context: context
         )
 
         JSON.parse(api_response)
@@ -129,15 +137,17 @@ module Zerodha
       nil
     end
 
-    def get_all_orders
+    def get_all_orders(context: {})
       url = "#{BASE_URL}/orders"
 
       @response = begin
-        api_response = RestClient::Request.execute(
+        api_response = logged_request(
           method: :get,
           url: url,
+          endpoint: "get_all_orders",
+          headers: credentials.merge({ 'Content-Type': "application/json" }),
           timeout: 5,
-          headers: credentials.merge({ 'Content-Type': "application/json" })
+          context: context
         )
 
         JSON.parse(api_response)
@@ -152,15 +162,17 @@ module Zerodha
       nil
     end
 
-    def get_order_detail(order_id)
+    def get_order_detail(order_id, context: {})
       url = "#{BASE_URL}/orders/#{order_id}"
 
       @response = begin
-        api_response = RestClient::Request.execute(
+        api_response = logged_request(
           method: :get,
           url: url,
+          endpoint: "get_order_detail",
+          headers: credentials.merge({ 'Content-Type': "application/json" }),
           timeout: 40,
-          headers: credentials.merge({ 'Content-Type': "application/json" })
+          context: context
         )
 
         JSON.parse(api_response)
@@ -175,15 +187,17 @@ module Zerodha
       nil
     end
 
-    def get_order_trades(order_id)
+    def get_order_trades(order_id, context: {})
       url = "#{BASE_URL}/orders/#{order_id}/trades"
 
       @response = begin
-        api_response = RestClient::Request.execute(
+        api_response = logged_request(
           method: :get,
           url: url,
+          endpoint: "get_order_trades",
+          headers: credentials.merge({ 'Content-Type': "application/json" }),
           timeout: 10,
-          headers: credentials.merge({ 'Content-Type': "application/json" })
+          context: context
         )
 
         JSON.parse(api_response)
@@ -198,15 +212,17 @@ module Zerodha
       nil
     end
 
-    def modify_order(params)
+    def modify_order(params, context: {})
       url = "#{BASE_URL}/orders/#{params[:variety]}/#{params[:order_id]}"
 
       @response = begin
-        api_response = RestClient::Request.execute(
+        api_response = logged_request(
           method: :put,
           url: url,
+          endpoint: "modify_order",
+          headers: credentials.merge({ 'Content-Type': "application/json" }),
           payload: params,
-          headers: credentials.merge({ 'Content-Type': "application/json" })
+          context: context
         )
 
         JSON.parse(api_response)
@@ -221,14 +237,16 @@ module Zerodha
       nil
     end
 
-    def cancel_order(params)
+    def cancel_order(params, context: {})
       url = "#{BASE_URL}/orders/#{params[:variety]}/#{params[:order_id]}"
 
       @response = begin
-        api_response = RestClient::Request.execute(
+        api_response = logged_request(
           method: :delete,
           url: url,
-          headers: credentials.merge({ 'Content-Type': "application/json" })
+          endpoint: "cancel_order",
+          headers: credentials.merge({ 'Content-Type': "application/json" }),
+          context: context
         )
 
         JSON.parse(api_response)
@@ -243,15 +261,17 @@ module Zerodha
       nil
     end
 
-    def get_positions
+    def get_positions(context: {})
       url = "#{BASE_URL}/portfolio/positions"
 
       @response = begin
-        api_response = RestClient::Request.execute(
+        api_response = logged_request(
           method: :get,
           url: url,
+          endpoint: "get_positions",
+          headers: credentials.merge({ 'Content-Type': "application/json" }),
           timeout: 40,
-          headers: credentials.merge({ 'Content-Type': "application/json" })
+          context: context
         )
 
         JSON.parse(api_response)
@@ -266,14 +286,16 @@ module Zerodha
       nil
     end
 
-    def user_equity_margins
+    def user_equity_margins(context: {})
       url = "#{BASE_URL}/user/margins/equity"
 
       @response = begin
-        api_response = RestClient::Request.execute(
+        api_response = logged_request(
           method: :get,
           url: url,
-          headers: credentials.merge({ 'Content-Type': "application/json" })
+          endpoint: "user_equity_margins",
+          headers: credentials.merge({ 'Content-Type': "application/json" }),
+          context: context
         )
 
         JSON.parse(api_response)
@@ -288,16 +310,18 @@ module Zerodha
       nil
     end
 
-    def orders_charges(params)
+    def orders_charges(params, context: {})
       url = "#{BASE_URL}/charges/orders"
 
       @response = begin
-        api_response = RestClient::Request.execute(
+        api_response = logged_request(
           method: :post,
           url: url,
-          timeout: 5,
+          endpoint: "orders_charges",
+          headers: credentials.merge({ 'Content-Type': "application/json" }),
           payload: params.to_json,
-          headers: credentials.merge({ 'Content-Type': "application/json" })
+          timeout: 5,
+          context: context
         )
 
         JSON.parse(api_response)
@@ -336,6 +360,14 @@ module Zerodha
     end
 
     private
+
+    def log_user_id
+      @user_id
+    end
+
+    def log_api_config_id
+      @api_config_id
+    end
 
     def credentials
       { "Authorization": "token #{@api_key}:#{@access_token}" }

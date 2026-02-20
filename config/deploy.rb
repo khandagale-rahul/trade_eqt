@@ -176,8 +176,8 @@ end
 # =============================================================================
 # Post-deploy hooks
 # =============================================================================
-# after "deploy:publishing", "deploy:migrate_all"
-# after "deploy:publishing", "deploy:restart_puma"
+after "deploy:publishing", "deploy:migrate_all"
+after "deploy:publishing", "deploy:restart_puma"
 
 # after "deploy:publishing", "deploy:restart_trading_services"
 # after "deploy:publishing", "deploy:restart_market_data_services"

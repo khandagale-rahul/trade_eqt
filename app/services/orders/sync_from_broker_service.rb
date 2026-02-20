@@ -46,7 +46,12 @@ module Orders
 
     def resolve_api_service
       api_service_class = Brokers::Registry.fetch(@api_config.api_name.to_sym, type: :api_service)
-      api_service_class.new(api_key: @api_config.api_key, access_token: @api_config.access_token)
+      api_service_class.new(
+        api_key: @api_config.api_key,
+        access_token: @api_config.access_token,
+        user_id: @api_config.user_id,
+        api_config_id: @api_config.id
+      )
     end
 
     def map_status(broker_status)

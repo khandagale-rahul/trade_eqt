@@ -1,5 +1,7 @@
 module Zerodha
   class PostbackController < ApplicationController
+    include IncomingApiLoggable
+
     skip_before_action :require_authentication
     skip_before_action :verify_authenticity_token
 
@@ -17,6 +19,10 @@ module Zerodha
     end
 
     private
+
+    def incoming_log_endpoint
+      "postback"
+    end
 
     def parse_postback_body
       raw = request.raw_post

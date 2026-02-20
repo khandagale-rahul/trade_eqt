@@ -17,7 +17,7 @@ module Orders
       def place_order(order)
         payload = build_payload(order)
 
-        api_client.place_order(payload)
+        api_client.place_order(payload, context: order_context(order))
         response = api_client.response
 
         if response[:status] == "success"
@@ -38,7 +38,7 @@ module Orders
       def modify_order(order, params)
         payload = build_modify_payload(order, params)
 
-        api_client.modify_order(payload)
+        api_client.modify_order(payload, context: order_context(order))
         response = api_client.response
 
         if response[:status] == "success"
@@ -54,7 +54,7 @@ module Orders
           order_id: order.broker_order_id
         }
 
-        api_client.cancel_order(payload)
+        api_client.cancel_order(payload, context: order_context(order))
         response = api_client.response
 
         if response[:status] == "success"
@@ -65,7 +65,7 @@ module Orders
       end
 
       def fetch_trades(order)
-        api_client.get_order_trades(order.broker_order_id)
+        api_client.get_order_trades(order.broker_order_id, context: order_context(order))
         response = api_client.response
 
         if response[:status] == "success"
@@ -123,10 +123,16 @@ module Orders
         }.compact
       end
 
+      def order_context(order)
+        { order_id: order.id, strategy_id: order.strategy_id }
+      end
+
       def api_client
         @api_client ||= Zerodha::ApiService.new(
           api_key: @api_config.api_key,
-          access_token: @api_config.access_token
+          access_token: @api_config.access_token,
+          user_id: @api_config.user_id,
+          api_config_id: @api_config.id
         )
       end
     end
