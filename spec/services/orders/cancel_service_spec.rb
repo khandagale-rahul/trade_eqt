@@ -45,6 +45,17 @@ RSpec.describe Orders::CancelService do
       end
 
       context "when user has telegram notifications enabled" do
+        let(:strategy) { create(:strategy, :custom, :live, user: user, api_configuration: api_config) }
+        let(:order) do
+          create(:order, :open,
+                 user: user,
+                 instrument: instrument,
+                 api_configuration: api_config,
+                 strategy: strategy,
+                 broker_order_id: "220101000001",
+                 broker_params: { "variety" => "regular" })
+        end
+
         before { user.update!(telegram_notification_enabled: true, telegram_chat_id: "123") }
 
         it "creates a notification" do

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_02_17_130240) do
+ActiveRecord::Schema[8.1].define(version: 2026_02_20_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -206,6 +206,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_17_130240) do
     t.text "exit_rule"
     t.string "name"
     t.integer "order_type"
+    t.integer "position_type", default: 1, null: false
     t.string "pre_scan_type"
     t.integer "product_type"
     t.integer "quantity"

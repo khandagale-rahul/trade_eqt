@@ -155,27 +155,43 @@ pending → placed → trigger_pending → open → completed/cancelled
 
 ## Background Jobs
 
-### StrategyExecutionJob (`app/sidekiq/orders/strategy_execution_job.rb`)
-- **Parameters**: execution_id, rule_execution_id, signal_type ("entry"/"exit"), instrument_ids
-- **Queue**: default
+### EntryExecutionJob (`app/sidekiq/orders/entry_execution_job.rb`)
+- **Parameters**: execution_id, rule_execution_id, instrument_ids
+- **Queue**: order_processing
 - **Flow**:
   1. Load execution, strategy, api_config
   2. For live mode: verify API authorized + token not expired
-  3. Get transaction_type from strategy (buy for entry, sell for exit)
-  4. Create orders: `create_entry_orders()` or `create_signal_orders()`
-  5. For live mode: place each order via PlaceService
-- **Entry orders** (`create_entry_orders`):
-  - Respects `daily_max_entry` limit using pessimistic lock (`execution.with_lock`)
-  - Calculates remaining_slots = daily_max_entry - today_entry_count
-  - Creates at most remaining_slots orders
-- **Signal orders** (`create_signal_orders`): no daily limit (for exits)
-- **Exit order linking**: When `signal_type == "exit"`, `create_single_order` looks up the entry order by (execution_id, instrument_id, entry_transaction_type) and sets `parent_order_id` on the new exit order
-- **Idempotency** (`create_single_order`):
-  - Uses `Order.find_or_create_by(order_attrs)` with unique DB constraint
-  - Catches `ActiveRecord::RecordNotUnique` for race conditions
-  - Checks `order.previously_new_record?` to avoid double-counting
-  - Tag format: `"ST{strategy_id}"[0, 20]`
-  - Exchange: prefers NSE from instrument.instruments_exchanges
+  3. Call `EntryOrderCreator` to create orders (with daily-max + lock)
+  4. For live mode: place each order via PlaceService
+  5. For simulation mode: call `SimulationFillService`
+
+### ExitExecutionJob (`app/sidekiq/orders/exit_execution_job.rb`)
+- **Parameters**: execution_id, rule_execution_id, instrument_ids
+- **Queue**: order_processing
+- **Flow**:
+  1. Load execution, strategy, api_config
+  2. For live mode: verify API authorized + token not expired
+  3. Call `ExitOrderCreator` to create orders (with parent-order linking)
+  4. For live mode: place each order via PlaceService
+  5. For simulation mode: call `SimulationFillService`
+
+### EntryOrderCreator (`app/services/orders/entry_order_creator.rb`)
+- Respects `daily_max_entry` limit using pessimistic lock (`execution.with_lock`)
+- Calculates remaining_slots = daily_max_entry - today_entry_count
+- Creates at most remaining_slots orders
+- Uses `strategy.entry_transaction_type` (dynamic based on position_type)
+- **Idempotency**: `find_or_create_by` + unique DB constraint + `previously_new_record?` check
+
+### ExitOrderCreator (`app/services/orders/exit_order_creator.rb`)
+- No daily limit (for exits)
+- Links `parent_order` by looking up entry order via `strategy.entry_transaction_type`
+- Uses `strategy.exit_transaction_type` (dynamic based on position_type)
+- **Idempotency**: same pattern as EntryOrderCreator
+
+### SimulationFillService (`app/services/orders/simulation_fill_service.rb`)
+- Batch fetch LTPs from Redis (`ltp:{instrument_id}`)
+- API fallback for missing LTPs
+- Marks orders as completed with `average_price`, `filled_quantity`
 
 ### ProcessPostbackJob (`app/sidekiq/orders/process_postback_job.rb`)
 - **Parameters**: api_config_id, params
@@ -217,7 +233,11 @@ pending → placed → trigger_pending → open → completed/cancelled
 | PostbackHandler | `spec/services/orders/postback_handler_spec.rb` |
 | StatusMapper | `spec/services/orders/status_mapper_spec.rb` |
 | ZerodhaAdapter | `spec/services/orders/adapters/zerodha_adapter_spec.rb` |
-| StrategyExecutionJob | `spec/sidekiq/orders/strategy_execution_job_spec.rb` |
+| EntryExecutionJob | `spec/sidekiq/orders/entry_execution_job_spec.rb` |
+| ExitExecutionJob | `spec/sidekiq/orders/exit_execution_job_spec.rb` |
+| EntryOrderCreator | `spec/services/orders/entry_order_creator_spec.rb` |
+| ExitOrderCreator | `spec/services/orders/exit_order_creator_spec.rb` |
+| SimulationFillService | `spec/services/orders/simulation_fill_service_spec.rb` |
 | ProcessPostbackJob | `spec/sidekiq/orders/process_postback_job_spec.rb` |
 | SyncTradesJob | `spec/sidekiq/orders/sync_trades_job_spec.rb` |
 
@@ -233,6 +253,6 @@ pending → placed → trigger_pending → open → completed/cancelled
 - **Enum limitations**: sl/sl_m order types, delivery product, ioc/ttl validity are intentionally commented out — do NOT enable without user approval
 
 ## Related Modules
-- [Strategies](strategies.md) — ScanEntry/ExitRuleJob enqueues StrategyExecutionJob
+- [Strategies](strategies.md) — ScanEntryRuleJob enqueues EntryExecutionJob, ScanExitRuleJob enqueues ExitExecutionJob
 - [Notifications](notifications.md) — OrderNotification dispatched on status changes
 - [Instruments](instruments.md) — Order belongs_to instrument, exchange resolution for placement

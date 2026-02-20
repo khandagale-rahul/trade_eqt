@@ -18,7 +18,7 @@
 | Queue | Jobs |
 |-------|------|
 | `default` | `Logs::RotateJob`, `Notifications::Telegram::SendJob` |
-| `order_processing` | `Orders::StrategyExecutionJob`, `Orders::ProcessPostbackJob`, `Orders::SyncTradesJob` |
+| `order_processing` | `Orders::EntryExecutionJob`, `Orders::ExitExecutionJob`, `Orders::ProcessPostbackJob`, `Orders::SyncTradesJob` |
 | `strategy_execution` | `Strategies::ScheduleExecutionJob`, `Strategies::ScanEntryRuleJob`, `Strategies::ScanExitRuleJob` |
 
 ## Infrastructure

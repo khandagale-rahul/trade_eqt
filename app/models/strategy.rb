@@ -7,6 +7,7 @@ class Strategy < ApplicationRecord
 
   enum :order_type, Order.order_types, prefix: true
   enum :product_type, Order.product_types, prefix: true
+  enum :position_type, { long: 1, short: 2 }
 
   has_one :pre_rule_execution, -> { where(system_tag: "pre_rule", executed_raw_rule: "na") },
           class_name: "RuleExecution",
@@ -71,11 +72,11 @@ class Strategy < ApplicationRecord
   end
 
   def entry_transaction_type
-    "buy"
+    long? ? "buy" : "sell"
   end
 
   def exit_transaction_type
-    "sell"
+    long? ? "sell" : "buy"
   end
 
   def is_custom?

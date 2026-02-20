@@ -61,14 +61,11 @@ class Strategies::ScanEntryRuleJob
 
     if strategy.active_mode?
       job_logger.info({ message: "Auto-executing orders for entry signals", mode: strategy.status, instrument_count: instrument_ids.size })
-      Orders::StrategyExecutionJob.perform_async(
+      Orders::EntryExecutionJob.perform_async(
         execution.id,
         entry_rule_execution.id,
-        "entry",
         instrument_ids
       )
-
-      # dispatch_notification(entry_rule_execution, strategy)
     end
 
     log_job_end(start_time: start_time, matched_instruments: instrument_ids.size)
@@ -82,16 +79,4 @@ class Strategies::ScanEntryRuleJob
     [ execution_id ]
   end
 
-  private
-
-  def dispatch_notification(rule_execution, strategy)
-    url = "#{Rails.application.credentials.host_url}/strategies/#{strategy.id}"
-
-    message = "Entry Rule executed for Strategy: #{strategy.name}. Please visit #{url} to view details."
-
-    rule_execution.rule_execution_notifications.create!(
-      recipient: strategy.user,
-      message: message
-    )
-  end
 end

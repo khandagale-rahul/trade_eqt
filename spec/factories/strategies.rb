@@ -32,6 +32,7 @@ FactoryBot.define do
       status { :live }
       order_type { :market }
       product_type { :intraday }
+      position_type { :long }
       quantity { 1 }
     end
 
@@ -40,6 +41,7 @@ FactoryBot.define do
       status { :simulation }
       order_type { :market }
       product_type { :intraday }
+      position_type { :long }
       quantity { 1 }
     end
   end
