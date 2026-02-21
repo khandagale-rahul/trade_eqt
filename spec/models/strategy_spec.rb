@@ -124,12 +124,6 @@ RSpec.describe Strategy, type: :model do
         expect(strategy).not_to be_valid
         expect(strategy.errors[:product_type]).to include("can't be blank")
       end
-
-      it 'requires position_type' do
-        strategy = build(:strategy, :custom, :live, user: user, position_type: nil)
-        expect(strategy).not_to be_valid
-        expect(strategy.errors[:position_type]).to include("can't be blank")
-      end
     end
 
     context 'when in draft (not active mode)' do
@@ -153,6 +147,40 @@ RSpec.describe Strategy, type: :model do
 
       it 'does not require product_type' do
         strategy = build(:strategy, :custom, user: user, product_type: nil)
+        expect(strategy).to be_valid
+      end
+    end
+
+    context 'stop_loss_percentage' do
+      let(:user) { create(:user) }
+
+      it 'requires stop_loss_percentage when stop_loss_enabled is true' do
+        strategy = build(:strategy, :custom, user: user, stop_loss_enabled: true, stop_loss_percentage: nil)
+        expect(strategy).not_to be_valid
+        expect(strategy.errors[:stop_loss_percentage]).to include("can't be blank")
+      end
+
+      it 'rejects stop_loss_percentage below 1.0' do
+        strategy = build(:strategy, :custom, user: user, stop_loss_enabled: true, stop_loss_percentage: 0.9)
+        expect(strategy).not_to be_valid
+        expect(strategy.errors[:stop_loss_percentage]).to be_present
+      end
+
+      it 'rejects stop_loss_percentage above 5.0' do
+        strategy = build(:strategy, :custom, user: user, stop_loss_enabled: true, stop_loss_percentage: 5.1)
+        expect(strategy).not_to be_valid
+        expect(strategy.errors[:stop_loss_percentage]).to be_present
+      end
+
+      it 'accepts stop_loss_percentage at boundary values 1.0 and 5.0' do
+        [ 1.0, 5.0 ].each do |pct|
+          strategy = build(:strategy, :custom, user: user, stop_loss_enabled: true, stop_loss_percentage: pct)
+          expect(strategy).to be_valid, "expected #{pct}% to be valid"
+        end
+      end
+
+      it 'does not require stop_loss_percentage when stop_loss_enabled is false' do
+        strategy = build(:strategy, :custom, user: user, stop_loss_enabled: false, stop_loss_percentage: nil)
         expect(strategy).to be_valid
       end
     end

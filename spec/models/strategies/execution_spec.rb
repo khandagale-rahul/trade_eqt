@@ -75,6 +75,24 @@ RSpec.describe Strategies::Execution, type: :model do
       expect(execution.instruments_pending_exit).to be_empty
     end
 
+    it 'includes instrument that has only an active SL exit order (no rule-based exit)' do
+      instrument = create(:instrument, :tradeable)
+      entry_order = create(:order, :completed, **order_defaults, instrument: instrument)
+      create(:order, :placed, :sell, **order_defaults, instrument: instrument,
+             parent_order_id: entry_order.id, stop_loss: true, order_type: "sl_m", trigger_price: 196.0)
+
+      expect(execution.instruments_pending_exit).to include(instrument)
+    end
+
+    it 'excludes instrument with an active rule-based (non-SL) exit order' do
+      instrument = create(:instrument, :tradeable)
+      entry_order = create(:order, :completed, **order_defaults, instrument: instrument)
+      create(:order, :placed, :sell, **order_defaults, instrument: instrument,
+             parent_order_id: entry_order.id, stop_loss: false)
+
+      expect(execution.instruments_pending_exit).not_to include(instrument)
+    end
+
     it 'handles mixed scenario correctly' do
       filled_instrument = create(:instrument, :tradeable)
       create(:order, :completed, **order_defaults, instrument: filled_instrument)

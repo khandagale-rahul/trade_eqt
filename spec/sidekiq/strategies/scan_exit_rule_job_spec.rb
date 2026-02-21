@@ -343,6 +343,103 @@ RSpec.describe Strategies::ScanExitRuleJob, type: :job do
       end
     end
 
+    context 'pending SL order recovery' do
+      let(:user) { create(:user) }
+      let(:api_config) { create(:api_configuration, :authorized, user: user) }
+      let(:strategy) do
+        create(:strategy, :custom, :live,
+               user: user,
+               api_configuration: api_config,
+               stop_loss_enabled: true,
+               stop_loss_percentage: 2.0)
+      end
+      let(:execution) { Strategies::Execution.create!(strategy: strategy, initiated_at: Time.current) }
+      let(:instrument) { create(:instrument, :tradeable) }
+      let(:entry_order) do
+        create(:order, :completed,
+               user: user, api_configuration: api_config,
+               strategy: strategy, strategies_execution: execution,
+               instrument: instrument, transaction_type: "buy",
+               filled_quantity: 5, average_price: 200.0)
+      end
+
+      around do |example|
+        travel_to(Time.zone.local(2024, 1, 15, 10, 0, 0)) { example.run }
+      end
+
+      before do
+        allow(TradingEngine::Rules::Evaluation).to receive_message_chain(:new, :call).and_return([])
+      end
+
+      context 'when a pending SL order exists' do
+        let!(:pending_sl_order) do
+          create(:order,
+                 user: user, api_configuration: api_config,
+                 strategy: strategy, strategies_execution: execution,
+                 instrument: instrument, transaction_type: "sell",
+                 order_type: "sl_m", trigger_price: 196.0,
+                 stop_loss: true, parent_order: entry_order,
+                 status: "pending")
+        end
+
+        it 'calls PlaceService for the pending SL order' do
+          expect(Orders::PlaceService).to receive(:call).with(order: pending_sl_order)
+
+          described_class.new.perform(execution.id)
+        end
+
+        it 'does not raise when PlaceService raises PlacementError' do
+          allow(Orders::PlaceService).to receive(:call)
+            .and_raise(Orders::PlaceService::PlacementError, "broker rejected")
+
+          expect { described_class.new.perform(execution.id) }.not_to raise_error
+        end
+
+        it 'captures PlacementError to Sentry and continues' do
+          allow(Orders::PlaceService).to receive(:call)
+            .and_raise(Orders::PlaceService::PlacementError, "broker rejected")
+
+          expect(Sentry).to receive(:capture_exception)
+
+          described_class.new.perform(execution.id)
+        end
+      end
+
+      context 'when no pending SL orders exist' do
+        it 'does not call PlaceService' do
+          expect(Orders::PlaceService).not_to receive(:call)
+
+          described_class.new.perform(execution.id)
+        end
+      end
+
+      context 'when strategy is simulation (not live)' do
+        let(:strategy) do
+          create(:strategy, :custom, :simulation,
+                 user: user,
+                 api_configuration: api_config,
+                 stop_loss_enabled: true,
+                 stop_loss_percentage: 2.0)
+        end
+
+        before do
+          create(:order,
+                 user: user, api_configuration: api_config,
+                 strategy: strategy, strategies_execution: execution,
+                 instrument: instrument, transaction_type: "sell",
+                 order_type: "sl_m", trigger_price: 196.0,
+                 stop_loss: true, parent_order: entry_order,
+                 status: "pending")
+        end
+
+        it 'does not attempt SL recovery' do
+          expect(Orders::PlaceService).not_to receive(:call)
+
+          described_class.new.perform(execution.id)
+        end
+      end
+    end
+
     context 'market hours guard' do
       let(:user) { create(:user) }
       let(:strategy) { create(:strategy, :custom, user: user) }

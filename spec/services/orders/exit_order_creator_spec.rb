@@ -118,6 +118,69 @@ RSpec.describe Orders::ExitOrderCreator do
       expect(orders.first.transaction_type).to eq("buy")
     end
 
+    context "when an active SL order exists for the instrument" do
+      let(:entry_order) do
+        create(:order, :completed,
+               user: user,
+               instrument: instrument,
+               api_configuration: api_config,
+               strategy: strategy,
+               strategies_execution: execution,
+               transaction_type: "buy")
+      end
+
+      let!(:sl_order) do
+        create(:order, :placed,
+               user: user,
+               instrument: instrument,
+               api_configuration: api_config,
+               strategy: strategy,
+               strategies_execution: execution,
+               transaction_type: "sell",
+               order_type: "sl_m",
+               trigger_price: 196.0,
+               stop_loss: true,
+               parent_order: entry_order)
+      end
+
+      it "does not create a new order" do
+        allow(Orders::StopLoss::ConvertToMarketService).to receive(:call)
+
+        expect {
+          described_class.call(
+            execution: execution,
+            strategy: strategy,
+            rule_execution_id: rule_execution.id,
+            instrument_ids: [ instrument.id ]
+          )
+        }.not_to change(Order, :count)
+      end
+
+      it "converts the SL order to market" do
+        expect(Orders::StopLoss::ConvertToMarketService).to receive(:call).with(order: sl_order)
+
+        described_class.call(
+          execution: execution,
+          strategy: strategy,
+          rule_execution_id: rule_execution.id,
+          instrument_ids: [ instrument.id ]
+        )
+      end
+
+      it "returns an empty array (no new orders)" do
+        allow(Orders::StopLoss::ConvertToMarketService).to receive(:call)
+
+        result = described_class.call(
+          execution: execution,
+          strategy: strategy,
+          rule_execution_id: rule_execution.id,
+          instrument_ids: [ instrument.id ]
+        )
+
+        expect(result).to be_empty
+      end
+    end
+
     context "idempotency" do
       it "does not create duplicate orders" do
         described_class.call(

@@ -14,16 +14,27 @@ module Orders
     def call
       @execution.with_lock do
         instruments = load_instruments(@instrument_ids)
+        entry_orders = preload_entry_orders
 
         instruments.filter_map do |instrument|
-          create_order(instrument)
+          create_order(instrument, entry_orders[instrument.id])
         end
       end
     end
 
     private
 
-    def create_order(instrument)
+    def create_order(instrument, entry_order)
+      active_sl_order = @execution.exit_orders
+        .where(instrument_id: instrument.id, stop_loss: true)
+        .where(status: %w[pending placed open trigger_pending])
+        .first
+
+      if active_sl_order
+        convert_sl_to_market(active_sl_order)
+        return nil
+      end
+
       rule_exec_instrument = RuleExecutions::Instrument.find_by(
         rule_execution_id: @rule_execution_id,
         instrument_id: instrument.id
@@ -49,12 +60,6 @@ module Orders
         new_order.exchange = exchange
         new_order.validity = "day"
         new_order.tag = "ST#{@strategy.id}"[0, 20]
-
-        entry_order = Order.find_by(
-          strategies_execution_id: @execution.id,
-          instrument_id: instrument.id,
-          transaction_type: @strategy.entry_transaction_type
-        )
         new_order.parent_order = entry_order
       end
 
@@ -66,8 +71,22 @@ module Orders
       nil
     end
 
+    def convert_sl_to_market(sl_order)
+      Orders::StopLoss::ConvertToMarketService.call(order: sl_order)
+    rescue => e
+      Sentry.capture_exception(e) if defined?(Sentry)
+    end
+
     def load_instruments(instrument_ids)
       Instrument.where(id: instrument_ids).includes(:instruments_exchanges)
+    end
+
+    def preload_entry_orders
+      Order.where(
+        strategies_execution_id: @execution.id,
+        instrument_id: @instrument_ids,
+        transaction_type: @strategy.entry_transaction_type
+      ).index_by(&:instrument_id)
     end
   end
 end

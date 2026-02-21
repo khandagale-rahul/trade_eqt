@@ -30,6 +30,12 @@ RSpec.describe Order, type: :model do
 
       it { is_expected.to validate_presence_of(:price) }
     end
+
+    context "when order_type is SL-M" do
+      subject { build(:order, order_type: :sl_m, trigger_price: nil) }
+
+      it { is_expected.to validate_presence_of(:trigger_price) }
+    end
   end
 
   describe "scopes" do
@@ -227,6 +233,108 @@ RSpec.describe Order, type: :model do
         history = order.status_histories.last
         expect(history.from_status).to eq("pending")
         expect(history.to_status).to eq("placed")
+      end
+    end
+
+    describe "stop-loss job scheduling" do
+      let(:user) { create(:user) }
+      let(:api_config) { create(:api_configuration, user: user) }
+      let(:strategy) do
+        create(:strategy, :custom, :live,
+               user: user,
+               api_configuration: api_config,
+               stop_loss_enabled: true,
+               stop_loss_percentage: 2.0)
+      end
+      let(:execution) { create(:strategies_execution, strategy: strategy) }
+      let(:instrument) { create(:instrument, :tradeable) }
+
+      it "enqueues CreateStopLossJob when entry order transitions to completed" do
+        order = create(:order, :placed,
+                       user: user,
+                       api_configuration: api_config,
+                       strategy: strategy,
+                       strategies_execution: execution,
+                       instrument: instrument,
+                       transaction_type: "buy")
+
+        expect(Orders::CreateStopLossJob).to receive(:perform_async).with(order.id)
+
+        order.update!(status: "completed", filled_quantity: 5, average_price: 200.0, status_changed_at: Time.current)
+      end
+
+      it "does not enqueue job when status changes to something other than completed" do
+        order = create(:order,
+                       user: user,
+                       api_configuration: api_config,
+                       strategy: strategy,
+                       strategies_execution: execution,
+                       instrument: instrument,
+                       transaction_type: "buy")
+
+        expect(Orders::CreateStopLossJob).not_to receive(:perform_async)
+
+        order.update!(status: "placed", broker_order_id: "12345", placed_at: Time.current, status_changed_at: Time.current)
+      end
+
+      it "does not enqueue job for exit orders (has a parent)" do
+        entry_order = create(:order, :completed,
+                             user: user,
+                             api_configuration: api_config,
+                             strategy: strategy,
+                             strategies_execution: execution,
+                             instrument: instrument,
+                             transaction_type: "buy")
+        exit_order = create(:order, :placed, :sell,
+                            user: user,
+                            api_configuration: api_config,
+                            strategy: strategy,
+                            strategies_execution: execution,
+                            instrument: instrument,
+                            parent_order: entry_order)
+
+        expect(Orders::CreateStopLossJob).not_to receive(:perform_async)
+
+        exit_order.update!(status: "completed", filled_quantity: 1, average_price: 195.0, status_changed_at: Time.current)
+      end
+
+      it "does not enqueue job when strategy is not live" do
+        sim_strategy = create(:strategy, :custom, :simulation,
+                              user: user,
+                              api_configuration: api_config,
+                              stop_loss_enabled: true,
+                              stop_loss_percentage: 2.0)
+        sim_execution = create(:strategies_execution, strategy: sim_strategy)
+        order = create(:order, :placed,
+                       user: user,
+                       api_configuration: api_config,
+                       strategy: sim_strategy,
+                       strategies_execution: sim_execution,
+                       instrument: instrument,
+                       transaction_type: "buy")
+
+        expect(Orders::CreateStopLossJob).not_to receive(:perform_async)
+
+        order.update!(status: "completed", filled_quantity: 5, average_price: 200.0, status_changed_at: Time.current)
+      end
+
+      it "does not enqueue job when stop_loss_enabled is false" do
+        no_sl_strategy = create(:strategy, :custom, :live,
+                                user: user,
+                                api_configuration: api_config,
+                                stop_loss_enabled: false)
+        no_sl_execution = create(:strategies_execution, strategy: no_sl_strategy)
+        order = create(:order, :placed,
+                       user: user,
+                       api_configuration: api_config,
+                       strategy: no_sl_strategy,
+                       strategies_execution: no_sl_execution,
+                       instrument: instrument,
+                       transaction_type: "buy")
+
+        expect(Orders::CreateStopLossJob).not_to receive(:perform_async)
+
+        order.update!(status: "completed", filled_quantity: 5, average_price: 200.0, status_changed_at: Time.current)
       end
     end
   end
