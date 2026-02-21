@@ -44,7 +44,7 @@ class Orders::BaseExecutionJob
         end
       end
     elsif strategy.simulation?
-      Orders::SimulationFillService.call(orders: orders, api_config: api_config)
+      Orders::Simulation::FillService.call(orders: orders, api_config: api_config)
       orders_placed = orders.size
     end
 
