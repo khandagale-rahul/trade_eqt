@@ -60,8 +60,8 @@ RSpec.describe Orders::StopLossOrderCreator do
       expect(result.quantity).to eq(entry_order.filled_quantity)
     end
 
-    it "tags the order with SL prefix" do
-      expect(result.tag).to start_with("SL")
+    it "does not assign a tag (PlaceService handles tags)" do
+      expect(result.tag).to be_nil
     end
 
     context "trigger price for long strategy" do

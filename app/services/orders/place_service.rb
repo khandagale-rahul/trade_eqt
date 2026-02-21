@@ -15,19 +15,21 @@ module Orders
       validate_order!
       validate_api_config!
 
-      adapter = resolve_adapter
-      result = adapter.place_order(@order)
+      @adapter = resolve_adapter
+      assign_tag!
+      result = @adapter.place_order(@order)
 
       if result[:success]
         update_order_with_response(result)
         dispatch_notification(:placed)
         @order
       else
-        handle_failure(result)
+        reconcile_or_retry(result)
       end
     rescue PlacementError
       raise
     rescue => e
+      ensure_broker_order_id_saved(e)
       handle_error(e)
     end
 
@@ -44,6 +46,11 @@ module Orders
       raise PlacementError, "API token expired" if @api_config.token_expired?
     end
 
+    def assign_tag!
+      @order.update_columns(tag: @order.id.to_s)
+      @order.tag = @order.id.to_s
+    end
+
     def resolve_adapter
       case @api_config.api_name
       when "zerodha"
@@ -51,6 +58,45 @@ module Orders
       else
         raise PlacementError, "Unsupported broker: #{@api_config.api_name}"
       end
+    end
+
+    def reconcile_or_retry(original_result)
+      broker_order = @adapter.find_order_by_tag(@order.tag)
+
+      if broker_order
+        log_reconciliation(:reconciled, broker_order_id: broker_order[:order_id])
+        update_order_with_response(broker_order)
+        dispatch_notification(:reconciled)
+        return @order
+      end
+
+      log_reconciliation(:retrying)
+      retry_result = @adapter.place_order(@order)
+
+      if retry_result[:success]
+        log_reconciliation(:retry_succeeded, broker_order_id: retry_result[:order_id])
+        update_order_with_response(retry_result)
+        dispatch_notification(:placed)
+        return @order
+      end
+
+      broker_order = @adapter.find_order_by_tag(@order.tag)
+
+      if broker_order
+        log_reconciliation(:reconciled, broker_order_id: broker_order[:order_id])
+        update_order_with_response(broker_order)
+        dispatch_notification(:reconciled)
+        return @order
+      end
+
+      log_reconciliation(:retry_failed)
+      handle_failure(original_result)
+    rescue PlacementError
+      raise
+    rescue => e
+      Rails.logger.error("[Orders::PlaceService] Reconciliation error for order #{@order.id}: #{e.message}")
+      Sentry.capture_exception(e) if defined?(Sentry)
+      handle_failure(original_result)
     end
 
     def update_order_with_response(result)
@@ -80,6 +126,24 @@ module Orders
       raise
     end
 
+    def ensure_broker_order_id_saved(error)
+      return unless @order.broker_order_id.present?
+      return if @order.broker_order_id == @order.broker_order_id_in_database
+
+      @order.update_columns(broker_order_id: @order.broker_order_id)
+      Rails.logger.warn("[Orders::PlaceService] Persisted broker_order_id=#{@order.broker_order_id} via update_columns after error: #{error.message}")
+    rescue => save_error
+      Rails.logger.error("[Orders::PlaceService] Failed to persist broker_order_id: #{save_error.message}")
+    end
+
+    def log_reconciliation(action, broker_order_id: nil)
+      details = "order_id=#{@order.id} tag=#{@order.tag}"
+      details += " broker_order_id=#{broker_order_id}" if broker_order_id
+
+      Rails.logger.warn("[Orders::PlaceService] Reconciliation #{action} | #{details}")
+      Sentry.capture_message("Order reconciliation: #{action}", level: :warning, extra: { order_id: @order.id, tag: @order.tag, broker_order_id: broker_order_id }) if defined?(Sentry)
+    end
+
     def dispatch_notification(event)
       return unless @order.strategy&.live?
       return unless @order.user.telegram_notification_enabled?
@@ -89,6 +153,8 @@ module Orders
         "Order placed: #{@order.transaction_type.upcase} #{@order.quantity} #{@order.instrument.symbol} @ #{order_price_text}"
       when :rejected
         "Order rejected: #{@order.transaction_type.upcase} #{@order.quantity} #{@order.instrument.symbol}. Reason: #{@order.status_message}"
+      when :reconciled
+        "Order reconciled: #{@order.transaction_type.upcase} #{@order.quantity} #{@order.instrument.symbol} placed at broker (recovered after placement timeout)"
       end
 
       @order.order_notifications.create!(

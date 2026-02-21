@@ -21,6 +21,10 @@ module Orders
         raise NotImplementedError
       end
 
+      def find_order_by_tag(tag)
+        raise NotImplementedError
+      end
+
       def build_payload(order)
         raise NotImplementedError
       end

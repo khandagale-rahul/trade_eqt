@@ -49,7 +49,7 @@ Automated order lifecycle management — from strategy-driven creation through b
 | Type | Description |
 |------|-------------|
 | `day` | Valid for the current trading session only |
-| ~~`ioc`~~ | ~~Immediate or Cancel~~ | *Not yet active* |
+| `ioc` | Immediate or Cancel |
 | ~~`ttl`~~ | ~~Time-to-live in minutes~~ | *Not yet active* |
 
 ### Position Types (Strategy-Level)
@@ -131,7 +131,7 @@ ScheduleExecutionJob (cron, every 5 min during market hours)
 ```
 ScanEntryRuleJob
   │
-  ├── evaluates entry_rule against instruments_to_scan
+  ├── evaluates entry_rule against Strategy#instruments_to_scan
   │
   ├── creates RuleExecution (system_tag: "entry_rule")
   │   └── bulk-inserts RuleExecutions::Instrument records
@@ -269,7 +269,7 @@ SyncTradesJob (triggered after filled_quantity increases)
 - `transaction_type`: buy: 1, sell: 2
 - `order_type`: market: 1, limit: 2, sl_m: 4 *(sl: 3 commented out)*
 - `product_type`: intraday: 1 *(delivery: 2 commented out)*
-- `validity`: day: 1 *(ioc: 2, ttl: 3 commented out)*
+- `validity`: day: 1, ioc: 2 *(ttl: 3 commented out)*
 - `exchange`: nse: 1, bse: 2
 
 **Validations**:
@@ -507,8 +507,11 @@ Tags are limited to 20 characters by Zerodha.
 
 | Context | Format | Example |
 |---------|--------|---------|
-| Strategy order | `ST{strategy_id}` | `ST42` |
-| Stop-loss order | `SL{strategy_id}` | `SL42` |
+| All orders | `{order.id}` | `147` |
+
+Tags are assigned by `PlaceService` immediately before the broker API call (`assign_tag!`). The tag is persisted to the database via `update_columns` before the API call, ensuring it survives process crashes. Simulation orders do not receive tags (they never reach the broker).
+
+**Reconciliation:** If the broker API returns a failure (e.g., timeout), `PlaceService` uses the tag to search the broker's order list (`find_order_by_tag`). If the order is found at the broker, it is reconciled locally. If not found, one retry is attempted. This prevents "ghost orders" — orders placed at the broker but not recorded locally.
 
 ---
 

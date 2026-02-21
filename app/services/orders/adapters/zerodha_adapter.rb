@@ -76,6 +76,27 @@ module Orders
         end
       end
 
+      def find_order_by_tag(tag)
+        api_client.get_all_orders(context: { tag_lookup: tag })
+        response = api_client.response
+
+        return nil unless response[:status] == "success"
+
+        orders = response[:data] || []
+        matched = orders.find { |o| o["tag"] == tag }
+
+        return nil unless matched
+
+        {
+          order_id: matched["order_id"],
+          status: matched["status"],
+          raw_response: matched
+        }
+      rescue => e
+        Rails.logger.error("[ZerodhaAdapter] find_order_by_tag failed for tag=#{tag}: #{e.message}")
+        nil
+      end
+
       def build_payload(order)
         {
           variety: order.broker_params["variety"] || "regular",
