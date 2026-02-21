@@ -82,7 +82,7 @@ RSpec.describe Orders::EntryOrderCreator do
       expect(order.order_type).to eq("market")
       expect(order.product_type).to eq("intraday")
       expect(order.validity).to eq("day")
-      expect(order.tag).to eq("ST#{strategy.id}"[0, 20])
+      expect(order.tag).to be_nil
     end
 
     it "respects the daily_max_entry limit" do

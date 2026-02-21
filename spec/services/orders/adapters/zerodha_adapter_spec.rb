@@ -140,6 +140,81 @@ RSpec.describe Orders::Adapters::ZerodhaAdapter do
     end
   end
 
+  describe "#find_order_by_tag" do
+    let(:tag) { "12345" }
+
+    context "when matching order found" do
+      before do
+        stub_request(:get, "https://api.kite.trade/orders")
+          .to_return(
+            status: 200,
+            body: {
+              status: "success",
+              data: [
+                { "order_id" => "AAA111", "tag" => "99999", "status" => "OPEN" },
+                { "order_id" => "BBB222", "tag" => tag, "status" => "COMPLETE" }
+              ]
+            }.to_json,
+            headers: { "Content-Type" => "application/json" }
+          )
+      end
+
+      it "returns the matching order data" do
+        result = adapter.find_order_by_tag(tag)
+
+        expect(result[:order_id]).to eq("BBB222")
+        expect(result[:status]).to eq("COMPLETE")
+        expect(result[:raw_response]).to include("order_id" => "BBB222")
+      end
+    end
+
+    context "when no matching order found" do
+      before do
+        stub_request(:get, "https://api.kite.trade/orders")
+          .to_return(
+            status: 200,
+            body: {
+              status: "success",
+              data: [
+                { "order_id" => "AAA111", "tag" => "other", "status" => "OPEN" }
+              ]
+            }.to_json,
+            headers: { "Content-Type" => "application/json" }
+          )
+      end
+
+      it "returns nil" do
+        expect(adapter.find_order_by_tag(tag)).to be_nil
+      end
+    end
+
+    context "when order list is empty" do
+      before do
+        stub_request(:get, "https://api.kite.trade/orders")
+          .to_return(
+            status: 200,
+            body: { status: "success", data: [] }.to_json,
+            headers: { "Content-Type" => "application/json" }
+          )
+      end
+
+      it "returns nil" do
+        expect(adapter.find_order_by_tag(tag)).to be_nil
+      end
+    end
+
+    context "when broker API fails" do
+      before do
+        stub_request(:get, "https://api.kite.trade/orders")
+          .to_return(status: 500, body: "Internal Server Error")
+      end
+
+      it "returns nil" do
+        expect(adapter.find_order_by_tag(tag)).to be_nil
+      end
+    end
+  end
+
   describe "#cancel_order" do
     let(:order) do
       create(:order, :open,

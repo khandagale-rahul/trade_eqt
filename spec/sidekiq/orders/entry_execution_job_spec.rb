@@ -78,11 +78,11 @@ RSpec.describe Orders::EntryExecutionJob, type: :job do
         expect(Order.count).to eq(1)
       end
 
-      it "sets the order tag with strategy id" do
+      it "sets the order tag with order id" do
         described_class.new.perform(execution.id, rule_execution.id, [ instrument.id ])
 
         order = Order.last
-        expect(order.tag).to eq("ST#{strategy.id}"[0, 20])
+        expect(order.tag).to eq(order.id.to_s)
       end
     end
 
@@ -230,6 +230,12 @@ RSpec.describe Orders::EntryExecutionJob, type: :job do
           .to_return(
             status: 400,
             body: { status: "error", message: "Insufficient margin" }.to_json,
+            headers: { "Content-Type" => "application/json" }
+          )
+        stub_request(:get, "https://api.kite.trade/orders")
+          .to_return(
+            status: 200,
+            body: { status: "success", data: [] }.to_json,
             headers: { "Content-Type" => "application/json" }
           )
       end

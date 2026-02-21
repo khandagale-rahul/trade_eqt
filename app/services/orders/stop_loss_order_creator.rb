@@ -31,7 +31,6 @@ module Orders
         new_order.product_type      = @entry_order.product_type
         new_order.validity          = @entry_order.validity
         new_order.parent_order      = @entry_order
-        new_order.tag               = "SL#{@strategy.id}"[0, 20]
       end
 
       order.previously_new_record? ? order : nil

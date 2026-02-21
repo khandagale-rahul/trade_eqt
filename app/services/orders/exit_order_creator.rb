@@ -59,7 +59,6 @@ module Orders
         new_order.quantity = @strategy.quantity
         new_order.exchange = exchange
         new_order.validity = "day"
-        new_order.tag = "ST#{@strategy.id}"[0, 20]
         new_order.parent_order = entry_order
       end
 
