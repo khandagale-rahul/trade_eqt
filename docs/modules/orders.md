@@ -163,7 +163,7 @@ pending → placed → trigger_pending → open → completed/cancelled
   2. For live mode: verify API authorized + token not expired
   3. Call `EntryOrderCreator` to create orders (with daily-max + lock)
   4. For live mode: place each order via PlaceService
-  5. For simulation mode: call `SimulationFillService`
+  5. For simulation mode: call `Orders::Simulation::FillService`
 
 ### ExitExecutionJob (`app/sidekiq/orders/exit_execution_job.rb`)
 - **Parameters**: execution_id, rule_execution_id, instrument_ids
@@ -173,7 +173,7 @@ pending → placed → trigger_pending → open → completed/cancelled
   2. For live mode: verify API authorized + token not expired
   3. Call `ExitOrderCreator` to create orders (with parent-order linking)
   4. For live mode: place each order via PlaceService
-  5. For simulation mode: call `SimulationFillService`
+  5. For simulation mode: call `Orders::Simulation::FillService`
 
 ### EntryOrderCreator (`app/services/orders/entry_order_creator.rb`)
 - Respects `daily_max_entry` limit using pessimistic lock (`execution.with_lock`)
@@ -188,7 +188,7 @@ pending → placed → trigger_pending → open → completed/cancelled
 - Uses `strategy.exit_transaction_type` (dynamic based on position_type)
 - **Idempotency**: same pattern as EntryOrderCreator
 
-### SimulationFillService (`app/services/orders/simulation_fill_service.rb`)
+### Orders::Simulation::FillService (`app/services/orders/simulation/fill_service.rb`)
 - Batch fetch LTPs from Redis (`ltp:{instrument_id}`)
 - API fallback for missing LTPs
 - Marks orders as completed with `average_price`, `filled_quantity`
@@ -237,7 +237,7 @@ pending → placed → trigger_pending → open → completed/cancelled
 | ExitExecutionJob | `spec/sidekiq/orders/exit_execution_job_spec.rb` |
 | EntryOrderCreator | `spec/services/orders/entry_order_creator_spec.rb` |
 | ExitOrderCreator | `spec/services/orders/exit_order_creator_spec.rb` |
-| SimulationFillService | `spec/services/orders/simulation_fill_service_spec.rb` |
+| Simulation::FillService | `spec/services/orders/simulation/fill_service_spec.rb` |
 | ProcessPostbackJob | `spec/sidekiq/orders/process_postback_job_spec.rb` |
 | SyncTradesJob | `spec/sidekiq/orders/sync_trades_job_spec.rb` |
 

@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe Orders::SimulationFillService do
+RSpec.describe Orders::Simulation::FillService do
   let(:user) { create(:user) }
   let(:api_config) do
     create(:api_configuration, :authorized,
