@@ -7,6 +7,22 @@
       "file": "app/controllers/admin/logs_controller.rb",
       "line": 48,
       "note": "Path traversal is prevented by ReaderService#initialize which calls expand_path and asserts the resolved path stays within the log directory."
+    },
+    {
+      "type": "Cross-Site Scripting",
+      "message": "Unescaped model attribute",
+      "fingerprint": "80787b578933b8affbc0c38e6278cb374ff89078e56bf4029e09ca3b3d6d11f8",
+      "file": "app/views/admin/api_logs/show.html.haml",
+      "line": 15,
+      "note": "level_badge_class helper returns only hardcoded CSS class strings based on a case statement — no user input is passed through."
+    },
+    {
+      "type": "Cross-Site Scripting",
+      "message": "Unescaped model attribute",
+      "fingerprint": "ca1a902d992b8609a1e0659c5db73c34241c01731e0c45dfae229e5c49fb9814",
+      "file": "app/views/admin/api_logs/show.html.haml",
+      "line": 53,
+      "note": "status_badge_class helper returns only hardcoded CSS class strings based on a case statement — no user input is passed through."
     }
   ]
 }

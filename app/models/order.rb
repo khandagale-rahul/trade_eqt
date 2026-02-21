@@ -13,7 +13,7 @@ class Order < ApplicationRecord
   has_many :order_notifications, as: :notifiable, class_name: "OrderNotification", dependent: :destroy
 
   enum :transaction_type, { buy: 1, sell: 2 }, prefix: true
-  enum :order_type, { market: 1, limit: 2 }, prefix: true # sl: 3, sl_m: 4
+  enum :order_type, { market: 1, limit: 2, sl_m: 4 }, prefix: true # sl: 3
   enum :product_type, { intraday: 1 }, prefix: true # delivery: 2
   enum :validity, { day: 1 }, prefix: true # ioc: 2, ttl: 3
   enum :exchange, { nse: 1, bse: 2 }, prefix: true
@@ -32,6 +32,7 @@ class Order < ApplicationRecord
   scope :today, -> { where("DATE(created_at) = ?", Date.current) }
 
   after_commit :record_status_change, on: :update, if: :saved_change_to_status?
+  after_commit :schedule_stop_loss_if_entry_completed, on: :update, if: :saved_change_to_status?
 
   def pending?         = status == "pending"
   def placed?          = status == "placed"
@@ -84,7 +85,15 @@ class Order < ApplicationRecord
   end
 
   def requires_trigger_price?
-    false
+    order_type_sl_m?
+  end
+
+  def schedule_stop_loss_if_entry_completed
+    return unless completed?
+    return unless entry_order?
+    return unless strategy&.live? && strategy&.stop_loss_enabled?
+
+    Orders::CreateStopLossJob.perform_async(id)
   end
 
   def record_status_change

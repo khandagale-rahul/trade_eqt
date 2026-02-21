@@ -23,3 +23,13 @@
         = form.label :quantity, "Quantity", class: "form-label"
         = form.number_field :quantity, class: "form-control", placeholder: "Enter quantity", min: 1
         %small.form-text.text-muted Number of shares/contracts to trade per signal
+    .row.mb-3{"data-controller": "stop-loss-toggle"}
+      .col-12.form-group
+        .form-check
+          = form.check_box :stop_loss_enabled, class: "form-check-input", "data-action": "change->stop-loss-toggle#toggle", "data-stop-loss-toggle-target": "checkbox"
+          = form.label :stop_loss_enabled, "Enable Stop Loss", class: "form-check-label"
+          %small.form-text.text-muted.d-block Automatically place an SL-M exit order when entry fills
+      .col-md-4.form-group{"data-stop-loss-toggle-target": "fields", style: strategy.stop_loss_enabled? ? "" : "display:none"}
+        = form.label :stop_loss_percentage, "Stop Loss %", class: "form-label"
+        = form.number_field :stop_loss_percentage, class: "form-control", placeholder: "e.g. 2.0", min: 1.0, max: 5.0, step: 0.1
+        %small.form-text.text-muted 1.0 – 5.0% below (long) or above (short) average fill price

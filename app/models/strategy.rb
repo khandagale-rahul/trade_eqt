@@ -60,6 +60,10 @@ class Strategy < ApplicationRecord
             :product_type,
             presence: true,
             if: :active_mode?
+  validates :stop_loss_percentage,
+            presence: true,
+            numericality: { greater_than_or_equal_to: 1.0, less_than_or_equal_to: 5.0 },
+            if: :stop_loss_enabled?
 
   validate :validate_entry_rule,
            :validate_exit_rule

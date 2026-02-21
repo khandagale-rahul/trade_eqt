@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_02_20_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_02_21_120412) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -135,6 +135,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_20_130000) do
     t.string "status", default: "pending", null: false
     t.datetime "status_changed_at"
     t.string "status_message"
+    t.boolean "stop_loss", default: false, null: false
     t.bigint "strategies_execution_id"
     t.bigint "strategy_id"
     t.string "tag", limit: 20
@@ -149,6 +150,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_20_130000) do
     t.index ["parent_order_id"], name: "index_orders_on_parent_order_id"
     t.index ["rule_executions_instrument_id"], name: "index_orders_on_rule_executions_instrument_id"
     t.index ["status"], name: "index_orders_on_status"
+    t.index ["stop_loss"], name: "index_orders_on_stop_loss"
     t.index ["strategies_execution_id", "instrument_id", "transaction_type"], name: "index_orders_on_execution_instrument_transaction", unique: true, where: "(strategies_execution_id IS NOT NULL)"
     t.index ["strategies_execution_id"], name: "index_orders_on_strategies_execution_id"
     t.index ["strategy_id", "status"], name: "index_orders_on_strategy_id_and_status"
@@ -213,6 +215,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_20_130000) do
     t.time "run_screener_at"
     t.bigint "screener_id"
     t.string "status", null: false
+    t.boolean "stop_loss_enabled", default: false, null: false
+    t.decimal "stop_loss_percentage", precision: 5, scale: 2
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
     t.index ["api_configuration_id"], name: "index_strategies_on_api_configuration_id"

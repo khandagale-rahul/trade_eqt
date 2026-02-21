@@ -18,6 +18,13 @@ class Strategies::ScanExitRuleJob
 
     job_logger.info({ message: "Loaded strategy", strategy_id: strategy.id, strategy_name: strategy.name })
 
+    if Time.current.in_time_zone("Asia/Kolkata").hour >= 15
+      job_logger.info({ message: "Skipping scan - after market hours", execution_id: execution_id })
+      return
+    end
+
+    recover_pending_sl_orders(execution) if strategy.live?
+
     instrument_ids_to_scan = if strategy.active_mode?
                                 execution.instruments_pending_exit.distinct.ids
     else
@@ -82,6 +89,21 @@ class Strategies::ScanExitRuleJob
   end
 
   private
+
+  def recover_pending_sl_orders(execution)
+    pending_sl_orders = execution.exit_orders.where(stop_loss: true, status: "pending")
+    return if pending_sl_orders.none?
+
+    job_logger.info({ message: "Recovering pending SL orders", count: pending_sl_orders.count, execution_id: execution.id })
+
+    pending_sl_orders.each do |sl_order|
+      ::Orders::PlaceService.call(order: sl_order)
+      job_logger.info({ message: "SL order recovered and placed", sl_order_id: sl_order.id })
+    rescue ::Orders::PlaceService::PlacementError => e
+      job_logger.error({ message: "SL order recovery failed — broker rejected again", sl_order_id: sl_order.id, error: e.message })
+      Sentry.capture_exception(e) if defined?(Sentry)
+    end
+  end
 
   def dispatch_notification(rule_execution, strategy)
     url = "#{Rails.application.credentials.host_url}/strategies/#{strategy.id}"

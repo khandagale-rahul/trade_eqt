@@ -36,6 +36,11 @@ FactoryBot.define do
       quantity { 1 }
     end
 
+    trait :with_stop_loss do
+      stop_loss_enabled { true }
+      stop_loss_percentage { 2.0 }
+    end
+
     trait :simulation do
       association :api_configuration
       status { :simulation }

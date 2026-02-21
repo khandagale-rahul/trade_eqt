@@ -20,10 +20,13 @@ class Strategies::Execution < ApplicationRecord
            class_name: "Order", foreign_key: :strategies_execution_id
 
   def instruments_pending_exit
+    active_rule_exit_ids = exit_orders
+      .where(stop_loss: false)
+      .where.not(status: %w[rejected cancelled])
+      .select(:instrument_id)
+
     Instrument.where(
       id: entry_orders.where(status: "completed").select(:instrument_id)
-    ).where.not(
-      id: exit_orders.where.not(status: %w[rejected cancelled]).select(:instrument_id)
-    )
+    ).where.not(id: active_rule_exit_ids)
   end
 end
