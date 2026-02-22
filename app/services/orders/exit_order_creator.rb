@@ -56,7 +56,7 @@ module Orders
         new_order.rule_executions_instrument = rule_exec_instrument
         new_order.order_type = @strategy.order_type || :market
         new_order.product_type = @strategy.product_type || :intraday
-        new_order.quantity = @strategy.quantity
+        new_order.quantity = entry_order.filled_quantity
         new_order.exchange = exchange
         new_order.validity = "day"
         new_order.parent_order = entry_order

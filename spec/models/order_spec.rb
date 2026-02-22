@@ -236,7 +236,7 @@ RSpec.describe Order, type: :model do
       end
     end
 
-    describe "stop-loss job scheduling" do
+    describe "SL adjustment job scheduling" do
       let(:user) { create(:user) }
       let(:api_config) { create(:api_configuration, user: user) }
       let(:strategy) do
@@ -249,7 +249,7 @@ RSpec.describe Order, type: :model do
       let(:execution) { create(:strategies_execution, strategy: strategy) }
       let(:instrument) { create(:instrument, :tradeable) }
 
-      it "enqueues CreateStopLossJob when entry order transitions to completed" do
+      it "enqueues AdjustExitQuantityJob when entry order completes with fills" do
         order = create(:order, :placed,
                        user: user,
                        api_configuration: api_config,
@@ -258,12 +258,12 @@ RSpec.describe Order, type: :model do
                        instrument: instrument,
                        transaction_type: "buy")
 
-        expect(Orders::CreateStopLossJob).to receive(:perform_async).with(order.id)
+        expect(Orders::AdjustExitQuantityJob).to receive(:perform_async).with(order.id)
 
         order.update!(status: "completed", filled_quantity: 5, average_price: 200.0, status_changed_at: Time.current)
       end
 
-      it "does not enqueue job when status changes to something other than completed" do
+      it "does not enqueue when status changes but filled_quantity is zero" do
         order = create(:order,
                        user: user,
                        api_configuration: api_config,
@@ -272,9 +272,24 @@ RSpec.describe Order, type: :model do
                        instrument: instrument,
                        transaction_type: "buy")
 
-        expect(Orders::CreateStopLossJob).not_to receive(:perform_async)
+        expect(Orders::AdjustExitQuantityJob).not_to receive(:perform_async)
 
         order.update!(status: "placed", broker_order_id: "12345", placed_at: Time.current, status_changed_at: Time.current)
+      end
+
+      it "enqueues AdjustExitQuantityJob when filled_quantity increases (status unchanged)" do
+        order = create(:order, :open,
+                       user: user,
+                       api_configuration: api_config,
+                       strategy: strategy,
+                       strategies_execution: execution,
+                       instrument: instrument,
+                       transaction_type: "buy",
+                       filled_quantity: 0)
+
+        expect(Orders::AdjustExitQuantityJob).to receive(:perform_async).with(order.id)
+
+        order.update!(filled_quantity: 5, average_price: 200.0)
       end
 
       it "does not enqueue job for exit orders (has a parent)" do
@@ -293,7 +308,7 @@ RSpec.describe Order, type: :model do
                             instrument: instrument,
                             parent_order: entry_order)
 
-        expect(Orders::CreateStopLossJob).not_to receive(:perform_async)
+        expect(Orders::AdjustExitQuantityJob).not_to receive(:perform_async)
 
         exit_order.update!(status: "completed", filled_quantity: 1, average_price: 195.0, status_changed_at: Time.current)
       end
@@ -313,7 +328,7 @@ RSpec.describe Order, type: :model do
                        instrument: instrument,
                        transaction_type: "buy")
 
-        expect(Orders::CreateStopLossJob).not_to receive(:perform_async)
+        expect(Orders::AdjustExitQuantityJob).not_to receive(:perform_async)
 
         order.update!(status: "completed", filled_quantity: 5, average_price: 200.0, status_changed_at: Time.current)
       end
@@ -332,7 +347,7 @@ RSpec.describe Order, type: :model do
                        instrument: instrument,
                        transaction_type: "buy")
 
-        expect(Orders::CreateStopLossJob).not_to receive(:perform_async)
+        expect(Orders::AdjustExitQuantityJob).not_to receive(:perform_async)
 
         order.update!(status: "completed", filled_quantity: 5, average_price: 200.0, status_changed_at: Time.current)
       end
