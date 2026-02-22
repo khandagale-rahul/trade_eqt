@@ -32,7 +32,8 @@ class Order < ApplicationRecord
   scope :today, -> { where("DATE(created_at) = ?", Date.current) }
 
   after_commit :record_status_change, on: :update, if: :saved_change_to_status?
-  after_commit :schedule_stop_loss_if_entry_completed, on: :update, if: :saved_change_to_status?
+  after_commit :schedule_sl_adjustment_if_filled, on: :update,
+               if: -> { saved_change_to_filled_quantity? || saved_change_to_status? }
 
   def pending?         = status == "pending"
   def placed?          = status == "placed"
@@ -88,12 +89,12 @@ class Order < ApplicationRecord
     order_type_sl_m?
   end
 
-  def schedule_stop_loss_if_entry_completed
-    return unless completed?
+  def schedule_sl_adjustment_if_filled
     return unless entry_order?
+    return unless filled_quantity.positive?
     return unless strategy&.live? && strategy&.stop_loss_enabled?
 
-    Orders::CreateStopLossJob.perform_async(id)
+    Orders::AdjustExitQuantityJob.perform_async(id)
   end
 
   def record_status_change

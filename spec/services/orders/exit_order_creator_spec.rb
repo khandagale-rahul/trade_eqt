@@ -96,6 +96,40 @@ RSpec.describe Orders::ExitOrderCreator do
       expect(orders.first.parent_order_id).to be_nil
     end
 
+    context "exit order quantity" do
+      it "uses entry_order filled_quantity when entry has fills" do
+        create(:order, :open,
+               user: user,
+               instrument: instrument,
+               api_configuration: api_config,
+               strategy: strategy,
+               strategies_execution: execution,
+               transaction_type: "buy",
+               quantity: 10,
+               filled_quantity: 5)
+
+        orders = described_class.call(
+          execution: execution,
+          strategy: strategy,
+          rule_execution_id: rule_execution.id,
+          instrument_ids: [ instrument.id ]
+        )
+
+        expect(orders.first.quantity).to eq(5)
+      end
+
+      it "falls back to strategy quantity when no entry order exists" do
+        orders = described_class.call(
+          execution: execution,
+          strategy: strategy,
+          rule_execution_id: rule_execution.id,
+          instrument_ids: [ instrument.id ]
+        )
+
+        expect(orders.first.quantity).to eq(strategy.quantity)
+      end
+    end
+
     it "links parent by entry_transaction_type for short strategy" do
       strategy.update!(position_type: :short)
 

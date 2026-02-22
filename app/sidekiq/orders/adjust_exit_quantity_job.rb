@@ -1,0 +1,91 @@
+class Orders::AdjustExitQuantityJob
+  include Sidekiq::Job
+  include JobLoggable
+
+  queue_as :order_processing
+  sidekiq_options retry: 3, backtrace: true
+
+  def perform(entry_order_id)
+    entry_order = Order.find(entry_order_id)
+
+    unless eligible?(entry_order)
+      job_logger.info({ message: "Skipping — not eligible", order_id: entry_order_id })
+      return
+    end
+
+    if completed_exit_exists?(entry_order)
+      job_logger.info({ message: "Skipping — completed exit already exists", order_id: entry_order_id })
+      return
+    end
+
+    sl_order = find_active_sl_order(entry_order)
+
+    if sl_order.nil?
+      create_and_place_sl(entry_order)
+    else
+      adjust_sl_quantity(sl_order, entry_order)
+    end
+  rescue ActiveRecord::RecordNotFound
+    job_logger.warn({ message: "Order not found", order_id: entry_order_id })
+  rescue => e
+    log_job_error(e, order_id: entry_order_id)
+    raise
+  end
+
+  private
+
+  def eligible?(order)
+    order.entry_order? &&
+      order.filled_quantity.positive? &&
+      order.strategy&.live? &&
+      order.strategy&.stop_loss_enabled?
+  end
+
+  def completed_exit_exists?(entry_order)
+    return false unless entry_order.strategies_execution
+
+    entry_order.strategies_execution.exit_orders
+      .where(instrument_id: entry_order.instrument_id, status: "completed")
+      .exists?
+  end
+
+  def find_active_sl_order(entry_order)
+    return nil unless entry_order.strategies_execution
+
+    entry_order.strategies_execution.exit_orders
+      .where(instrument_id: entry_order.instrument_id, stop_loss: true)
+      .where(status: %w[pending placed open trigger_pending])
+      .first
+  end
+
+  def create_and_place_sl(entry_order)
+    sl_order = Orders::StopLossOrderCreator.call(entry_order: entry_order)
+    return unless sl_order
+
+    Orders::PlaceService.call(order: sl_order)
+    job_logger.info({ message: "SL order created and placed", entry_order_id: entry_order.id, sl_order_id: sl_order.id })
+  rescue Orders::PlaceService::PlacementError => e
+    job_logger.error({ message: "SL placement failed — broker rejected", entry_order_id: entry_order.id, error: e.message })
+    Sentry.capture_exception(e) if defined?(Sentry)
+  end
+
+  def adjust_sl_quantity(sl_order, entry_order)
+    new_quantity = entry_order.filled_quantity
+    return if sl_order.quantity == new_quantity
+
+    if sl_order.pending?
+      sl_order.update!(quantity: new_quantity)
+      job_logger.info({ message: "SL quantity updated locally (pending)", sl_order_id: sl_order.id, quantity: new_quantity })
+    elsif sl_order.open? || sl_order.trigger_pending?
+      Orders::ModifyService.call(order: sl_order, params: { quantity: new_quantity })
+      job_logger.info({ message: "SL quantity modified at broker", sl_order_id: sl_order.id, quantity: new_quantity })
+    else
+      # "placed" status: brief window between broker ack and exchange confirmation.
+      # Skip — next fill postback will re-trigger this job.
+      job_logger.info({ message: "SL in placed state, skipping quantity adjustment", sl_order_id: sl_order.id })
+    end
+  rescue Orders::ModifyService::ModificationError => e
+    job_logger.warn({ message: "SL modification failed", sl_order_id: sl_order.id, error: e.message })
+    Sentry.capture_exception(e) if defined?(Sentry)
+  end
+end
