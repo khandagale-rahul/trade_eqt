@@ -129,7 +129,7 @@ module Reports
     def zerodha_chart_url(symbol, instrument)
       return nil unless instrument&.zerodha_token
 
-      "https://kite.zerodha.com/markets/ext/chart/web/tvc/#{instrument.exchange&.upcase}/#{symbol}/#{instrument.zerodha_token}"
+      "https://kite.zerodha.com/markets/ext/chart/web/tvc/#{instrument.exchange.upcase}/#{symbol}/#{instrument.zerodha_token}"
     end
 
     def fetch_actual_timestamps(instrument_ids, expected)
