@@ -66,7 +66,7 @@ RSpec.describe Instruments::Imports::Exchange::NseService do
 
     context 'when instrument already exists' do
       before do
-        create(:instrument, isin: 'INE002A01018', symbol: 'OLD_SYMBOL', name: 'Old Name')
+        create(:instrument, isin: 'INE002A01018', symbol: 'OLD_SYMBOL', name: 'Old Name', exchange: :nse)
       end
 
       it 'updates existing instrument' do

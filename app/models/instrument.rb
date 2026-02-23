@@ -1,8 +1,7 @@
 class Instrument < ApplicationRecord
   enum :status, { active: 1 }, default: :active
+  enum :exchange, { nse: 1, bse: 2 }
 
-  has_many :instruments_exchanges, class_name: "Instruments::Exchange", dependent: :delete_all
-  has_many :instruments_brokers, class_name: "Instruments::Broker", dependent: :delete_all
   has_many :historical_candles, class_name: "Instruments::HistoricalCandle", dependent: :delete_all
   has_many :orders, dependent: :restrict_with_error
 

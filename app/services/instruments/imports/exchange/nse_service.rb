@@ -8,7 +8,7 @@ class Instruments::Imports::Exchange::NseService
       series = row[" SERIES"] || row["SERIES"]
       next unless series == "EQ"
 
-      instrument = Instrument.find_or_initialize_by(isin: row["ISIN NUMBER"])
+      instrument = Instrument.find_or_initialize_by(isin: row["ISIN NUMBER"], exchange: :nse)
 
       instrument.symbol = row["SYMBOL"]
       instrument.name = row["NAME OF COMPANY"]

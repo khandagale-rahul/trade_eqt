@@ -42,26 +42,23 @@ RSpec.describe MarketData::Brokers::Zerodha::Websocket::ConnectionManager do
   end
 
   describe '#call' do
-    let(:instrument1) { create(:instrument, :tradeable) }
-    let(:instrument2) { create(:instrument, :tradeable) }
+    let(:instrument1) { create(:instrument, :tradeable, :with_zerodha, zerodha_token: '100') }
+    let(:instrument2) { create(:instrument, :tradeable, :with_zerodha, zerodha_token: '200') }
 
     before do
-      create(:instruments_broker, instrument: instrument1, broker: 'zerodha', exchange: 'nse', token: '100')
-      create(:instruments_broker, instrument: instrument2, broker: 'zerodha', exchange: 'nse', token: '200')
+      instrument1
+      instrument2
     end
 
     it 'splits tokens between batches' do
       manager = described_class.new(batch: 1)
 
-      tokens = Instruments::Broker.zerodha
-                 .joins(:instrument)
-                 .merge(Instrument.tradeable)
-                 .order(:exchange)
-                 .group_by(&:instrument_id)
-                 .map { |i, rows| rows[0].token.to_i }
-      tokens = tokens.sort
+      tokens = Instrument.available_for_trading
+                 .where.not(zerodha_token: nil)
+                 .pluck(:zerodha_token)
+                 .map(&:to_i)
+                 .sort
       mid = tokens.length / 2
-
       expected_batch1_tokens = tokens[0...mid]
 
       allow(manager).to receive(:establish)

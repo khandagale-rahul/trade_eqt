@@ -100,7 +100,7 @@ RSpec.describe Orders::StopLossOrderCreator do
       end
     end
 
-    context "rounding — no exchange record (falls back to 2dp)" do
+    context "rounding — no tick_size (falls back to 2dp)" do
       let(:entry_order) do
         create(:order, :completed,
                user: user,
@@ -115,7 +115,7 @@ RSpec.describe Orders::StopLossOrderCreator do
       end
 
       it "rounds trigger_price to 2 decimal places when no tick_size" do
-        # instrument factory does not attach instruments_exchanges, so tick_size is nil
+        # instrument factory has no tick_size, so tick_size is nil
         # 150.33 * 0.98 = 147.3234 → 147.32
         expect(result.trigger_price).to eq(147.32)
       end
@@ -123,9 +123,7 @@ RSpec.describe Orders::StopLossOrderCreator do
 
     context "tick-size aware rounding" do
       let(:instrument_with_tick) do
-        inst = create(:instrument, :tradeable)
-        inst.instruments_exchanges.create!(exchange: :nse, tick_size: 0.05, lot_size: 1, token: "NSE_TOKEN")
-        inst
+        create(:instrument, :tradeable, tick_size: 0.05)
       end
       let(:entry_order) do
         create(:order, :completed,

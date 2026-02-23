@@ -7,6 +7,7 @@ RSpec.describe Instruments::Imports::Broker::ZerodhaService do
       instrument_token,exchange_token,tradingsymbol,name,last_price,expiry,strike,tick_size,lot_size,instrument_type,segment,exchange
       123456,12345,RELIANCE,Reliance Industries,2500.0,,0.0,0.05,1,EQ,NSE,NSE
       234567,23456,TCS,Tata Consultancy,3500.0,,0.0,0.05,1,EQ,NSE,NSE
+      345678,34567,RELIANCE,Reliance Industries BSE,2500.0,,0.0,0.05,1,EQ,BSE,BSE
     CSV
   end
 
@@ -14,8 +15,8 @@ RSpec.describe Instruments::Imports::Broker::ZerodhaService do
 
   describe '#import' do
     context 'when API returns success' do
-      let!(:instrument_reliance) { create(:instrument, symbol: 'RELIANCE') }
-      let!(:instrument_tcs) { create(:instrument, symbol: 'TCS') }
+      let!(:instrument_reliance) { create(:instrument, symbol: 'RELIANCE', exchange: :nse) }
+      let!(:instrument_tcs) { create(:instrument, symbol: 'TCS', exchange: :nse) }
 
       before do
         allow(api_service).to receive(:instruments)
@@ -25,32 +26,40 @@ RSpec.describe Instruments::Imports::Broker::ZerodhaService do
         }.with_indifferent_access)
       end
 
-      it 'creates instruments_exchange records' do
-        expect {
-          subject.import
-        }.to change { Instruments::Exchange.count }.by(2)
-      end
-
-      it 'creates instruments_broker records' do
-        expect {
-          subject.import
-        }.to change { Instruments::Broker.count }.by(2)
-      end
-
-      it 'sets correct exchange data' do
+      it 'updates zerodha_token on instrument directly' do
         subject.import
 
-        exchange = instrument_reliance.instruments_exchanges.find_by(exchange: 'nse')
-        expect(exchange.token).to eq('12345')
-        expect(exchange.lot_size).to eq(1)
-        expect(exchange.tick_size).to eq(0.05)
+        instrument_reliance.reload
+        expect(instrument_reliance.zerodha_token).to eq('123456')
       end
 
-      it 'sets correct broker data' do
+      it 'updates exchange_token on instrument directly' do
         subject.import
 
-        broker = instrument_reliance.instruments_brokers.find_by(broker: 'zerodha', exchange: 'nse')
-        expect(broker.token).to eq('123456')
+        instrument_reliance.reload
+        expect(instrument_reliance.exchange_token).to eq('12345')
+      end
+
+      it 'updates lot_size on instrument directly' do
+        subject.import
+
+        instrument_reliance.reload
+        expect(instrument_reliance.lot_size).to eq(1)
+      end
+
+      it 'updates tick_size on instrument directly' do
+        subject.import
+
+        instrument_reliance.reload
+        expect(instrument_reliance.tick_size).to eq(0.05)
+      end
+
+      it 'skips BSE rows' do
+        subject.import
+
+        # BSE row for RELIANCE should not create a separate instrument or overwrite NSE token
+        instrument_reliance.reload
+        expect(instrument_reliance.zerodha_token).to eq('123456')
       end
 
       it 'skips instruments not in database' do
@@ -64,9 +73,7 @@ RSpec.describe Instruments::Imports::Broker::ZerodhaService do
           data: csv_with_unknown
         }.with_indifferent_access)
 
-        expect {
-          subject.import
-        }.not_to change { Instruments::Broker.count }
+        expect { subject.import }.not_to change { Instrument.where.not(zerodha_token: nil).count }
       end
 
       it 'returns nil' do
@@ -83,10 +90,10 @@ RSpec.describe Instruments::Imports::Broker::ZerodhaService do
         }.with_indifferent_access)
       end
 
-      it 'does not create any records' do
-        expect {
-          subject.import
-        }.not_to change { Instruments::Broker.count }
+      it 'does not update any instruments' do
+        instrument = create(:instrument, symbol: 'RELIANCE', exchange: :nse)
+
+        expect { subject.import }.not_to change { instrument.reload.zerodha_token }
       end
 
       it 'returns nil' do
@@ -94,11 +101,8 @@ RSpec.describe Instruments::Imports::Broker::ZerodhaService do
       end
     end
 
-    context 'when updating existing records' do
-      let!(:instrument) { create(:instrument, symbol: 'RELIANCE') }
-      let!(:existing_exchange) do
-        create(:instruments_exchange, instrument: instrument, exchange: 'nse', token: 'old_token')
-      end
+    context 'when updating existing data' do
+      let!(:instrument) { create(:instrument, symbol: 'RELIANCE', exchange: :nse, zerodha_token: 'old_token') }
 
       before do
         allow(api_service).to receive(:instruments)
@@ -108,11 +112,11 @@ RSpec.describe Instruments::Imports::Broker::ZerodhaService do
         }.with_indifferent_access)
       end
 
-      it 'updates existing exchange records' do
+      it 'overwrites existing zerodha_token with new value' do
         subject.import
 
-        existing_exchange.reload
-        expect(existing_exchange.token).to eq('12345')
+        instrument.reload
+        expect(instrument.zerodha_token).to eq('123456')
       end
     end
   end

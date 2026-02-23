@@ -2,8 +2,7 @@ require 'rails_helper'
 
 RSpec.describe Instruments::HistoricalCandles::ZerodhaImportService do
   let(:api_service) { instance_double(Zerodha::ApiService) }
-  let(:instrument) { create(:instrument) }
-  let!(:broker) { create(:instruments_broker, instrument: instrument, broker: 'zerodha', exchange: 'nse', token: '123456') }
+  let(:instrument) { create(:instrument, :with_zerodha, zerodha_token: '123456') }
   let(:from_timestamp) { Time.zone.local(2024, 1, 1) }
   let(:to_timestamp) { Time.zone.local(2024, 1, 31) }
 
@@ -200,12 +199,8 @@ RSpec.describe Instruments::HistoricalCandles::ZerodhaImportService do
       end
     end
 
-    context 'when instrument has BSE broker token only' do
-      before do
-        broker.update!(exchange: 'bse')
-      end
-
-      it 'uses BSE token' do
+    context 'when instrument_token is passed explicitly' do
+      it 'uses the provided token regardless of instrument attributes' do
         allow(api_service).to receive(:historical_data)
         allow(api_service).to receive(:response).and_return({
           status: 'success',

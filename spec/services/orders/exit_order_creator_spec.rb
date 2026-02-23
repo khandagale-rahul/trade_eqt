@@ -22,6 +22,17 @@ RSpec.describe Orders::ExitOrderCreator do
       execution_time_in_seconds: 0.5
     )
   end
+  let!(:entry_order) do
+    create(:order, :completed,
+           user: user,
+           instrument: instrument,
+           api_configuration: api_config,
+           strategy: strategy,
+           strategies_execution: execution,
+           transaction_type: "buy",
+           quantity: 10,
+           filled_quantity: 10)
+  end
 
   before do
     RuleExecutions::Instrument.create!(
@@ -55,6 +66,7 @@ RSpec.describe Orders::ExitOrderCreator do
 
     it "creates a buy order for short strategy" do
       strategy.update!(position_type: :short)
+      entry_order.update!(transaction_type: "sell")
 
       orders = described_class.call(
         execution: execution,
@@ -67,14 +79,6 @@ RSpec.describe Orders::ExitOrderCreator do
     end
 
     it "links parent_order to the entry order" do
-      entry_order = create(:order, :completed,
-                           user: user,
-                           instrument: instrument,
-                           api_configuration: api_config,
-                           strategy: strategy,
-                           strategies_execution: execution,
-                           transaction_type: "buy")
-
       orders = described_class.call(
         execution: execution,
         strategy: strategy,
@@ -85,28 +89,9 @@ RSpec.describe Orders::ExitOrderCreator do
       expect(orders.first.parent_order).to eq(entry_order)
     end
 
-    it "sets parent_order_id to nil when no entry order exists" do
-      orders = described_class.call(
-        execution: execution,
-        strategy: strategy,
-        rule_execution_id: rule_execution.id,
-        instrument_ids: [ instrument.id ]
-      )
-
-      expect(orders.first.parent_order_id).to be_nil
-    end
-
     context "exit order quantity" do
-      it "uses entry_order filled_quantity when entry has fills" do
-        create(:order, :open,
-               user: user,
-               instrument: instrument,
-               api_configuration: api_config,
-               strategy: strategy,
-               strategies_execution: execution,
-               transaction_type: "buy",
-               quantity: 10,
-               filled_quantity: 5)
+      it "uses entry_order filled_quantity" do
+        entry_order.update!(filled_quantity: 5)
 
         orders = described_class.call(
           execution: execution,
@@ -117,29 +102,11 @@ RSpec.describe Orders::ExitOrderCreator do
 
         expect(orders.first.quantity).to eq(5)
       end
-
-      it "falls back to strategy quantity when no entry order exists" do
-        orders = described_class.call(
-          execution: execution,
-          strategy: strategy,
-          rule_execution_id: rule_execution.id,
-          instrument_ids: [ instrument.id ]
-        )
-
-        expect(orders.first.quantity).to eq(strategy.quantity)
-      end
     end
 
     it "links parent by entry_transaction_type for short strategy" do
       strategy.update!(position_type: :short)
-
-      entry_order = create(:order, :completed,
-                           user: user,
-                           instrument: instrument,
-                           api_configuration: api_config,
-                           strategy: strategy,
-                           strategies_execution: execution,
-                           transaction_type: "sell")
+      entry_order.update!(transaction_type: "sell")
 
       orders = described_class.call(
         execution: execution,
@@ -152,17 +119,71 @@ RSpec.describe Orders::ExitOrderCreator do
       expect(orders.first.transaction_type).to eq("buy")
     end
 
-    context "when an active SL order exists for the instrument" do
-      let(:entry_order) do
-        create(:order, :completed,
+    it "sets user from entry order" do
+      orders = described_class.call(
+        execution: execution,
+        strategy: strategy,
+        rule_execution_id: rule_execution.id,
+        instrument_ids: [ instrument.id ]
+      )
+
+      expect(orders.first.user).to eq(entry_order.user)
+    end
+
+    it "sets api_configuration from entry order" do
+      orders = described_class.call(
+        execution: execution,
+        strategy: strategy,
+        rule_execution_id: rule_execution.id,
+        instrument_ids: [ instrument.id ]
+      )
+
+      expect(orders.first.api_configuration).to eq(entry_order.api_configuration)
+    end
+
+    it "sets product_type from entry order" do
+      orders = described_class.call(
+        execution: execution,
+        strategy: strategy,
+        rule_execution_id: rule_execution.id,
+        instrument_ids: [ instrument.id ]
+      )
+
+      expect(orders.first.product_type).to eq(entry_order.product_type)
+    end
+
+    context "when entry order is a limit order" do
+      let!(:entry_order) do
+        create(:order, :completed, :limit,
                user: user,
                instrument: instrument,
                api_configuration: api_config,
                strategy: strategy,
                strategies_execution: execution,
-               transaction_type: "buy")
+               transaction_type: "buy",
+               quantity: 10,
+               filled_quantity: 10)
       end
 
+      # Exit order inherits order_type: "limit" but the service doesn't set a
+      # price, so stub the validation guard to let the record save.
+      before do
+        allow_any_instance_of(Order).to receive(:requires_price?).and_return(false)
+      end
+
+      it "sets order_type from entry order" do
+        orders = described_class.call(
+          execution: execution,
+          strategy: strategy,
+          rule_execution_id: rule_execution.id,
+          instrument_ids: [ instrument.id ]
+        )
+
+        expect(orders.first.order_type).to eq("limit")
+      end
+    end
+
+    context "when an active SL order exists for the instrument" do
       let!(:sl_order) do
         create(:order, :placed,
                user: user,

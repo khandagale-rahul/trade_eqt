@@ -111,7 +111,7 @@ class MarketData::Core::StreamConsumer
 
   def token_instrument_mapping
     {
-      zerodha: Instruments::Broker.zerodha.pluck(:token, :instrument_id).to_h
+      zerodha: Instrument.where.not(zerodha_token: nil).pluck(:zerodha_token, :id).to_h
     }.with_indifferent_access
   end
 

@@ -43,10 +43,9 @@ module Orders
       def fetch_ltps_via_api(instrument_ids)
         return {} if @api_config.nil? || @api_config.requires_reauthorization?
 
-        instruments = Instrument.where(id: instrument_ids).includes(:instruments_exchanges)
+        instruments = Instrument.where(id: instrument_ids)
         key_to_id = instruments.each_with_object({}) do |instrument, map|
-          exchange_record = instrument.instruments_exchanges.detect(&:nse?) || instrument.instruments_exchanges.first
-          exchange = exchange_record&.exchange&.upcase || "NSE"
+          exchange = instrument.exchange.upcase
           map["#{exchange}:#{instrument.symbol}"] = instrument.id
         end
 

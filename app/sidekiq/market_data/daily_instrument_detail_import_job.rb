@@ -21,7 +21,7 @@ class MarketData::DailyInstrumentDetailImportJob
     job_logger.info({ message: "Starting daily instrument detail import" })
 
     sync_instruments_from_nse
-    sync_instruments_from_bse
+    # sync_instruments_from_bse  # BSE import disabled — NSE-only for now
     sync_instruments_from_zerodha
     sync_mis_eligibility_from_upstox
 

@@ -35,6 +35,17 @@ RSpec.describe Orders::ExitExecutionJob, type: :job do
       let(:rule_execution) do
         execution.exit_rule_executions.create!(executed_raw_rule: strategy.exit_rule, execution_time_in_seconds: 0.5)
       end
+      let!(:entry_order) do
+        create(:order, :completed,
+               user: user,
+               instrument: instrument,
+               api_configuration: api_config,
+               strategy: strategy,
+               strategies_execution: execution,
+               transaction_type: "buy",
+               quantity: 10,
+               filled_quantity: 10)
+      end
 
       before do
         stub_request(:post, "https://api.kite.trade/orders/regular")
@@ -77,6 +88,17 @@ RSpec.describe Orders::ExitExecutionJob, type: :job do
       let(:instrument) { create(:instrument, :tradeable) }
       let(:rule_execution) do
         execution.exit_rule_executions.create!(executed_raw_rule: strategy.exit_rule, execution_time_in_seconds: 0.5)
+      end
+      let!(:entry_order) do
+        create(:order, :completed,
+               user: user,
+               instrument: instrument,
+               api_configuration: api_config,
+               strategy: strategy,
+               strategies_execution: execution,
+               transaction_type: "buy",
+               quantity: 10,
+               filled_quantity: 10)
       end
 
       before do
@@ -145,13 +167,6 @@ RSpec.describe Orders::ExitExecutionJob, type: :job do
         exit_order = Order.find_by(strategies_execution: execution, instrument: instrument, transaction_type: "sell")
 
         expect(exit_order.parent_order).to eq(entry_order)
-      end
-
-      it "sets parent_order_id to nil when no entry order exists" do
-        described_class.new.perform(execution.id, exit_rule_execution.id, [ instrument.id ])
-        exit_order = Order.find_by(strategies_execution: execution, instrument: instrument, transaction_type: "sell")
-
-        expect(exit_order.parent_order_id).to be_nil
       end
     end
 
