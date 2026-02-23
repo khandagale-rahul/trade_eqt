@@ -106,7 +106,7 @@ module Reports
       ids = gap_instrument_ids.map(&:first)
 
       actual_timestamps_by_instrument = fetch_actual_timestamps(ids, expected)
-      broker_by_instrument = fetch_brokers(ids)
+      instrument_by_id = Instrument.where(id: ids).index_by(&:id)
 
       gap_instrument_ids.map do |id, name, symbol, actual_count|
         actual_ts = actual_timestamps_by_instrument[id] || []
@@ -121,22 +121,15 @@ module Reports
           actual_count: actual_count,
           missing_count: expected.size - actual_count,
           gap_ranges: ranges,
-          zerodha_link: zerodha_chart_url(symbol, broker_by_instrument[id])
+          zerodha_link: zerodha_chart_url(symbol, instrument_by_id[id])
         )
       end
     end
 
-    def fetch_brokers(instrument_ids)
-      Instruments::Broker
-        .where(instrument_id: instrument_ids, broker: :zerodha)
-        .order(exchange: :desc)
-        .index_by(&:instrument_id)
-    end
+    def zerodha_chart_url(symbol, instrument)
+      return nil unless instrument&.zerodha_token
 
-    def zerodha_chart_url(symbol, broker)
-      return nil unless broker
-
-      "https://kite.zerodha.com/markets/ext/chart/web/tvc/#{broker.exchange}/#{symbol}/#{broker.token}"
+      "https://kite.zerodha.com/markets/ext/chart/web/tvc/#{instrument.exchange&.upcase}/#{symbol}/#{instrument.zerodha_token}"
     end
 
     def fetch_actual_timestamps(instrument_ids, expected)

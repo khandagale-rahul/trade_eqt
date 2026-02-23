@@ -14,7 +14,6 @@ RSpec.describe MarketData::DailyInstrumentDetailImportJob, type: :job do
 
       it 'does not process imports' do
         expect(Instruments::Imports::Exchange::NseService).not_to receive(:new)
-        expect(Instruments::Imports::Exchange::BseService).not_to receive(:new)
 
         described_class.new.perform
       end
@@ -35,43 +34,12 @@ RSpec.describe MarketData::DailyInstrumentDetailImportJob, type: :job do
       end
 
       it 'calls NSE import service' do
-      nse_service = instance_double(Instruments::Imports::Exchange::NseService)
-      nse_import_service = instance_double(Instruments::ImportService)
-
-      allow(Instruments::Imports::Exchange::NseService).to receive(:new).and_return(nse_service)
-      allow(Instruments::ImportService).to receive(:new).with(nse_service).and_return(nse_import_service)
-      allow(nse_import_service).to receive(:call)
-
-      bse_service = instance_double(Instruments::Imports::Exchange::BseService)
-      bse_import_service = instance_double(Instruments::ImportService)
-      allow(Instruments::Imports::Exchange::BseService).to receive(:new).and_return(bse_service)
-      allow(Instruments::ImportService).to receive(:new).with(bse_service).and_return(bse_import_service)
-      allow(bse_import_service).to receive(:call)
-
-      upstox_service = instance_double(Instruments::Imports::DataProvider::UpstoxMisService)
-      upstox_import_service = instance_double(Instruments::ImportService)
-      allow(Instruments::Imports::DataProvider::UpstoxMisService).to receive(:new).and_return(upstox_service)
-      allow(Instruments::ImportService).to receive(:new).with(upstox_service).and_return(upstox_import_service)
-      allow(upstox_import_service).to receive(:call)
-
-      described_class.new.perform
-
-      expect(Instruments::Imports::Exchange::NseService).to have_received(:new)
-      expect(nse_import_service).to have_received(:call)
-    end
-
-      it 'calls BSE import service' do
         nse_service = instance_double(Instruments::Imports::Exchange::NseService)
         nse_import_service = instance_double(Instruments::ImportService)
+
         allow(Instruments::Imports::Exchange::NseService).to receive(:new).and_return(nse_service)
         allow(Instruments::ImportService).to receive(:new).with(nse_service).and_return(nse_import_service)
         allow(nse_import_service).to receive(:call)
-
-        bse_service = instance_double(Instruments::Imports::Exchange::BseService)
-        bse_import_service = instance_double(Instruments::ImportService)
-        allow(Instruments::Imports::Exchange::BseService).to receive(:new).and_return(bse_service)
-        allow(Instruments::ImportService).to receive(:new).with(bse_service).and_return(bse_import_service)
-        allow(bse_import_service).to receive(:call)
 
         upstox_service = instance_double(Instruments::Imports::DataProvider::UpstoxMisService)
         upstox_import_service = instance_double(Instruments::ImportService)
@@ -81,8 +49,26 @@ RSpec.describe MarketData::DailyInstrumentDetailImportJob, type: :job do
 
         described_class.new.perform
 
-        expect(Instruments::Imports::Exchange::BseService).to have_received(:new)
-        expect(bse_import_service).to have_received(:call)
+        expect(Instruments::Imports::Exchange::NseService).to have_received(:new)
+        expect(nse_import_service).to have_received(:call)
+      end
+
+      it 'does not call BSE import service (disabled)' do
+        nse_service = instance_double(Instruments::Imports::Exchange::NseService)
+        nse_import_service = instance_double(Instruments::ImportService)
+        allow(Instruments::Imports::Exchange::NseService).to receive(:new).and_return(nse_service)
+        allow(Instruments::ImportService).to receive(:new).with(nse_service).and_return(nse_import_service)
+        allow(nse_import_service).to receive(:call)
+
+        upstox_service = instance_double(Instruments::Imports::DataProvider::UpstoxMisService)
+        upstox_import_service = instance_double(Instruments::ImportService)
+        allow(Instruments::Imports::DataProvider::UpstoxMisService).to receive(:new).and_return(upstox_service)
+        allow(Instruments::ImportService).to receive(:new).with(upstox_service).and_return(upstox_import_service)
+        allow(upstox_import_service).to receive(:call)
+
+        expect(Instruments::Imports::Exchange::BseService).not_to receive(:new)
+
+        described_class.new.perform
       end
     end
 
@@ -105,12 +91,6 @@ RSpec.describe MarketData::DailyInstrumentDetailImportJob, type: :job do
         allow(Instruments::Imports::Exchange::NseService).to receive(:new).and_return(nse_service)
         allow(Instruments::ImportService).to receive(:new).with(nse_service).and_return(nse_import_service)
         allow(nse_import_service).to receive(:call)
-
-        bse_service = instance_double(Instruments::Imports::Exchange::BseService)
-        bse_import_service = instance_double(Instruments::ImportService)
-        allow(Instruments::Imports::Exchange::BseService).to receive(:new).and_return(bse_service)
-        allow(Instruments::ImportService).to receive(:new).with(bse_service).and_return(bse_import_service)
-        allow(bse_import_service).to receive(:call)
 
         upstox_service = instance_double(Instruments::Imports::DataProvider::UpstoxMisService)
         upstox_import_service = instance_double(Instruments::ImportService)
@@ -150,12 +130,6 @@ RSpec.describe MarketData::DailyInstrumentDetailImportJob, type: :job do
         allow(Instruments::Imports::Exchange::NseService).to receive(:new).and_return(nse_service)
         allow(Instruments::ImportService).to receive(:new).with(nse_service).and_return(nse_import_service)
         allow(nse_import_service).to receive(:call)
-
-        bse_service = instance_double(Instruments::Imports::Exchange::BseService)
-        bse_import_service = instance_double(Instruments::ImportService)
-        allow(Instruments::Imports::Exchange::BseService).to receive(:new).and_return(bse_service)
-        allow(Instruments::ImportService).to receive(:new).with(bse_service).and_return(bse_import_service)
-        allow(bse_import_service).to receive(:call)
 
         upstox_service = instance_double(Instruments::Imports::DataProvider::UpstoxMisService)
         upstox_import_service = instance_double(Instruments::ImportService)

@@ -40,24 +40,21 @@ module Orders
         instrument_id: instrument.id
       )
 
-      exchange_record = instrument.instruments_exchanges.detect(&:nse?) || instrument.instruments_exchanges.first
-      exchange = exchange_record&.exchange || "nse"
-
       order_attrs = {
-        user: @strategy.user,
+        user: entry_order.user,
         instrument: instrument,
-        api_configuration: @strategy.api_configuration,
+        api_configuration: entry_order.api_configuration,
         strategy: @strategy,
         strategies_execution: @execution,
-        transaction_type: @strategy.exit_transaction_type
+        transaction_type: entry_order.transaction_type_buy? ? "sell" : "buy"
       }
 
       order = Order.find_or_create_by(order_attrs) do |new_order|
         new_order.rule_executions_instrument = rule_exec_instrument
-        new_order.order_type = @strategy.order_type || :market
-        new_order.product_type = @strategy.product_type || :intraday
+        new_order.order_type = entry_order.order_type
+        new_order.product_type = entry_order.product_type
         new_order.quantity = entry_order.filled_quantity
-        new_order.exchange = exchange
+        new_order.exchange = instrument.exchange
         new_order.validity = "day"
         new_order.parent_order = entry_order
       end
@@ -77,7 +74,7 @@ module Orders
     end
 
     def load_instruments(instrument_ids)
-      Instrument.where(id: instrument_ids).includes(:instruments_exchanges)
+      Instrument.where(id: instrument_ids)
     end
 
     def preload_entry_orders

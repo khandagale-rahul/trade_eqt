@@ -61,7 +61,7 @@
                               - if last_candle
                                 = last_candle["low"]
                             %td= @instrument_ltp_mapping[instrument.id]
-                            %td= instrument.instruments_exchanges.map{ |ie| ie.exchange.upcase }.join(" | ")
+                            %td= instrument.exchange.upcase
                       - else
                         %tr
                           %td.text-center{colspan: 8}

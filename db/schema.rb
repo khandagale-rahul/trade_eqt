@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_02_21_120412) do
+ActiveRecord::Schema[8.1].define(version: 2026_02_23_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -32,37 +32,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_21_120412) do
 
   create_table "instruments", force: :cascade do |t|
     t.datetime "created_at", null: false
+    t.integer "exchange", default: 1, null: false
+    t.string "exchange_token"
     t.string "isin", null: false
+    t.integer "lot_size"
     t.boolean "mis_eligible", default: false, null: false
     t.string "name", null: false
     t.integer "status", default: 1, null: false
     t.string "symbol", null: false
+    t.decimal "tick_size", precision: 10, scale: 2
     t.datetime "updated_at", null: false
-    t.index ["isin"], name: "index_instruments_on_isin", unique: true
+    t.string "zerodha_token"
+    t.index ["isin", "exchange"], name: "index_instruments_on_isin_and_exchange", unique: true
     t.index ["mis_eligible"], name: "index_instruments_on_mis_eligible"
-  end
-
-  create_table "instruments_brokers", force: :cascade do |t|
-    t.integer "broker", null: false
-    t.datetime "created_at", null: false
-    t.integer "exchange", null: false
-    t.bigint "instrument_id", null: false
-    t.string "token", null: false
-    t.datetime "updated_at", null: false
-    t.index ["broker", "token"], name: "index_instruments_brokers_on_broker_and_token", unique: true
-    t.index ["instrument_id"], name: "index_instruments_brokers_on_instrument_id"
-  end
-
-  create_table "instruments_exchanges", force: :cascade do |t|
-    t.datetime "created_at", null: false
-    t.integer "exchange", null: false
-    t.bigint "instrument_id", null: false
-    t.integer "lot_size", null: false
-    t.decimal "tick_size", precision: 10, scale: 2, null: false
-    t.string "token", null: false
-    t.datetime "updated_at", null: false
-    t.index ["instrument_id", "exchange"], name: "index_instruments_exchanges_on_instrument_id_and_exchange", unique: true
-    t.index ["instrument_id"], name: "index_instruments_exchanges_on_instrument_id"
+    t.index ["zerodha_token"], name: "index_instruments_on_zerodha_token"
   end
 
   create_table "instruments_historical_candles", force: :cascade do |t|
@@ -150,7 +133,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_21_120412) do
     t.index ["parent_order_id"], name: "index_orders_on_parent_order_id"
     t.index ["rule_executions_instrument_id"], name: "index_orders_on_rule_executions_instrument_id"
     t.index ["status"], name: "index_orders_on_status"
-    t.index ["stop_loss"], name: "index_orders_on_stop_loss"
+    t.index ["stop_loss"], name: "index_orders_stop_loss_true", where: "(stop_loss = true)"
     t.index ["strategies_execution_id", "instrument_id", "transaction_type"], name: "index_orders_on_execution_instrument_transaction", unique: true, where: "(strategies_execution_id IS NOT NULL)"
     t.index ["strategies_execution_id"], name: "index_orders_on_strategies_execution_id"
     t.index ["strategy_id", "status"], name: "index_orders_on_strategy_id_and_status"
@@ -280,8 +263,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_21_120412) do
   end
 
   add_foreign_key "api_configurations", "users"
-  add_foreign_key "instruments_brokers", "instruments"
-  add_foreign_key "instruments_exchanges", "instruments"
   add_foreign_key "instruments_historical_candles", "instruments"
   add_foreign_key "order_status_histories", "orders"
   add_foreign_key "orders", "api_configurations"

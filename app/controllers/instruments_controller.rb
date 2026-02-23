@@ -20,7 +20,7 @@ class InstrumentsController < ApplicationController
   before_action :find_instrument, only: [ :show, :chart ]
 
   def index
-    @q = Instrument.available_for_trading.includes(:instruments_exchanges).ransack(params[:q])
+    @q = Instrument.available_for_trading.ransack(params[:q])
     @q.sorts = "name asc" if @q.sorts.empty?
     @pagy, @instruments = pagy(@q.result)
     @candle_data = TradingEngine::CandleLoader.call(

@@ -107,12 +107,9 @@ class MarketData::SyncHistoricalCandleJob
   private
 
   def preload_instrument_tokens
-    Instruments::Broker.zerodha
-      .joins(:instrument)
-      .merge(Instrument.available_for_trading)
-      .select("DISTINCT ON (instrument_id) instrument_id, token")
-      .order(:instrument_id, :exchange)
-      .pluck(:instrument_id, :token)
+    Instrument.available_for_trading
+      .where.not(zerodha_token: nil)
+      .pluck(:id, :zerodha_token)
       .to_h
   end
 

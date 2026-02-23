@@ -39,9 +39,6 @@ module Orders
         instrument_id: instrument.id
       )
 
-      exchange_record = instrument.instruments_exchanges.detect(&:nse?) || instrument.instruments_exchanges.first
-      exchange = exchange_record&.exchange || "nse"
-
       order_attrs = {
         user: @strategy.user,
         instrument: instrument,
@@ -56,7 +53,7 @@ module Orders
         new_order.order_type = @strategy.order_type || :market
         new_order.product_type = @strategy.product_type || :intraday
         new_order.quantity = @strategy.quantity
-        new_order.exchange = exchange
+        new_order.exchange = instrument.exchange
         new_order.validity = "day"
       end
 
@@ -69,7 +66,7 @@ module Orders
     end
 
     def load_instruments(instrument_ids)
-      Instrument.where(id: instrument_ids).includes(:instruments_exchanges)
+      Instrument.where(id: instrument_ids)
     end
   end
 end

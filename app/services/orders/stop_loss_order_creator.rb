@@ -68,10 +68,7 @@ module Orders
     end
 
     def instrument_tick_size
-      instrument = @entry_order.instrument
-      exchange_record = instrument.instruments_exchanges.detect(&:nse?) ||
-                        instrument.instruments_exchanges.first
-      exchange_record&.tick_size
+      @entry_order.instrument.tick_size
     end
   end
 end

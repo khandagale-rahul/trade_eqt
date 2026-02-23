@@ -5,28 +5,17 @@ Financial instrument management — import, store, and maintain instrument data 
 ## Models
 
 ### Instrument (`app/models/instrument.rb`)
-- **Enum**: `status` (active: 1, default: active)
-- **Columns**: symbol, name, isin (unique), mis_eligible (boolean, default: false), status
+- **Enums**: `status` (active: 1, default: active), `exchange` (nse: 1, bse: 2, default: nse)
+- **Columns**: symbol, name, isin, exchange (int, not null, default 1), exchange_token (string), zerodha_token (string), lot_size (int), tick_size (decimal 10,2), mis_eligible (boolean, default: false), status
+- **Unique index**: `(isin, exchange)` — one record per instrument per exchange
+- **Index**: `zerodha_token`
 - **Associations**:
-  - `has_many :instruments_exchanges` (class: `Instruments::Exchange`, dependent: :delete_all)
-  - `has_many :instruments_brokers` (class: `Instruments::Broker`, dependent: :delete_all)
   - `has_many :historical_candles` (class: `Instruments::HistoricalCandle`, dependent: :delete_all)
   - `has_many :orders` (dependent: :restrict_with_error)
 - **Scopes**:
   - `.mis_eligible` / `.mis_ineligible` — filter by MIS eligibility
   - `.tradeable` — active + mis_eligible
   - `.available_for_trading` — alias for tradeable
-
-### Instruments::Broker (`app/models/instruments/broker.rb`)
-- **Enums**: `broker` (zerodha: 1), `exchange` (nse: 1, bse: 2)
-- **Columns**: broker (int), exchange (int), token (string, not null), instrument_id
-- **Validations**: presence of token, broker, exchange
-- **Unique index**: (broker, token)
-
-### Instruments::Exchange (`app/models/instruments/exchange.rb`)
-- **Enum**: `exchange` (nse: 1, bse: 2)
-- **Columns**: exchange (int), token (string), lot_size (int), tick_size (decimal), instrument_id
-- **Unique index**: (instrument_id, exchange)
 
 ### Instruments::HistoricalCandle (`app/models/instruments/historical_candle.rb`)
 - **Enum**: `interval` — minute: 1, 3minute: 2, 5minute: 3, 10minute: 4, 15minute: 5, 30minute: 6, 60minute: 7, day: 8
@@ -38,6 +27,12 @@ Financial instrument management — import, store, and maintain instrument data 
 ### Namespace Module (`app/models/instruments.rb`)
 - Defines `table_name_prefix = "instruments_"` for all namespaced models
 
+## Schema Notes
+
+The schema uses **one instrument record per exchange** (flattened from the previous 3-table design).
+Broker/exchange data (tokens, lot_size, tick_size) lives directly on `instruments`.
+BSE import is disabled — NSE-only for now.
+
 ## Services
 
 ### Import Pipeline
@@ -45,9 +40,9 @@ Financial instrument management — import, store, and maintain instrument data 
 | Service | File | Source | Purpose |
 |---------|------|--------|---------|
 | `Instruments::ImportService` | `app/services/instruments/import_service.rb` | Facade | Delegates to source.import |
-| `Instruments::Imports::Exchange::NseService` | `app/services/instruments/imports/exchange/nse_service.rb` | NSE CSV | Creates/updates Instrument via find_or_initialize_by(isin:), filters SERIES=="EQ" |
-| `Instruments::Imports::Exchange::BseService` | `app/services/instruments/imports/exchange/bse_service.rb` | BSE CSV | Creates/updates Instrument via find_or_initialize_by(isin:) |
-| `Instruments::Imports::Broker::ZerodhaService` | `app/services/instruments/imports/broker/zerodha_service.rb` | Zerodha API | Updates Instruments::Exchange and Instruments::Broker records (tokens, lot_size, tick_size) |
+| `Instruments::Imports::Exchange::NseService` | `app/services/instruments/imports/exchange/nse_service.rb` | NSE CSV | Creates/updates Instrument via find_or_initialize_by(isin:, exchange: :nse), filters SERIES=="EQ" |
+| `Instruments::Imports::Exchange::BseService` | `app/services/instruments/imports/exchange/bse_service.rb` | — | **Disabled** — import body is a no-op |
+| `Instruments::Imports::Broker::ZerodhaService` | `app/services/instruments/imports/broker/zerodha_service.rb` | Zerodha API | Updates zerodha_token, exchange_token, lot_size, tick_size directly on Instrument (NSE rows only) |
 | `Instruments::Imports::DataProvider::UpstoxMisService` | `app/services/instruments/imports/data_provider/upstox_mis_service.rb` | Upstox gzip JSON | Bulk-updates mis_eligible flag for all instruments |
 
 ### Historical Candle Import
@@ -55,7 +50,7 @@ Financial instrument management — import, store, and maintain instrument data 
 **`Instruments::HistoricalCandles::ZerodhaImportService`** (`app/services/instruments/historical_candles/zerodha_import_service.rb`)
 - Constructor: `api_service, instrument, interval, from_timestamp, to_timestamp, with_oi`
 - Calls Zerodha API → maps candle array [timestamp, o, h, l, c, v, oi] → `upsert_all` with unique_by constraint
-- Token lookup: tries NSE broker first, falls back to BSE
+- Token lookup: uses `instrument.zerodha_token` directly
 
 ### Market Data Loading
 
@@ -72,19 +67,19 @@ Financial instrument management — import, store, and maintain instrument data 
 ### MarketData::DailyInstrumentDetailImportJob (`app/sidekiq/daily_instrument_detail_import_job.rb`)
 - **Queue**: default | **Lock**: until_executed, 10min timeout
 - **Gate**: `TradingDay.open?`
-- **Sequence**: NSE → BSE → Zerodha → Upstox MIS eligibility
+- **Sequence**: NSE → Zerodha → Upstox MIS eligibility (BSE sync disabled)
 - **Cron**: Scheduled in `config/schedule.yml` (08:30)
 
 ## Controller
 
 ### InstrumentsController (`app/controllers/instruments_controller.rb`)
 - **Actions**: index only
-- Loads available_for_trading instruments with eager-loaded exchanges
+- Loads available_for_trading instruments
 - Calculates LTP via `TechnicalIndicators::Ltp`
 
 ## Views
 
-- `app/views/instruments/index.html.haml` — instrument listing with LTP
+- `app/views/instruments/index.html.haml` — instrument listing with LTP and exchange
 - `app/views/instruments/historical_candles/` — CRUD views for historical candles
 
 ## Specs
@@ -105,5 +100,5 @@ Financial instrument management — import, store, and maintain instrument data 
 
 - **Upsert pattern**: All import services use `find_or_initialize_by` or `upsert_all` with unique constraints to be idempotent
 - **MIS eligibility**: Global reset → selective enable (prevents stale eligibility)
-- **Token resolution**: NSE preferred over BSE when looking up broker tokens
+- **Token resolution**: `instrument.zerodha_token` used directly (no join to broker table)
 - **Candle loader lookback**: Overestimates days needed (adds +10 buffer) to avoid insufficient data at day boundaries

@@ -12,27 +12,17 @@ RSpec.describe MarketData::Core::StreamConsumer do
   end
 
   describe '.start' do
-    it 'builds mapping from Instruments::Broker' do
-      instrument = create(:instrument)
-      create(:instruments_broker,
-        instrument: instrument,
-        broker: 'zerodha',
-        token: '12345'
-      )
+    it 'builds mapping from Instrument zerodha_token' do
+      instrument = create(:instrument, :with_zerodha)
 
-      mapping = Instruments::Broker.zerodha.pluck(:token, :instrument_id).to_h
-      expect(mapping['12345']).to eq(instrument.id)
+      mapping = Instrument.where.not(zerodha_token: nil).pluck(:zerodha_token, :id).to_h
+      expect(mapping[instrument.zerodha_token]).to eq(instrument.id)
     end
   end
 
   describe 'batch processing integration' do
     it 'collects ticks and calls process_batch' do
-      instrument = create(:instrument)
-      create(:instruments_broker,
-        instrument: instrument,
-        broker: 'zerodha',
-        token: '12345'
-      )
+      instrument = create(:instrument, :with_zerodha, zerodha_token: '12345')
 
       tick_data = {
         "broker" => "zerodha",
