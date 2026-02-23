@@ -7,10 +7,12 @@ class Instruments::Imports::Broker::ZerodhaService
     @api_service.instruments
 
     if @api_service.response[:status] == "success"
+      instruments_by_symbol = Instrument.where(exchange: :nse).index_by(&:symbol)
+
       CSV.parse(@api_service.response[:data], headers: :first_row) do |row|
         next unless row["exchange"] == "NSE"
 
-        instrument = Instrument.find_by(symbol: row["tradingsymbol"], exchange: :nse)
+        instrument = instruments_by_symbol[row["tradingsymbol"]]
         next unless instrument
 
         instrument.update(
