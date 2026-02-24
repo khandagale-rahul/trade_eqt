@@ -93,6 +93,13 @@
                 %tr
                   %th Quantity:
                   %td= @strategy.quantity
+                %tr
+                  %th Stop Loss Enabled:
+                  %td= @strategy.stop_loss_enabled
+                - if @strategy.stop_loss_enabled
+                  %tr
+                    %th Stop Loss Percentage:
+                    %td= @strategy.stop_loss_percentage
   .card-footer
     .float-start
       = link_to edit_strategy_path(@strategy), class: "btn btn-warning me-2" do
