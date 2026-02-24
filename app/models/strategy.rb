@@ -8,6 +8,7 @@ class Strategy < ApplicationRecord
   enum :order_type, Order.order_types, prefix: true
   enum :product_type, Order.product_types, prefix: true
   enum :position_type, { long: 1, short: 2 }
+  enum :quantity_mode, { margin_based: 1, fixed: 2, margin_capped: 3 }
 
   has_one :pre_rule_execution, -> { where(system_tag: "pre_rule", executed_raw_rule: "na") },
           class_name: "RuleExecution",
@@ -55,7 +56,13 @@ class Strategy < ApplicationRecord
   validates :quantity,
             presence: true,
             numericality: { greater_than: 0, only_integer: true },
-            if: :active_mode?
+            if: -> { active_mode? && (fixed? || margin_capped?) }
+  validates :max_margin_per_order,
+            presence: true,
+            if: -> { active_mode? && (margin_based? || margin_capped?) }
+  validates :max_margin_per_order,
+            numericality: { greater_than: 0 },
+            allow_nil: true
   validates :order_type,
             :product_type,
             presence: true,
@@ -69,7 +76,7 @@ class Strategy < ApplicationRecord
            :validate_exit_rule
   validate :validate_api_configuration_belongs_to_user
 
-  before_save :clear_redundant_pre_scan_data
+  before_save :clear_redundant_pre_scan_data, :clear_redundant_quantity_data
 
   def active_mode?
     simulation? || live?
@@ -131,6 +138,15 @@ class Strategy < ApplicationRecord
     elsif is_screener_based?
       self.pre_rule_execution = nil
     end
+  end
+
+  def clear_redundant_quantity_data
+    if fixed?
+      self.max_margin_per_order = nil
+    elsif margin_based?
+      self.quantity = nil
+    end
+    # margin_capped keeps both
   end
 
   def validate_api_configuration_belongs_to_user

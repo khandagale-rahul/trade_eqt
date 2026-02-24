@@ -19,10 +19,21 @@
         = form.label :product_type, "Product Type", class: "form-label"
         = form.select :product_type, options_for_select(Strategy.product_types.map { |k, v| [k.titleize, k] }, strategy.product_type), { include_blank: "Select Product Type" }, class: "form-control"
 
-      .col-md-4.form-group
+    .row.mb-3{"data-controller": "quantity-mode"}
+      .col-12.form-group.mb-3
+        = form.label :quantity_mode, "Quantity Mode", class: "form-label d-block"
+        - Strategy.quantity_modes.each_key do |mode|
+          .form-check.form-check-inline
+            = form.radio_button :quantity_mode, mode, class: "form-check-input", "data-quantity-mode-target": "modeInput", "data-action": "change->quantity-mode#update"
+            = form.label "quantity_mode_#{mode}", mode.humanize, class: "form-check-label"
+      .col-md-4.form-group{"data-quantity-mode-target": "quantityField", style: strategy.margin_based? ? "display:none" : ""}
         = form.label :quantity, "Quantity", class: "form-label"
         = form.number_field :quantity, class: "form-control", placeholder: "Enter quantity", min: 1
         %small.form-text.text-muted Number of shares/contracts to trade per signal
+      .col-md-4.form-group{"data-quantity-mode-target": "marginField", style: strategy.fixed? ? "display:none" : ""}
+        = form.label :max_margin_per_order, "Max Margin Per Order", class: "form-label"
+        = form.number_field :max_margin_per_order, class: "form-control", placeholder: "e.g. 5000", min: 1, step: 0.01
+        %small.form-text.text-muted Maximum capital per order. Quantity will be adjusted based on LTP.
     .row.mb-3{"data-controller": "stop-loss-toggle"}
       .col-12.form-group
         .form-check

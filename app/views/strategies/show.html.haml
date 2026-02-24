@@ -91,8 +91,16 @@
                   %th Product Type:
                   %td= @strategy.product_type&.titleize
                 %tr
-                  %th Quantity:
-                  %td= @strategy.quantity
+                  %th Quantity Mode:
+                  %td= @strategy.quantity_mode&.humanize
+                - unless @strategy.margin_based?
+                  %tr
+                    %th Quantity:
+                    %td= @strategy.quantity
+                - unless @strategy.fixed?
+                  %tr
+                    %th Max Margin Per Order:
+                    %td= @strategy.max_margin_per_order || "Not Set"
                 %tr
                   %th Stop Loss Enabled:
                   %td= @strategy.stop_loss_enabled

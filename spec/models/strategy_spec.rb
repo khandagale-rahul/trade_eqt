@@ -87,30 +87,14 @@ RSpec.describe Strategy, type: :model do
 
     context 'when in active mode (simulation or live)' do
       let(:user) { create(:user) }
+      let(:api_config) { create(:api_configuration, user: user) }
 
       it 'requires api_configuration' do
-        strategy = build(:strategy, :custom, user: user, status: :simulation, quantity: 1, order_type: :market, product_type: :intraday)
+        strategy = build(:strategy, :custom, user: user, status: :simulation,
+                         quantity_mode: :fixed, quantity: 1, order_type: :market, product_type: :intraday)
         strategy.api_configuration = nil
         expect(strategy).not_to be_valid
         expect(strategy.errors[:api_configuration]).to include("can't be blank")
-      end
-
-      it 'requires quantity' do
-        strategy = build(:strategy, :custom, :live, user: user, quantity: nil)
-        expect(strategy).not_to be_valid
-        expect(strategy.errors[:quantity]).to include("can't be blank")
-      end
-
-      it 'requires quantity to be greater than 0' do
-        strategy = build(:strategy, :custom, :live, user: user, quantity: 0)
-        expect(strategy).not_to be_valid
-        expect(strategy.errors[:quantity]).to include("must be greater than 0")
-      end
-
-      it 'requires quantity to be an integer' do
-        strategy = build(:strategy, :custom, :simulation, user: user, quantity: 1.5)
-        expect(strategy).not_to be_valid
-        expect(strategy.errors[:quantity]).to include("must be an integer")
       end
 
       it 'requires order_type' do
@@ -124,6 +108,69 @@ RSpec.describe Strategy, type: :model do
         expect(strategy).not_to be_valid
         expect(strategy.errors[:product_type]).to include("can't be blank")
       end
+
+      context 'quantity_mode: fixed' do
+        it 'requires quantity' do
+          strategy = build(:strategy, :custom, :live, user: user, quantity_mode: :fixed, quantity: nil)
+          expect(strategy).not_to be_valid
+          expect(strategy.errors[:quantity]).to include("can't be blank")
+        end
+
+        it 'requires quantity to be greater than 0' do
+          strategy = build(:strategy, :custom, :live, user: user, quantity_mode: :fixed, quantity: 0)
+          expect(strategy).not_to be_valid
+          expect(strategy.errors[:quantity]).to include("must be greater than 0")
+        end
+
+        it 'requires quantity to be an integer' do
+          strategy = build(:strategy, :custom, :simulation, user: user, quantity_mode: :fixed, quantity: 1.5)
+          expect(strategy).not_to be_valid
+          expect(strategy.errors[:quantity]).to include("must be an integer")
+        end
+
+        it 'does not require max_margin_per_order' do
+          strategy = build(:strategy, :custom, :live, user: user, api_configuration: api_config,
+                           quantity_mode: :fixed, quantity: 5, max_margin_per_order: nil)
+          expect(strategy).to be_valid
+        end
+      end
+
+      context 'quantity_mode: margin_based' do
+        it 'requires max_margin_per_order' do
+          strategy = build(:strategy, :custom, :live, user: user,
+                           quantity_mode: :margin_based, quantity: nil, max_margin_per_order: nil)
+          expect(strategy).not_to be_valid
+          expect(strategy.errors[:max_margin_per_order]).to include("can't be blank")
+        end
+
+        it 'does not require quantity' do
+          strategy = build(:strategy, :custom, :live, user: user, api_configuration: api_config,
+                           quantity_mode: :margin_based, quantity: nil, max_margin_per_order: 5000)
+          expect(strategy).to be_valid
+        end
+      end
+
+      context 'quantity_mode: margin_capped' do
+        it 'requires quantity' do
+          strategy = build(:strategy, :custom, :live, user: user,
+                           quantity_mode: :margin_capped, quantity: nil, max_margin_per_order: 5000)
+          expect(strategy).not_to be_valid
+          expect(strategy.errors[:quantity]).to include("can't be blank")
+        end
+
+        it 'requires max_margin_per_order' do
+          strategy = build(:strategy, :custom, :live, user: user,
+                           quantity_mode: :margin_capped, quantity: 5, max_margin_per_order: nil)
+          expect(strategy).not_to be_valid
+          expect(strategy.errors[:max_margin_per_order]).to include("can't be blank")
+        end
+
+        it 'is valid with both quantity and max_margin_per_order set' do
+          strategy = build(:strategy, :custom, :live, user: user, api_configuration: api_config,
+                           quantity_mode: :margin_capped, quantity: 5, max_margin_per_order: 5000)
+          expect(strategy).to be_valid
+        end
+      end
     end
 
     context 'when in draft (not active mode)' do
@@ -135,8 +182,13 @@ RSpec.describe Strategy, type: :model do
         expect(strategy).to be_valid
       end
 
-      it 'does not require quantity' do
-        strategy = build(:strategy, :custom, user: user, quantity: nil)
+      it 'does not require quantity in fixed mode' do
+        strategy = build(:strategy, :custom, user: user, quantity_mode: :fixed, quantity: nil)
+        expect(strategy).to be_valid
+      end
+
+      it 'does not require max_margin_per_order in margin_based mode' do
+        strategy = build(:strategy, :custom, user: user, quantity_mode: :margin_based, max_margin_per_order: nil)
         expect(strategy).to be_valid
       end
 
@@ -147,6 +199,32 @@ RSpec.describe Strategy, type: :model do
 
       it 'does not require product_type' do
         strategy = build(:strategy, :custom, user: user, product_type: nil)
+        expect(strategy).to be_valid
+      end
+    end
+
+    context 'max_margin_per_order format' do
+      let(:user) { create(:user) }
+
+      it 'accepts nil when not required (draft mode)' do
+        strategy = build(:strategy, :custom, user: user, max_margin_per_order: nil)
+        expect(strategy).to be_valid
+      end
+
+      it 'rejects zero' do
+        strategy = build(:strategy, :custom, user: user, max_margin_per_order: 0)
+        expect(strategy).not_to be_valid
+        expect(strategy.errors[:max_margin_per_order]).to be_present
+      end
+
+      it 'rejects negative values' do
+        strategy = build(:strategy, :custom, user: user, max_margin_per_order: -100)
+        expect(strategy).not_to be_valid
+        expect(strategy.errors[:max_margin_per_order]).to be_present
+      end
+
+      it 'accepts positive decimal values' do
+        strategy = build(:strategy, :custom, user: user, max_margin_per_order: 5000.50)
         expect(strategy).to be_valid
       end
     end
@@ -340,6 +418,47 @@ RSpec.describe Strategy, type: :model do
                          run_screener_at: Time.zone.now,
                          user: user)
         expect(strategy.pre_rule_execution).to be_nil
+      end
+    end
+  end
+
+  describe '#clear_redundant_quantity_data' do
+    let(:user) { create(:user) }
+
+    context 'when fixed mode' do
+      it 'clears max_margin_per_order' do
+        strategy = create(:strategy, :custom, user: user,
+                          quantity_mode: :fixed, quantity: 5, max_margin_per_order: 1000)
+        expect(strategy.max_margin_per_order).to be_nil
+      end
+
+      it 'keeps quantity' do
+        strategy = create(:strategy, :custom, user: user,
+                          quantity_mode: :fixed, quantity: 5, max_margin_per_order: 1000)
+        expect(strategy.quantity).to eq(5)
+      end
+    end
+
+    context 'when margin_based mode' do
+      it 'clears quantity' do
+        strategy = create(:strategy, :custom, user: user,
+                          quantity_mode: :margin_based, quantity: 5, max_margin_per_order: 1000)
+        expect(strategy.quantity).to be_nil
+      end
+
+      it 'keeps max_margin_per_order' do
+        strategy = create(:strategy, :custom, user: user,
+                          quantity_mode: :margin_based, quantity: 5, max_margin_per_order: 1000)
+        expect(strategy.max_margin_per_order).to eq(1000)
+      end
+    end
+
+    context 'when margin_capped mode' do
+      it 'keeps both quantity and max_margin_per_order' do
+        strategy = create(:strategy, :custom, user: user,
+                          quantity_mode: :margin_capped, quantity: 5, max_margin_per_order: 1000)
+        expect(strategy.quantity).to eq(5)
+        expect(strategy.max_margin_per_order).to eq(1000)
       end
     end
   end
