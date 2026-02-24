@@ -15,7 +15,7 @@ module Orders
 
       def call
         if on_exchange?
-          result = adapter.modify_order(@order, { order_type: :market, trigger_price: nil })
+          result = adapter.modify_order(@order, { order_type: :market, trigger_price: 0 })
           raise ConversionError, result[:message] unless result[:success]
         end
 
