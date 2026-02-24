@@ -19,9 +19,9 @@ module TradingEngine
 
       INTERVALS = {
         "day"   => "Day",
-        "5min"  => "5-min",
-        "15min" => "15-min",
-        "30min" => "30-min",
+        "5minute"  => "5-minute",
+        "15minute" => "15-minute",
+        "30minute" => "30-minute",
         "hour"  => "Hourly"
       }.freeze
 

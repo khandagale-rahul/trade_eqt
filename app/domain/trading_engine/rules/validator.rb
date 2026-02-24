@@ -3,7 +3,7 @@ module TradingEngine
     class Validator
       ALLOWED_OPERATORS = %w[< > <= >= == != && || * / + - %].freeze
       ALLOWED_FUNCTIONS = TradingEngine::TechnicalIndicators::Registry.names
-      ALLOWED_INTERVALS = %w[day 5min 15min 30min hour].freeze
+      ALLOWED_INTERVALS = %w[day 5minute 15minute].freeze
 
       def self.call(ast)
         new(ast).validate!
@@ -88,6 +88,16 @@ module TradingEngine
 
         unless params.length.between?(req_fn_parameters.length, fn_parameters.length)
           raise error("Wrong number of arguments for #{fn}")
+        end
+
+        if fn_parameters.first&.last == :interval
+          validate_interval(fn, params[0])
+        end
+      end
+
+      def validate_interval(fn, interval)
+        unless ALLOWED_INTERVALS.include?(interval)
+          raise error("Invalid interval '#{interval}' for #{fn}. Allowed: #{ALLOWED_INTERVALS.join(', ')}")
         end
       end
 
