@@ -90,7 +90,9 @@ module TradingEngine
           raise error("Wrong number of arguments for #{fn}")
         end
 
-        if fn_parameters.first&.last == :interval
+        if indicator_class.const_defined?(:ARGUMENT_LIST) &&
+           indicator_class::ARGUMENT_LIST.any? { |arg| arg[:name] == :interval } &&
+           params[0]
           validate_interval(fn, params[0])
         end
       end
