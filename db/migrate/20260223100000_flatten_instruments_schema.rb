@@ -1,7 +1,7 @@
 class FlattenInstrumentsSchema < ActiveRecord::Migration[8.1]
   def up
     # Step 1: Add new columns to instruments
-    add_column :instruments, :exchange, :integer, null: false, default: 1
+    add_column :instruments, :exchange, :integer, null: false
     add_column :instruments, :exchange_token, :string
     add_column :instruments, :zerodha_token, :string
     add_column :instruments, :lot_size, :integer
