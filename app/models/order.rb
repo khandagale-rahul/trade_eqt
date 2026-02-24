@@ -29,7 +29,7 @@ class Order < ApplicationRecord
   scope :completed, -> { where(status: "completed") }
   scope :failed, -> { where(status: %w[rejected cancelled]) }
   scope :for_strategy, ->(strategy_id) { where(strategy_id: strategy_id) }
-  scope :today, -> { where("DATE(created_at) = ?", Date.current) }
+  scope :today, -> { where("DATE(orders.created_at) = ?", Date.current) }
 
   after_commit :record_status_change, on: :update, if: :saved_change_to_status?
   after_commit :schedule_sl_adjustment_if_filled, on: :update,
