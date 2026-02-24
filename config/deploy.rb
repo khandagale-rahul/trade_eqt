@@ -56,7 +56,6 @@ set :rvm_ruby_version, "3.4.5"
 
 # Instance A (Trading Engine) services
 set :trading_services, %w[
-  puma
   sidekiq-default
   sidekiq-order-processing
   sidekiq-strategy-execution

@@ -1,6 +1,8 @@
 module Orders
   module Adapters
     class ZerodhaAdapter < Base
+      include Loggable
+
       PRODUCT_MAP = {
         "intraday" => "MIS",
         "delivery" => "CNC",
@@ -93,7 +95,7 @@ module Orders
           raw_response: matched
         }
       rescue => e
-        Rails.logger.error("[ZerodhaAdapter] find_order_by_tag failed for tag=#{tag}: #{e.message}")
+        logger.error("[ZerodhaAdapter] find_order_by_tag failed for tag=#{tag}: #{e.message}")
         nil
       end
 

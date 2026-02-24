@@ -21,7 +21,6 @@ RSpec.describe Instrument, type: :model do
       instrument = Instrument.new
       expect(instrument.mis_eligible).to be false
     end
-
   end
 
   describe 'scopes' do

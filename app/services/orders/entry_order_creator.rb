@@ -1,5 +1,7 @@
 module Orders
   class EntryOrderCreator
+    include Loggable
+
     def self.call(execution:, strategy:, rule_execution_id:, instrument_ids:)
       new(execution, strategy, rule_execution_id, instrument_ids).call
     end
@@ -116,7 +118,7 @@ module Orders
     def fetch_ltp(instrument)
       ltp = @ltps[instrument.id]
       if ltp.nil?
-        Rails.logger.warn(
+        logger.warn(
           "[EntryOrderCreator] Skipping order for instrument #{instrument.id}: LTP is nil"
         )
       end
@@ -124,7 +126,7 @@ module Orders
     end
 
     def log_skip(instrument, ltp, max_margin)
-      Rails.logger.warn(
+      logger.warn(
         "[EntryOrderCreator] Skipping order for instrument #{instrument.id}: " \
         "LTP #{ltp} exceeds max_margin_per_order #{max_margin}"
       )

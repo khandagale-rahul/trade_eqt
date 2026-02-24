@@ -1,6 +1,8 @@
 module Orders
   module Simulation
     class FillService
+      include Loggable
+
       def self.call(orders:, api_config:)
         new(orders, api_config).call
       end
@@ -61,7 +63,7 @@ module Orders
           result[id] = ltp if ltp
         end
       rescue => e
-        Rails.logger.error("[Orders::Simulation::FillService] LTP API fallback failed: #{e.message}")
+        logger.error("[Orders::Simulation::FillService] LTP API fallback failed: #{e.message}")
         {}
       end
     end
