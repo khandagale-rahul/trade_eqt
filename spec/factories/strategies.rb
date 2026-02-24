@@ -5,6 +5,7 @@ FactoryBot.define do
     status { :draft }
     entry_rule { "close('day', 1) > 100" }
     exit_rule { "close('day', 1) < 50" }
+    quantity_mode { :fixed }
 
     trait :custom do
       pre_scan_type { "custom" }
@@ -34,6 +35,7 @@ FactoryBot.define do
       product_type { :intraday }
       position_type { :long }
       quantity { 1 }
+      quantity_mode { :fixed }
     end
 
     trait :with_stop_loss do
@@ -48,6 +50,7 @@ FactoryBot.define do
       product_type { :intraday }
       position_type { :long }
       quantity { 1 }
+      quantity_mode { :fixed }
     end
   end
 end

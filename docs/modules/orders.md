@@ -363,6 +363,10 @@ Creates entry orders for matched instruments.
 **Key behaviors**:
 - Acquires pessimistic lock on the execution record
 - Enforces `strategy.daily_max_entry` cap (default: 5)
+- **Quantity mode dispatch**: behavior depends on `strategy.quantity_mode`:
+  - `fixed` — uses `strategy.quantity` directly; no LTP fetch required
+  - `margin_based` — fetches LTP from Redis (`ltp:{instrument_id}`), computes `qty = floor(max_margin_per_order / ltp)`. Skips order if LTP unavailable or `qty <= 0`
+  - `margin_capped` — fetches LTP, computes `qty = min(strategy.quantity, floor(max_margin_per_order / ltp))`. Skips order if LTP unavailable or `qty <= 0`
 - Uses `find_or_create_by` + `RecordNotUnique` rescue for idempotency
 - Returns only newly created orders (skips duplicates)
 

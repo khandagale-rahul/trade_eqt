@@ -115,6 +115,153 @@ RSpec.describe Orders::EntryOrderCreator do
       expect(orders).to be_empty
     end
 
+    context "fixed mode" do
+      before { strategy.update!(quantity_mode: :fixed, quantity: 10) }
+
+      it "uses strategy.quantity directly" do
+        orders = described_class.call(
+          execution: execution,
+          strategy: strategy,
+          rule_execution_id: rule_execution.id,
+          instrument_ids: [ instrument.id ]
+        )
+
+        expect(orders.first.quantity).to eq(10)
+      end
+
+      it "does not require LTP from Redis" do
+        TradeEqt.redis.del("ltp:#{instrument.id}")
+
+        expect {
+          described_class.call(
+            execution: execution,
+            strategy: strategy,
+            rule_execution_id: rule_execution.id,
+            instrument_ids: [ instrument.id ]
+          )
+        }.to change(Order, :count).by(1)
+      end
+    end
+
+    context "margin_based mode" do
+      before do
+        strategy.update!(quantity_mode: :margin_based, quantity: nil, max_margin_per_order: 5000)
+        TradeEqt.redis.set("ltp:#{instrument.id}", "500.0")
+      end
+      after { TradeEqt.redis.del("ltp:#{instrument.id}") }
+
+      it "calculates quantity from floor(max_margin_per_order / LTP)" do
+        # floor(5000 / 500) = 10
+        orders = described_class.call(
+          execution: execution,
+          strategy: strategy,
+          rule_execution_id: rule_execution.id,
+          instrument_ids: [ instrument.id ]
+        )
+
+        expect(orders.first.quantity).to eq(10)
+      end
+
+      it "skips order when LTP is unavailable from Redis" do
+        TradeEqt.redis.del("ltp:#{instrument.id}")
+
+        expect {
+          described_class.call(
+            execution: execution,
+            strategy: strategy,
+            rule_execution_id: rule_execution.id,
+            instrument_ids: [ instrument.id ]
+          )
+        }.not_to change(Order, :count)
+      end
+
+      it "skips order when calculated quantity is 0 (LTP exceeds max margin)" do
+        strategy.update!(max_margin_per_order: 100) # floor(100/500) = 0
+
+        expect {
+          described_class.call(
+            execution: execution,
+            strategy: strategy,
+            rule_execution_id: rule_execution.id,
+            instrument_ids: [ instrument.id ]
+          )
+        }.not_to change(Order, :count)
+      end
+    end
+
+    context "margin_capped mode" do
+      before do
+        strategy.update!(quantity_mode: :margin_capped, quantity: 5, max_margin_per_order: 5000)
+        TradeEqt.redis.set("ltp:#{instrument.id}", "500.0")
+      end
+      after { TradeEqt.redis.del("ltp:#{instrument.id}") }
+
+      it "uses full quantity when LTP × quantity is within the limit" do
+        # LTP 500 × 5 = 2500 ≤ 5000, so quantity stays at 5
+        orders = described_class.call(
+          execution: execution,
+          strategy: strategy,
+          rule_execution_id: rule_execution.id,
+          instrument_ids: [ instrument.id ]
+        )
+
+        expect(orders.first.quantity).to eq(5)
+      end
+
+      it "reduces quantity when LTP × quantity exceeds the limit" do
+        strategy.update!(quantity: 20)
+        # LTP 500, max_margin 5000 → max_qty = floor(5000/500) = 10; min(20,10) = 10
+
+        orders = described_class.call(
+          execution: execution,
+          strategy: strategy,
+          rule_execution_id: rule_execution.id,
+          instrument_ids: [ instrument.id ]
+        )
+
+        expect(orders.first.quantity).to eq(10)
+      end
+
+      it "skips order when adjusted quantity is 0 (LTP exceeds max margin for 1 share)" do
+        strategy.update!(max_margin_per_order: 100) # floor(100/500) = 0; min(5,0) = 0
+
+        expect {
+          described_class.call(
+            execution: execution,
+            strategy: strategy,
+            rule_execution_id: rule_execution.id,
+            instrument_ids: [ instrument.id ]
+          )
+        }.not_to change(Order, :count)
+      end
+
+      it "returns empty orders when skipped due to margin limit" do
+        strategy.update!(max_margin_per_order: 100)
+
+        orders = described_class.call(
+          execution: execution,
+          strategy: strategy,
+          rule_execution_id: rule_execution.id,
+          instrument_ids: [ instrument.id ]
+        )
+
+        expect(orders).to be_empty
+      end
+
+      it "skips order when LTP is unavailable from Redis" do
+        TradeEqt.redis.del("ltp:#{instrument.id}")
+
+        expect {
+          described_class.call(
+            execution: execution,
+            strategy: strategy,
+            rule_execution_id: rule_execution.id,
+            instrument_ids: [ instrument.id ]
+          )
+        }.not_to change(Order, :count)
+      end
+    end
+
     context "idempotency" do
       it "does not create duplicate orders" do
         described_class.call(

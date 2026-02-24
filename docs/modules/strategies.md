@@ -17,6 +17,7 @@ Trading strategies with state management, daily execution scheduling, and entry/
 **Enums** (shared with Order model):
 - `order_type`: market: 1, limit: 2 (sl: 3, sl_m: 4 NOT ACTIVE)
 - `product_type`: intraday: 1 (delivery: 2 NOT ACTIVE)
+- `quantity_mode`: margin_based: 1 (default), fixed: 2, margin_capped: 3
 
 **Associations**:
 - `belongs_to :user`
@@ -44,7 +45,10 @@ Trading strategies with state management, daily execution scheduling, and entry/
 **Validations**:
 - Screener-based: screener_id and run_screener_at required
 - Custom: pre_rule_execution required
-- Active mode (simulation/live): api_configuration, quantity, order_type, product_type required
+- Active mode (simulation/live): api_configuration, order_type, product_type required
+- Active mode + `fixed` or `margin_capped`: `quantity` required (integer, > 0)
+- Active mode + `margin_based` or `margin_capped`: `max_margin_per_order` required (> 0)
+- `max_margin_per_order`: must be > 0 when present (nullable at DB level)
 - Entry/exit rules validated via `Rules::Parser` + `Rules::Validator`
 - api_configuration must belong to same user
 
@@ -121,7 +125,7 @@ Trading strategies with state management, daily execution scheduling, and entry/
 - **Deploy action**: Accepts `mode` param (live/simulation), calls `go_simulation` or `go_live`
 - **Deactivate action**: Calls `deactivate!` AASM event
 - **Set prerequisites**: Loads instruments, screeners, pre_rule_execution for form display
-- **Permitted params**: name, description, entry_rule, exit_rule, pre_scan_type, screener_id, run_screener_at, api_configuration_id, order_type, product_type, quantity, daily_max_entries, stop_loss_enabled, stop_loss_percentage, pre_rule_execution_attributes
+- **Permitted params**: name, description, entry_rule, exit_rule, pre_scan_type, screener_id, run_screener_at, api_configuration_id, order_type, product_type, quantity_mode, quantity, max_margin_per_order, daily_max_entries, stop_loss_enabled, stop_loss_percentage, pre_rule_execution_attributes
 
 ## Views
 
