@@ -96,6 +96,8 @@ class StrategiesController < ApplicationController
         :daily_max_entry,
         :status,
         :position_type,
+        :stop_loss_enabled,
+        :stop_loss_percentage,
         pre_rule_execution_attributes: [
           :id,
           instrument_ids: []
