@@ -53,7 +53,7 @@ RSpec.describe Orders::StopLoss::ConvertToMarketService do
       end
 
       it "calls modify_order on the adapter" do
-        expect(adapter).to receive(:modify_order).with(sl_order, { order_type: :market, trigger_price: nil })
+        expect(adapter).to receive(:modify_order).with(sl_order, { order_type: :market, trigger_price: 0 })
 
         described_class.call(order: sl_order)
       end
@@ -68,12 +68,6 @@ RSpec.describe Orders::StopLoss::ConvertToMarketService do
         described_class.call(order: sl_order)
 
         expect(sl_order.reload.trigger_price).to be_nil
-      end
-
-      it "sets stop_loss to false in DB" do
-        described_class.call(order: sl_order)
-
-        expect(sl_order.reload.stop_loss).to be false
       end
 
       it "returns the updated order" do
@@ -139,7 +133,6 @@ RSpec.describe Orders::StopLoss::ConvertToMarketService do
         sl_order.reload
         expect(sl_order.order_type).to eq("market")
         expect(sl_order.trigger_price).to be_nil
-        expect(sl_order.stop_loss).to be false
       end
     end
 

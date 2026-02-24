@@ -440,29 +440,5 @@ RSpec.describe Strategies::ScanExitRuleJob, type: :job do
       end
     end
 
-    context 'market hours guard' do
-      let(:user) { create(:user) }
-      let(:strategy) { create(:strategy, :custom, user: user) }
-      let(:execution) { Strategies::Execution.create(strategy: strategy, initiated_at: Time.current) }
-
-      before do
-        entry_rule_execution = RuleExecution.create(
-          source: execution,
-          system_tag: 'entry_rule',
-          executed_raw_rule: strategy.entry_rule
-        )
-        RuleExecutions::Instrument.create(
-          rule_execution: entry_rule_execution,
-          instrument: create(:instrument)
-        )
-      end
-
-      it 'skips scan after 3 PM IST' do
-        travel_to(Time.zone.local(2024, 1, 15, 15, 30, 0)) do
-          expect(TradingEngine::Rules::Evaluation).not_to receive(:new)
-          described_class.new.perform(execution.id)
-        end
-      end
-    end
   end
 end

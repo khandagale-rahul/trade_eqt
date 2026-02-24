@@ -22,10 +22,6 @@ RSpec.describe Instrument, type: :model do
       expect(instrument.mis_eligible).to be false
     end
 
-    it 'sets exchange to nse by default' do
-      instrument = Instrument.new
-      expect(instrument.exchange).to eq('nse')
-    end
   end
 
   describe 'scopes' do

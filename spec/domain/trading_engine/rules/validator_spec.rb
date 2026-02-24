@@ -166,7 +166,7 @@ RSpec.describe TradingEngine::Rules::Validator do
     end
 
     context 'with interval validation' do
-      %w[day 5minute 15minute 30minute hour].each do |interval|
+      %w[day 5minute 15minute].each do |interval|
         it "accepts '#{interval}' as a valid interval" do
           ast = {
             op: '>',

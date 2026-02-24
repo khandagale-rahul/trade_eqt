@@ -105,11 +105,13 @@ Trading strategies with state management, daily execution scheduling, and entry/
 
 ### ScanExitRuleJob (`app/sidekiq/strategies/scan_exit_rule_job.rb`)
 - **Parameters**: `execution_id`
-- Mirror of ScanEntryRuleJob, but:
+- Similar to ScanEntryRuleJob, but with key differences:
   - Uses `strategy.exit_rule`, system_tag="exit_rule", enqueues `Orders::ExitExecutionJob`
+  - **No 3 PM cutoff** — runs at any time (unlike ScanEntryRuleJob, the after-market guard was removed so positions can exit even after 3 PM)
   - **Instrument selection is conditional on strategy mode**:
     - `active_mode?` (simulation/live): uses `execution.instruments_pending_exit` — only instruments with a non-failed entry order and no active exit order
     - Draft mode: uses `execution.entered_instruments` (rule-based, no orders exist)
+  - **SL recovery**: calls `recover_pending_sl_orders(execution)` before scanning (live mode only) to retry any pending SL orders that failed to place
 
 ## Controller
 
@@ -119,12 +121,12 @@ Trading strategies with state management, daily execution scheduling, and entry/
 - **Deploy action**: Accepts `mode` param (live/simulation), calls `go_simulation` or `go_live`
 - **Deactivate action**: Calls `deactivate!` AASM event
 - **Set prerequisites**: Loads instruments, screeners, pre_rule_execution for form display
-- **Permitted params**: name, description, entry_rule, exit_rule, pre_scan_type, screener_id, run_screener_at, api_configuration_id, order_type, product_type, quantity, daily_max_entries, pre_rule_execution_attributes
+- **Permitted params**: name, description, entry_rule, exit_rule, pre_scan_type, screener_id, run_screener_at, api_configuration_id, order_type, product_type, quantity, daily_max_entries, stop_loss_enabled, stop_loss_percentage, pre_rule_execution_attributes
 
 ## Views
 
 - `app/views/strategies/index.html.haml` — list with status badges and action buttons
-- `app/views/strategies/show.html.haml` — details and execution history
+- `app/views/strategies/show.html.haml` — details, execution history, and stop-loss configuration (stop_loss_enabled + stop_loss_percentage, conditionally shown)
 - `app/views/strategies/new.html.haml` / `edit.html.haml`
 - `app/views/strategies/_form.html.haml` — main form with nested cards
 - `app/views/strategies/_order_config.html.haml` — API config, order type, product type, quantity

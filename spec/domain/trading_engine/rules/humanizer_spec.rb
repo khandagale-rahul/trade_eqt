@@ -28,8 +28,8 @@ RSpec.describe TradingEngine::Rules::Humanizer do
         expect(humanize("close('day', 2) > 100")).to eq([ "2 days ago Day Close is greater than 100" ])
       end
 
-      it 'humanizes 5min interval at offset 0 as Current' do
-        expect(humanize("open('5min', 0) > 100")).to eq([ "Current 5-min Open is greater than 100" ])
+      it 'humanizes 5minute interval at offset 0 as Current' do
+        expect(humanize("open('5minute', 0) > 100")).to eq([ "Current 5-minute Open is greater than 100" ])
       end
 
       it 'handles all comparison operators' do
