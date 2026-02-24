@@ -18,11 +18,6 @@ class Strategies::ScanExitRuleJob
 
     job_logger.info({ message: "Loaded strategy", strategy_id: strategy.id, strategy_name: strategy.name })
 
-    if Time.current.in_time_zone("Asia/Kolkata").hour >= 15
-      job_logger.info({ message: "Skipping scan - after market hours", execution_id: execution_id })
-      return
-    end
-
     recover_pending_sl_orders(execution) if strategy.live?
 
     instrument_ids_to_scan = if strategy.active_mode?

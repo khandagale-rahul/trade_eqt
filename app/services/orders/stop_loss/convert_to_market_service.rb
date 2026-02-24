@@ -19,7 +19,7 @@ module Orders
           raise ConversionError, result[:message] unless result[:success]
         end
 
-        @order.update!(order_type: :market, trigger_price: nil, stop_loss: false)
+        @order.update!(order_type: :market, trigger_price: nil)
         @order
       end
 
