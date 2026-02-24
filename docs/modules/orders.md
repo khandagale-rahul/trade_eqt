@@ -225,8 +225,8 @@ ExitExecutionJob → ExitOrderCreator.call(...)
   │
   ├── for each instrument:
   │   ├── if active SL order exists → ConvertToMarketService
-  │   │   ├── modify at broker: order_type → MARKET, clear trigger_price
-  │   │   └── update local: order_type: :market, stop_loss: false
+  │   │   ├── modify at broker: order_type → MARKET, trigger_price: 0
+  │   │   └── update local: order_type: :market, trigger_price: nil
   │   │
   │   └── else → Order.find_or_create_by(exit_txn_type, parent_order: entry_order)
   │       └── PlaceService.call(exit_order)
@@ -374,6 +374,8 @@ Creates exit orders or converts existing SL orders.
 - Acquires pessimistic lock on the execution record
 - If an active SL order exists for the instrument → calls `ConvertToMarketService` instead of creating a new exit order
 - Links exit order to its entry order via `parent_order`
+- Derives `transaction_type` from entry order (buy→sell, sell→buy), not from `strategy.exit_transaction_type`
+- Derives `order_type`, `product_type`, `user`, and `api_configuration` from the entry order (not the strategy)
 - Uses `find_or_create_by` for idempotency
 
 ### Orders::StopLossOrderCreator (`app/services/orders/stop_loss_order_creator.rb`)
@@ -391,7 +393,7 @@ Creates a stop-loss exit order after an entry order completes.
 
 Converts an active SL order to a market order (when exit rules match before stop-loss triggers).
 
-**Flow**: if on exchange (`placed/open/trigger_pending`) → modify at broker to MARKET → update local order: `order_type: :market`, `trigger_price: nil`, `stop_loss: false`.
+**Flow**: if on exchange (`placed/open/trigger_pending`) → modify at broker (`order_type: MARKET, trigger_price: 0`) → update local order: `order_type: :market`, `trigger_price: nil`. Note: `stop_loss` flag is **not** cleared locally — the order remains associated with the SL slot.
 
 ### Orders::PostbackHandler (`app/services/orders/postback_handler.rb`)
 
@@ -449,6 +451,8 @@ Translates between internal order representation and Zerodha API format.
 **Methods**: `place_order`, `modify_order`, `cancel_order`, `fetch_trades`
 
 All orders are placed as `variety: "regular"` by default (read from `broker_params["variety"]`).
+
+**`build_modify_payload` details**: Uses `params.key?(:trigger_price)` to distinguish between explicitly passing `nil`/`0` (to clear/zero the trigger price) vs omitting the key. This ensures `trigger_price: 0` is forwarded to the broker correctly during SL-to-market conversions. Order type is normalized via `.to_s` before `ORDER_TYPE_MAP` lookup, so both symbol and string values resolve correctly.
 
 ---
 
@@ -559,8 +563,9 @@ When exit rules match an instrument that already has an active SL order, the sys
 ```
 ExitOrderCreator detects active SL order
   └── ConvertToMarketService
-      ├── if on exchange: modify order at broker (order_type → MARKET)
-      └── update local: order_type: :market, trigger_price: nil, stop_loss: false
+      ├── if on exchange: modify order at broker (order_type → MARKET, trigger_price: 0)
+      └── update local: order_type: :market, trigger_price: nil
+          (stop_loss flag is NOT cleared — order retains its SL identity)
 ```
 
 ### Recovery
@@ -642,7 +647,7 @@ The following items are areas where the current implementation may need attentio
 
 4. **After-Market Orders (AMO)**: The adapter sends `variety: "regular"` by default. AMO support exists in the `StatusMapper` (`AMO REQ RECEIVED → placed`) but there is no mechanism to create AMO orders or handle their distinct lifecycle (queued overnight, placed at market open).
 
-5. **Exchange selection**: Orders default to NSE. For instruments listed only on BSE, the system falls back to the first exchange record, but there is no validation that the instrument is actually traded on the chosen exchange.
+5. **Exchange selection**: The exchange is derived directly from `instrument.exchange` (flattened schema — each `Instrument` record is exchange-specific). There is no fallback logic. However, there is no validation that the instrument is actively traded on its listed exchange at the time of order placement.
 
 6. **Token expiry mid-session**: If the Zerodha access token expires during the trading day (tokens last one day), all pending order operations will fail. The system logs a warning and skips, but:
    - Active SL orders on the exchange are unaffected (they are already placed)
