@@ -32,7 +32,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_23_100000) do
 
   create_table "instruments", force: :cascade do |t|
     t.datetime "created_at", null: false
-    t.integer "exchange", default: 1, null: false
+    t.integer "exchange", null: false
     t.string "exchange_token"
     t.string "isin", null: false
     t.integer "lot_size"
