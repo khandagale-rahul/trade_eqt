@@ -289,7 +289,8 @@ SyncTradesJob (triggered after filled_quantity increases)
 
 **After-Commit Callbacks** (on update, when status changes):
 1. `record_status_change` — creates `Orders::StatusHistory` with from/to status, timestamp
-2. `schedule_stop_loss_if_entry_completed` — if entry order just completed on a live strategy with SL enabled, enqueues `CreateStopLossJob`
+2. `schedule_sl_adjustment_if_filled` — if entry order has fills on a live strategy with SL enabled, enqueues `AdjustExitQuantityJob`
+3. `cancel_parent_entry_if_exit_completed` — if exit order just completed on a live strategy and parent entry is still active, enqueues `CancelParentEntryJob` to cancel the remaining pending quantity on the entry order
 
 **Key Methods**:
 - `entry_order?` — `parent_order_id.nil?`
@@ -471,6 +472,7 @@ All order jobs run on the `order_processing` Sidekiq queue.
 | `Orders::CreateStopLossJob` | order_processing | **false** | none | Creates and places SL order after entry fill |
 | `Orders::ProcessPostbackJob` | order_processing | 3 | none | Processes broker postback data |
 | `Orders::SyncTradesJob` | order_processing | 3 | none | Syncs trade records from broker |
+| `Orders::CancelParentEntryJob` | order_processing | 3 | none | Cancels parent entry order when exit completes (partially filled entries) |
 | `Orders::SyncFromBrokerJob` | order_processing | default | until_executed (global) | Polls broker for all active orders (cron) |
 
 **Cron schedule** (from `config/schedule.yml`):
@@ -707,6 +709,7 @@ The following items are areas where the current implementation may need attentio
 | CreateStopLossJob | `spec/sidekiq/orders/create_stop_loss_job_spec.rb` |
 | ProcessPostbackJob | `spec/sidekiq/orders/process_postback_job_spec.rb` |
 | SyncTradesJob | `spec/sidekiq/orders/sync_trades_job_spec.rb` |
+| CancelParentEntryJob | `spec/sidekiq/orders/cancel_parent_entry_job_spec.rb` |
 | SyncFromBrokerJob | `spec/sidekiq/orders/sync_from_broker_job_spec.rb` |
 | PostbackController | `spec/requests/zerodha/postback_controller_spec.rb` |
 

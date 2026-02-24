@@ -352,5 +352,152 @@ RSpec.describe Order, type: :model do
         order.update!(status: "completed", filled_quantity: 5, average_price: 200.0, status_changed_at: Time.current)
       end
     end
+
+    describe "cancel parent entry on exit completion" do
+      let(:user) { create(:user) }
+      let(:api_config) { create(:api_configuration, user: user) }
+      let(:instrument) { create(:instrument, :tradeable) }
+
+      context "when exit order completes on a live strategy with active parent" do
+        let(:strategy) do
+          create(:strategy, :custom, :live,
+                 user: user,
+                 api_configuration: api_config)
+        end
+        let(:execution) { create(:strategies_execution, strategy: strategy) }
+        let(:entry_order) do
+          create(:order, :open,
+                 user: user,
+                 api_configuration: api_config,
+                 strategy: strategy,
+                 strategies_execution: execution,
+                 instrument: instrument,
+                 transaction_type: "buy",
+                 quantity: 100,
+                 filled_quantity: 50,
+                 average_price: 200.0)
+        end
+        let(:exit_order) do
+          create(:order, :placed, :sell,
+                 user: user,
+                 api_configuration: api_config,
+                 strategy: strategy,
+                 strategies_execution: execution,
+                 instrument: instrument,
+                 parent_order: entry_order,
+                 quantity: 50,
+                 filled_quantity: 0)
+        end
+
+        it "enqueues CancelParentEntryJob" do
+          expect(Orders::CancelParentEntryJob).to receive(:perform_async).with(exit_order.id)
+
+          exit_order.update!(status: "completed", filled_quantity: 50, average_price: 195.0, status_changed_at: Time.current)
+        end
+      end
+
+      context "when exit order completes on a simulation strategy" do
+        let(:strategy) do
+          create(:strategy, :custom, :simulation,
+                 user: user,
+                 api_configuration: api_config)
+        end
+        let(:execution) { create(:strategies_execution, strategy: strategy) }
+        let(:entry_order) do
+          create(:order, :open,
+                 user: user,
+                 api_configuration: api_config,
+                 strategy: strategy,
+                 strategies_execution: execution,
+                 instrument: instrument,
+                 transaction_type: "buy",
+                 quantity: 100,
+                 filled_quantity: 50,
+                 average_price: 200.0)
+        end
+        let(:exit_order) do
+          create(:order, :placed, :sell,
+                 user: user,
+                 api_configuration: api_config,
+                 strategy: strategy,
+                 strategies_execution: execution,
+                 instrument: instrument,
+                 parent_order: entry_order,
+                 quantity: 50,
+                 filled_quantity: 0)
+        end
+
+        it "does not enqueue CancelParentEntryJob" do
+          expect(Orders::CancelParentEntryJob).not_to receive(:perform_async)
+
+          exit_order.update!(status: "completed", filled_quantity: 50, average_price: 195.0, status_changed_at: Time.current)
+        end
+      end
+
+      context "when exit order completes but parent is already completed" do
+        let(:strategy) do
+          create(:strategy, :custom, :live,
+                 user: user,
+                 api_configuration: api_config)
+        end
+        let(:execution) { create(:strategies_execution, strategy: strategy) }
+        let(:entry_order) do
+          create(:order, :completed,
+                 user: user,
+                 api_configuration: api_config,
+                 strategy: strategy,
+                 strategies_execution: execution,
+                 instrument: instrument,
+                 transaction_type: "buy",
+                 quantity: 100,
+                 filled_quantity: 100,
+                 average_price: 200.0)
+        end
+        let(:exit_order) do
+          create(:order, :placed, :sell,
+                 user: user,
+                 api_configuration: api_config,
+                 strategy: strategy,
+                 strategies_execution: execution,
+                 instrument: instrument,
+                 parent_order: entry_order,
+                 quantity: 100,
+                 filled_quantity: 0)
+        end
+
+        it "does not enqueue CancelParentEntryJob" do
+          expect(Orders::CancelParentEntryJob).not_to receive(:perform_async)
+
+          exit_order.update!(status: "completed", filled_quantity: 100, average_price: 195.0, status_changed_at: Time.current)
+        end
+      end
+
+      context "when entry order completes (not an exit order)" do
+        let(:strategy) do
+          create(:strategy, :custom, :live,
+                 user: user,
+                 api_configuration: api_config,
+                 stop_loss_enabled: false)
+        end
+        let(:execution) { create(:strategies_execution, strategy: strategy) }
+        let(:entry_order) do
+          create(:order, :placed,
+                 user: user,
+                 api_configuration: api_config,
+                 strategy: strategy,
+                 strategies_execution: execution,
+                 instrument: instrument,
+                 transaction_type: "buy",
+                 quantity: 10,
+                 filled_quantity: 0)
+        end
+
+        it "does not enqueue CancelParentEntryJob" do
+          expect(Orders::CancelParentEntryJob).not_to receive(:perform_async)
+
+          entry_order.update!(status: "completed", filled_quantity: 10, average_price: 200.0, status_changed_at: Time.current)
+        end
+      end
+    end
   end
 end
