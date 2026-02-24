@@ -150,6 +150,58 @@ RSpec.describe TradingEngine::Rules::Validator do
           /Invalid operand/
         )
       end
+
+      it 'raises error for invalid interval' do
+        ast = {
+          op: '>',
+          left: { fn: 'close', parameters: [ 'invalid', 1 ] },
+          right: 100
+        }
+
+        expect { described_class.call(ast) }.to raise_error(
+          TradingEngine::Rules::ValidationError,
+          /Invalid interval 'invalid' for close/
+        )
+      end
+    end
+
+    context 'with interval validation' do
+      %w[day 5minute 15minute 30minute hour].each do |interval|
+        it "accepts '#{interval}' as a valid interval" do
+          ast = {
+            op: '>',
+            left: { fn: 'close', parameters: [ interval, 1 ] },
+            right: 100
+          }
+
+          expect(described_class.call(ast)).to be true
+        end
+      end
+
+      %w[close open high low].each do |fn|
+        it "validates interval for #{fn}" do
+          ast = {
+            op: '>',
+            left: { fn: fn, parameters: [ 'bad_interval', 0 ] },
+            right: 100
+          }
+
+          expect { described_class.call(ast) }.to raise_error(
+            TradingEngine::Rules::ValidationError,
+            /Invalid interval 'bad_interval' for #{fn}/
+          )
+        end
+      end
+
+      it 'does not validate interval for functions without interval parameter' do
+        ast = {
+          op: '>',
+          left: { fn: 'ltp', parameters: [] },
+          right: 100
+        }
+
+        expect(described_class.call(ast)).to be true
+      end
     end
   end
 end
