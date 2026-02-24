@@ -4,16 +4,29 @@ class OrdersController < ApplicationController
 
   def index
     @active_tab = params[:tab].in?(%w[today history]) ? params[:tab] : "today"
+    @active_sub_tab = params[:sub_tab].in?(%w[all live simulation]) ? params[:sub_tab] : "all"
 
     base = current_user.orders
       .where(parent_order_id: nil)
       .includes(:child_orders, :instrument, :strategy)
-      .order(created_at: :desc)
+      .order("orders.created_at desc")
 
     if @active_tab == "today"
-      @orders = base.today
+      base = base.today
     else
-      @pagy, @orders = pagy(base.where("DATE(orders.created_at) < ?", Date.current))
+      base = base.where("DATE(orders.created_at) < ?", Date.current)
+    end
+
+    base = case @active_sub_tab
+    when "live"       then base.joins(:strategy).where(strategies: { status: "live" })
+    when "simulation" then base.joins(:strategy).where(strategies: { status: "simulation" })
+    else base
+    end
+
+    if @active_tab == "today"
+      @orders = base
+    else
+      @pagy, @orders = pagy(base)
     end
   end
 end

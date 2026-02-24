@@ -15,8 +15,8 @@
         .card-header
           %h3.card-title Settings
         .card-body
-          .settings-tabs
-            %button.settings-tab.active{"data-tab" => "notification", "type" => "button"}
+          .page-tabs
+            %button.page-tab.active{"data-tab" => "notification", "type" => "button"}
               %i.bi.bi-bell.me-2
               Notifications
           .tab-panel.active#notification-panel
@@ -25,11 +25,11 @@
 = javascript_tag nonce: true do
   :plain
     document.addEventListener('click', function(e) {
-      const tab = e.target.closest('.settings-tab');
+      const tab = e.target.closest('.page-tab');
       if (!tab) return;
 
       const targetId = tab.getAttribute('data-tab') + '-panel';
-      const tabs = document.querySelectorAll('.settings-tab');
+      const tabs = document.querySelectorAll('.page-tab');
       const panels = document.querySelectorAll('.tab-panel');
 
       tabs.forEach(function(t) { t.classList.remove('active'); });

@@ -65,7 +65,7 @@ RSpec.describe "Orders", type: :request do
 
         it "is the default tab" do
           get orders_path
-          expect(response.body).to include("settings-tab active")
+          expect(response.body).to include("page-tab active")
           expect(response.body).to include("Today")
         end
 
