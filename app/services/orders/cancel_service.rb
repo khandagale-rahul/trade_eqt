@@ -1,5 +1,7 @@
 module Orders
   class CancelService
+    include Loggable
+
     class CancellationError < StandardError; end
 
     def self.call(order:)
@@ -63,7 +65,7 @@ module Orders
     end
 
     def handle_error(error)
-      Rails.logger.error("[Orders::CancelService] Error cancelling order #{@order.id}: #{error.message}")
+      logger.error("[Orders::CancelService] Error cancelling order #{@order.id}: #{error.message}")
       Sentry.capture_exception(error) if defined?(Sentry)
       raise
     end

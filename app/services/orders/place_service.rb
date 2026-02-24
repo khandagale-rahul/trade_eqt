@@ -1,5 +1,7 @@
 module Orders
   class PlaceService
+    include Loggable
+
     class PlacementError < StandardError; end
 
     def self.call(order:)
@@ -94,7 +96,7 @@ module Orders
     rescue PlacementError
       raise
     rescue => e
-      Rails.logger.error("[Orders::PlaceService] Reconciliation error for order #{@order.id}: #{e.message}")
+      logger.error("[Orders::PlaceService] Reconciliation error for order #{@order.id}: #{e.message}")
       Sentry.capture_exception(e) if defined?(Sentry)
       handle_failure(original_result)
     end
@@ -121,7 +123,7 @@ module Orders
     end
 
     def handle_error(error)
-      Rails.logger.error("[Orders::PlaceService] Error placing order #{@order.id}: #{error.message}")
+      logger.error("[Orders::PlaceService] Error placing order #{@order.id}: #{error.message}")
       Sentry.capture_exception(error) if defined?(Sentry)
       raise
     end
@@ -131,16 +133,16 @@ module Orders
       return if @order.broker_order_id == @order.broker_order_id_in_database
 
       @order.update_columns(broker_order_id: @order.broker_order_id)
-      Rails.logger.warn("[Orders::PlaceService] Persisted broker_order_id=#{@order.broker_order_id} via update_columns after error: #{error.message}")
+      logger.warn("[Orders::PlaceService] Persisted broker_order_id=#{@order.broker_order_id} via update_columns after error: #{error.message}")
     rescue => save_error
-      Rails.logger.error("[Orders::PlaceService] Failed to persist broker_order_id: #{save_error.message}")
+      logger.error("[Orders::PlaceService] Failed to persist broker_order_id: #{save_error.message}")
     end
 
     def log_reconciliation(action, broker_order_id: nil)
       details = "order_id=#{@order.id} tag=#{@order.tag}"
       details += " broker_order_id=#{broker_order_id}" if broker_order_id
 
-      Rails.logger.warn("[Orders::PlaceService] Reconciliation #{action} | #{details}")
+      logger.warn("[Orders::PlaceService] Reconciliation #{action} | #{details}")
       Sentry.capture_message("Order reconciliation: #{action}", level: :warning, extra: { order_id: @order.id, tag: @order.tag, broker_order_id: broker_order_id }) if defined?(Sentry)
     end
 

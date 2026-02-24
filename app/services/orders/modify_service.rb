@@ -1,5 +1,7 @@
 module Orders
   class ModifyService
+    include Loggable
+
     class ModificationError < StandardError; end
 
     def self.call(order:, params:)
@@ -59,7 +61,7 @@ module Orders
     end
 
     def handle_error(error)
-      Rails.logger.error("[Orders::ModifyService] Error modifying order #{@order.id}: #{error.message}")
+      logger.error("[Orders::ModifyService] Error modifying order #{@order.id}: #{error.message}")
       Sentry.capture_exception(error) if defined?(Sentry)
       raise
     end

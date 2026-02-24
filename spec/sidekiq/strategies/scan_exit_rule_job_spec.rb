@@ -439,6 +439,5 @@ RSpec.describe Strategies::ScanExitRuleJob, type: :job do
         end
       end
     end
-
   end
 end

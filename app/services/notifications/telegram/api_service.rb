@@ -1,4 +1,6 @@
 class Notifications::Telegram::ApiService
+  include Loggable
+
   TELEGRAM_API_BASE = "https://api.telegram.org/bot".freeze
 
   attr_reader :response
@@ -95,7 +97,7 @@ class Notifications::Telegram::ApiService
       error_details[:http_code] = exception.http_code
     end
 
-    Rails.logger.error("[Telegram API Error] #{error_details.to_json}")
+    logger.error("[Telegram API Error] #{error_details.to_json}")
     Sentry.capture_exception(exception, extra: error_details) if defined?(Sentry)
   end
 end
