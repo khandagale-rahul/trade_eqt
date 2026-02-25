@@ -26,7 +26,7 @@ module Orders
 
     def create_order(instrument, entry_order)
       active_sl_order = @execution.exit_orders
-        .where(instrument_id: instrument.id, stop_loss: true)
+        .where(instrument_id: instrument.id)
         .where(status: %w[pending placed open trigger_pending])
         .first
 
