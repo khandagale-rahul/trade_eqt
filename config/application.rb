@@ -43,5 +43,7 @@ module TradeEqt
                        request_specs: false
       g.fixture_replacement :factory_bot, dir: "spec/factories"
     end
+
+    config.active_record.yaml_column_permitted_classes = [ Time, BigDecimal ]
   end
 end

@@ -1,5 +1,6 @@
 class Strategy < ApplicationRecord
   include AASM
+  has_paper_trail
 
   belongs_to :user
   belongs_to :screener, optional: true
