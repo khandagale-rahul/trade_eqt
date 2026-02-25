@@ -12,6 +12,7 @@ RSpec.describe Orders::ExitOrderCreator do
     create(:strategy, :custom, :simulation,
            user: user,
            api_configuration: api_config,
+           exit_order_type: :market,
            daily_max_entry: 10)
   end
   let(:execution) { Strategies::Execution.create!(strategy: strategy, initiated_at: Time.current) }
@@ -152,26 +153,135 @@ RSpec.describe Orders::ExitOrderCreator do
       expect(orders.first.product_type).to eq(entry_order.product_type)
     end
 
-    context "when entry order is a limit order" do
-      let!(:entry_order) do
-        create(:order, :completed, :limit,
+    context "when strategy exit_order_type is sl_m" do
+      let(:strategy) do
+        create(:strategy, :custom, :simulation,
                user: user,
-               instrument: instrument,
                api_configuration: api_config,
-               strategy: strategy,
-               strategies_execution: execution,
-               transaction_type: "buy",
-               quantity: 10,
-               filled_quantity: 10)
+               exit_order_type: :sl_m,
+               daily_max_entry: 10)
       end
 
-      # Exit order inherits order_type: "limit" but the service doesn't set a
-      # price, so stub the validation guard to let the record save.
-      before do
-        allow_any_instance_of(Order).to receive(:requires_price?).and_return(false)
+      before { TradeEqt.redis.set("ltp:#{instrument.id}", "300.0") }
+      after  { TradeEqt.redis.del("ltp:#{instrument.id}") }
+
+      it "sets order_type to sl_m" do
+        orders = described_class.call(
+          execution: execution,
+          strategy: strategy,
+          rule_execution_id: rule_execution.id,
+          instrument_ids: [ instrument.id ]
+        )
+
+        expect(orders.first.order_type).to eq("sl_m")
       end
 
-      it "sets order_type from entry order" do
+      it "sets trigger_price for long exit (SELL) as ltp * 0.999" do
+        # long exit = SELL; trigger = 300.0 * 0.999 = 299.7
+        orders = described_class.call(
+          execution: execution,
+          strategy: strategy,
+          rule_execution_id: rule_execution.id,
+          instrument_ids: [ instrument.id ]
+        )
+
+        expect(orders.first.trigger_price).to eq(299.7)
+        expect(orders.first.price).to be_nil
+      end
+
+      it "sets trigger_price for short exit (BUY) as ltp * 1.001" do
+        strategy.update!(position_type: :short)
+        entry_order.update!(transaction_type: "sell")
+        # short exit = BUY; trigger = 300.0 * 1.001 = 300.3
+        orders = described_class.call(
+          execution: execution,
+          strategy: strategy,
+          rule_execution_id: rule_execution.id,
+          instrument_ids: [ instrument.id ]
+        )
+
+        expect(orders.first.trigger_price).to eq(300.3)
+      end
+
+      it "skips order when LTP is unavailable" do
+        TradeEqt.redis.del("ltp:#{instrument.id}")
+
+        expect {
+          described_class.call(
+            execution: execution,
+            strategy: strategy,
+            rule_execution_id: rule_execution.id,
+            instrument_ids: [ instrument.id ]
+          )
+        }.not_to change(Order, :count)
+      end
+    end
+
+    context "when strategy exit_order_type is sl" do
+      let(:strategy) do
+        create(:strategy, :custom, :simulation,
+               user: user,
+               api_configuration: api_config,
+               exit_order_type: :sl,
+               daily_max_entry: 10)
+      end
+
+      before { TradeEqt.redis.set("ltp:#{instrument.id}", "300.0") }
+      after  { TradeEqt.redis.del("ltp:#{instrument.id}") }
+
+      it "sets order_type to sl" do
+        orders = described_class.call(
+          execution: execution,
+          strategy: strategy,
+          rule_execution_id: rule_execution.id,
+          instrument_ids: [ instrument.id ]
+        )
+
+        expect(orders.first.order_type).to eq("sl")
+      end
+
+      it "sets trigger and price for long exit (SELL)" do
+        # trigger = 300.0 * 0.999 = 299.7; price = 299.7 * 0.995 = 298.2015 → 298.2
+        orders = described_class.call(
+          execution: execution,
+          strategy: strategy,
+          rule_execution_id: rule_execution.id,
+          instrument_ids: [ instrument.id ]
+        )
+
+        expect(orders.first.trigger_price).to eq(299.7)
+        expect(orders.first.price).to eq(298.2)
+      end
+
+      it "sets trigger and price for short exit (BUY)" do
+        strategy.update!(position_type: :short)
+        entry_order.update!(transaction_type: "sell")
+        # trigger = 300.0 * 1.001 = 300.3; price = 300.3 * 1.005 = 301.8015 → 301.8
+        orders = described_class.call(
+          execution: execution,
+          strategy: strategy,
+          rule_execution_id: rule_execution.id,
+          instrument_ids: [ instrument.id ]
+        )
+
+        expect(orders.first.trigger_price).to eq(300.3)
+        expect(orders.first.price).to eq(301.8)
+      end
+    end
+
+    context "when strategy exit_order_type is limit" do
+      let(:strategy) do
+        create(:strategy, :custom, :simulation,
+               user: user,
+               api_configuration: api_config,
+               exit_order_type: :limit,
+               daily_max_entry: 10)
+      end
+
+      before { TradeEqt.redis.set("ltp:#{instrument.id}", "300.0") }
+      after  { TradeEqt.redis.del("ltp:#{instrument.id}") }
+
+      it "sets order_type to limit" do
         orders = described_class.call(
           execution: execution,
           strategy: strategy,
@@ -180,6 +290,45 @@ RSpec.describe Orders::ExitOrderCreator do
         )
 
         expect(orders.first.order_type).to eq("limit")
+      end
+
+      it "sets price for long exit (SELL) as ltp * 0.999" do
+        # long exit = SELL; price = 300.0 * 0.999 = 299.7
+        orders = described_class.call(
+          execution: execution,
+          strategy: strategy,
+          rule_execution_id: rule_execution.id,
+          instrument_ids: [ instrument.id ]
+        )
+
+        expect(orders.first.price).to eq(299.7)
+      end
+
+      it "sets price for short exit (BUY) as ltp * 1.001" do
+        strategy.update!(position_type: :short)
+        entry_order.update!(transaction_type: "sell")
+        # short exit = BUY; price = 300.0 * 1.001 = 300.3
+        orders = described_class.call(
+          execution: execution,
+          strategy: strategy,
+          rule_execution_id: rule_execution.id,
+          instrument_ids: [ instrument.id ]
+        )
+
+        expect(orders.first.price).to eq(300.3)
+      end
+
+      it "skips order when LTP is unavailable" do
+        TradeEqt.redis.del("ltp:#{instrument.id}")
+
+        expect {
+          described_class.call(
+            execution: execution,
+            strategy: strategy,
+            rule_execution_id: rule_execution.id,
+            instrument_ids: [ instrument.id ]
+          )
+        }.not_to change(Order, :count)
       end
     end
 

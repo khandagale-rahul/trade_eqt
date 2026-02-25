@@ -21,6 +21,7 @@ class Strategies::Execution < ApplicationRecord
 
   def instruments_pending_exit
     active_rule_exit_ids = exit_orders
+      .where(stop_loss: false)
       .where.not(status: %w[rejected cancelled])
       .select(:instrument_id)
 

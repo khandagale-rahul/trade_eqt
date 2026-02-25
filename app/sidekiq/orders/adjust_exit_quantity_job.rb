@@ -53,7 +53,7 @@ class Orders::AdjustExitQuantityJob
     return nil unless entry_order.strategies_execution
 
     entry_order.strategies_execution.exit_orders
-      .where(instrument_id: entry_order.instrument_id, stop_loss: true)
+      .where(instrument_id: entry_order.instrument_id)
       .where(status: %w[pending placed open trigger_pending])
       .first
   end

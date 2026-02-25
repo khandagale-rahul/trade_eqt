@@ -28,6 +28,7 @@ RSpec.describe Orders::ExitExecutionJob, type: :job do
         create(:strategy, :custom, :live,
                user: user,
                api_configuration: api_config,
+               exit_order_type: :market,
                daily_max_entry: 10)
       end
       let(:execution) { Strategies::Execution.create!(strategy: strategy, initiated_at: Time.current) }
@@ -82,6 +83,7 @@ RSpec.describe Orders::ExitExecutionJob, type: :job do
         create(:strategy, :custom, :simulation,
                user: user,
                api_configuration: api_config,
+               exit_order_type: :market,
                daily_max_entry: 10)
       end
       let(:execution) { Strategies::Execution.create!(strategy: strategy, initiated_at: Time.current) }
@@ -137,6 +139,7 @@ RSpec.describe Orders::ExitExecutionJob, type: :job do
         create(:strategy, :custom, :simulation,
                user: user,
                api_configuration: api_config,
+               exit_order_type: :market,
                daily_max_entry: 10)
       end
       let(:execution) { Strategies::Execution.create!(strategy: strategy, initiated_at: Time.current) }

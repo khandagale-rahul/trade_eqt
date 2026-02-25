@@ -12,8 +12,12 @@
         = form.number_field :daily_max_entry, class: "form-control", placeholder: "Enter daily max entry", min: 1, max: 100
     .row.mb-3
       .col-md-4.form-group
-        = form.label :order_type, "Order Type", class: "form-label"
-        = form.select :order_type, options_for_select(Strategy.order_types.map { |k, v| [k.titleize, k] }, strategy.order_type), { include_blank: "Select Order Type" }, class: "form-control"
+        = form.label :entry_order_type, "Entry Order Type", class: "form-label"
+        = form.select :entry_order_type, options_for_select(Strategy.entry_order_types.map { |k, v| [k.titleize, k] }, strategy.entry_order_type), { include_blank: "Select Entry Order Type" }, class: "form-control"
+
+      .col-md-4.form-group
+        = form.label :exit_order_type, "Exit Order Type", class: "form-label"
+        = form.select :exit_order_type, options_for_select(Strategy.exit_order_types.map { |k, v| [k.titleize, k] }, strategy.exit_order_type), { include_blank: "Select Exit Order Type" }, class: "form-control"
 
       .col-md-4.form-group
         = form.label :product_type, "Product Type", class: "form-label"
