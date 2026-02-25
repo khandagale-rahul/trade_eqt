@@ -218,8 +218,10 @@ ScanExitRuleJob (next cron cycle)
   │
   ├── recover_pending_sl_orders(execution)  ← retries any pending SL orders
   │
-  ├── instruments_pending_exit  ← instruments with completed entry but no active rule-based exit
-  │                                (SL-only orders do NOT block exit scanning)
+  ├── instruments_pending_exit  ← instruments with completed entry where:
+  │                                - no rule-based exit (stop_loss: false) is in-flight
+  │                                - no exit of any kind (SL or rule-based) has completed
+  │                                Active SL-only orders do NOT block exit scanning
   │
   ├── evaluates exit_rule against those instruments
   │
@@ -510,6 +512,7 @@ All order jobs run on the `order_processing` Sidekiq queue.
 | `Orders::CreateStopLossJob` | order_processing | **false** | none | Creates and places SL order after entry fill |
 | `Orders::ProcessPostbackJob` | order_processing | 3 | none | Processes broker postback data |
 | `Orders::SyncTradesJob` | order_processing | 3 | none | Syncs trade records from broker |
+| `Orders::AdjustExitQuantityJob` | order_processing | 3 | none | Adjusts SL order quantity as entry fills arrive; reschedules itself if SL is in `placed` state |
 | `Orders::CancelParentEntryJob` | order_processing | 3 | none | Cancels parent entry order when exit completes (partially filled entries) |
 | `Orders::SyncFromBrokerJob` | order_processing | default | until_executed (global) | Polls broker for all active orders (cron) |
 
@@ -679,10 +682,9 @@ The following items are areas where the current implementation may need attentio
 
 ### Currently Not Handled
 
-1. **Partial fills**: The system reacts to every fill increment. The `Order` model's `after_commit` callback fires whenever `filled_quantity` increases (via `saved_change_to_filled_quantity?`), enqueuing `AdjustExitQuantityJob`. The job is the single source of truth for SL lifecycle: if no active SL order exists it creates one (via `StopLossOrderCreator`) with `quantity: filled_quantity`; if one already exists it adjusts its quantity to match the current `filled_quantity` — updating the record directly for `pending` SL orders, calling `ModifyService` for `open`/`trigger_pending` ones. This means the SL quantity stays in sync as fills arrive, even when the entry order transitions through `open` before reaching `completed`. Remaining gaps:
+1. **Partial fills**: The system reacts to every fill increment. The `Order` model's `after_commit` callback fires whenever `filled_quantity` increases (via `saved_change_to_filled_quantity?`), enqueuing `AdjustExitQuantityJob`. The job is the single source of truth for SL lifecycle: if no active SL order (`stop_loss: true`) exists it creates one (via `StopLossOrderCreator`) with `quantity: filled_quantity`; if one already exists it adjusts its quantity to match the current `filled_quantity` — updating the record directly for `pending` SL orders, calling `ModifyService` for `open`/`trigger_pending` ones. When the SL order is in the transient `placed` state (broker-acknowledged but not yet exchange-confirmed), the job reschedules itself with a 10-second delay rather than skipping, because the fill that triggered the job may be the final one (COMPLETE) with no further postback coming. Remaining gaps:
    - If the SL order is already `trigger_pending` or `open` when a further fill arrives, `ModifyService` calls the broker to adjust quantity. If that modification is rejected (e.g., the SL triggered simultaneously), the error is caught and logged as a warning — the SL executes at its original quantity.
    - A partially filled entry that is subsequently cancelled retains a correctly sized SL order targeting `filled_quantity`, but there is no automated workflow to cancel that SL or notify the user that the position is now effectively closed by cancellation rather than by a rule-driven exit.
-   - `AdjustExitQuantityJob` skips action when a *completed* exit already exists, but does not guard against an *active non-SL exit order* (e.g., after `ConvertToMarketService` converts the SL order to a market order by setting `stop_loss: false`). If another fill postback arrives after that conversion, the job will find no active SL order and attempt to create one via `StopLossOrderCreator`, which will collide with the existing exit order on the unique `(strategies_execution_id, instrument_id, transaction_type)` DB constraint.
 
 2. **Intraday auto square-off**: MIS orders are auto-squared off by Zerodha around 3:20 PM. The system receives the cancellation postback, but:
    - There is no explicit handling for broker-initiated square-off vs user-initiated cancellation
@@ -739,6 +741,7 @@ The following items are areas where the current implementation may need attentio
 | SyncFromBrokerService | `spec/services/orders/sync_from_broker_service_spec.rb` |
 | Simulation::FillService | `spec/services/orders/simulation/fill_service_spec.rb` |
 | ZerodhaAdapter | `spec/services/orders/adapters/zerodha_adapter_spec.rb` |
+| AdjustExitQuantityJob | `spec/sidekiq/orders/adjust_exit_quantity_job_spec.rb` |
 | EntryExecutionJob | `spec/sidekiq/orders/entry_execution_job_spec.rb` |
 | ExitExecutionJob | `spec/sidekiq/orders/exit_execution_job_spec.rb` |
 | CreateStopLossJob | `spec/sidekiq/orders/create_stop_loss_job_spec.rb` |
