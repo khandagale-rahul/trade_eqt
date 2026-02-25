@@ -57,7 +57,7 @@ gem "rack-attack", "~> 6.8.0"
 gem "pagy", "~> 9.0"
 gem "ransack", "~> 4.2"
 gem "mongoid", "~> 9.0"
-
+gem "paper_trail"
 gem "awesome_print", "~> 1.9.2"
 
 group :development, :test do
