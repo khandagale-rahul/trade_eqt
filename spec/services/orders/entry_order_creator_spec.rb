@@ -79,7 +79,7 @@ RSpec.describe Orders::EntryOrderCreator do
       expect(order.strategy).to eq(strategy)
       expect(order.strategies_execution).to eq(execution)
       expect(order.quantity).to eq(strategy.quantity)
-      expect(order.order_type).to eq("market")
+      expect(order.order_type).to eq(strategy.entry_order_type)
       expect(order.product_type).to eq("intraday")
       expect(order.validity).to eq("day")
       expect(order.tag).to be_nil
@@ -140,6 +140,190 @@ RSpec.describe Orders::EntryOrderCreator do
             instrument_ids: [ instrument.id ]
           )
         }.to change(Order, :count).by(1)
+      end
+    end
+
+    context "limit entry_order_type" do
+      before do
+        strategy.update!(entry_order_type: :limit, quantity_mode: :fixed, quantity: 5)
+        TradeEqt.redis.set("ltp:#{instrument.id}", "500.0")
+      end
+      after { TradeEqt.redis.del("ltp:#{instrument.id}") }
+
+      it "sets order_type to limit" do
+        orders = described_class.call(
+          execution: execution,
+          strategy: strategy,
+          rule_execution_id: rule_execution.id,
+          instrument_ids: [ instrument.id ]
+        )
+
+        expect(orders.first.order_type).to eq("limit")
+      end
+
+      it "sets price for long strategy as ltp * 1.001" do
+        # long strategy: price = 500.0 * 1.001 = 500.5, no tick_size so rounded to 2dp
+        orders = described_class.call(
+          execution: execution,
+          strategy: strategy,
+          rule_execution_id: rule_execution.id,
+          instrument_ids: [ instrument.id ]
+        )
+
+        expect(orders.first.price).to eq(500.5)
+      end
+
+      it "sets price for short strategy as ltp * 0.999" do
+        strategy.update!(position_type: :short)
+        # short strategy: price = 500.0 * 0.999 = 499.5
+        orders = described_class.call(
+          execution: execution,
+          strategy: strategy,
+          rule_execution_id: rule_execution.id,
+          instrument_ids: [ instrument.id ]
+        )
+
+        expect(orders.first.price).to eq(499.5)
+      end
+
+      it "skips order when LTP is unavailable from Redis (even in fixed mode)" do
+        TradeEqt.redis.del("ltp:#{instrument.id}")
+
+        expect {
+          described_class.call(
+            execution: execution,
+            strategy: strategy,
+            rule_execution_id: rule_execution.id,
+            instrument_ids: [ instrument.id ]
+          )
+        }.not_to change(Order, :count)
+      end
+    end
+
+    context "sl_m entry_order_type" do
+      before do
+        strategy.update!(entry_order_type: :sl_m, quantity_mode: :fixed, quantity: 5)
+        TradeEqt.redis.set("ltp:#{instrument.id}", "500.0")
+      end
+      after { TradeEqt.redis.del("ltp:#{instrument.id}") }
+
+      it "sets order_type to sl_m" do
+        orders = described_class.call(
+          execution: execution,
+          strategy: strategy,
+          rule_execution_id: rule_execution.id,
+          instrument_ids: [ instrument.id ]
+        )
+
+        expect(orders.first.order_type).to eq("sl_m")
+      end
+
+      it "sets trigger_price for long as ltp * 1.001" do
+        # 500.0 * 1.001 = 500.5
+        orders = described_class.call(
+          execution: execution,
+          strategy: strategy,
+          rule_execution_id: rule_execution.id,
+          instrument_ids: [ instrument.id ]
+        )
+
+        expect(orders.first.trigger_price).to eq(500.5)
+      end
+
+      it "sets trigger_price for short as ltp * 0.999" do
+        strategy.update!(position_type: :short)
+        # 500.0 * 0.999 = 499.5
+        orders = described_class.call(
+          execution: execution,
+          strategy: strategy,
+          rule_execution_id: rule_execution.id,
+          instrument_ids: [ instrument.id ]
+        )
+
+        expect(orders.first.trigger_price).to eq(499.5)
+      end
+
+      it "does not set price" do
+        orders = described_class.call(
+          execution: execution,
+          strategy: strategy,
+          rule_execution_id: rule_execution.id,
+          instrument_ids: [ instrument.id ]
+        )
+
+        expect(orders.first.price).to be_nil
+      end
+
+      it "skips order when LTP is unavailable from Redis" do
+        TradeEqt.redis.del("ltp:#{instrument.id}")
+
+        expect {
+          described_class.call(
+            execution: execution,
+            strategy: strategy,
+            rule_execution_id: rule_execution.id,
+            instrument_ids: [ instrument.id ]
+          )
+        }.not_to change(Order, :count)
+      end
+    end
+
+    context "sl entry_order_type" do
+      before do
+        strategy.update!(entry_order_type: :sl, quantity_mode: :fixed, quantity: 5)
+        TradeEqt.redis.set("ltp:#{instrument.id}", "500.0")
+      end
+      after { TradeEqt.redis.del("ltp:#{instrument.id}") }
+
+      it "sets order_type to sl" do
+        orders = described_class.call(
+          execution: execution,
+          strategy: strategy,
+          rule_execution_id: rule_execution.id,
+          instrument_ids: [ instrument.id ]
+        )
+
+        expect(orders.first.order_type).to eq("sl")
+      end
+
+      it "sets trigger and price for long (ltp * 1.001 each level)" do
+        # trigger = 500.0 * 1.001 = 500.5; price = 500.5 * 1.001 = 501.0005 → 501.0
+        orders = described_class.call(
+          execution: execution,
+          strategy: strategy,
+          rule_execution_id: rule_execution.id,
+          instrument_ids: [ instrument.id ]
+        )
+
+        expect(orders.first.trigger_price).to eq(500.5)
+        expect(orders.first.price).to eq(501.0)
+      end
+
+      it "sets trigger and price for short (ltp * 0.999 each level)" do
+        strategy.update!(position_type: :short)
+        # trigger = 500.0 * 0.999 = 499.5; price = 499.5 * 0.999 = 499.0005 → 499.0
+        orders = described_class.call(
+          execution: execution,
+          strategy: strategy,
+          rule_execution_id: rule_execution.id,
+          instrument_ids: [ instrument.id ]
+        )
+
+        expect(orders.first.trigger_price).to eq(499.5)
+        expect(orders.first.price).to eq(499.0)
+      end
+
+      it "skips order when LTP is unavailable from Redis" do
+        TradeEqt.redis.del("ltp:#{instrument.id}")
+
+        expect {
+          described_class.call(
+            execution: execution,
+            strategy: strategy,
+            rule_execution_id: rule_execution.id,
+            instrument_ids: [ instrument.id ]
+          )
+        }.not_to change(Order, :count)
       end
     end
 

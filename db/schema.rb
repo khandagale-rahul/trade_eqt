@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_02_24_110000) do
+ActiveRecord::Schema[8.1].define(version: 2026_02_25_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -187,11 +187,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_24_110000) do
     t.datetime "created_at", null: false
     t.integer "daily_max_entry", default: 5, null: false
     t.text "description"
+    t.integer "entry_order_type", default: 2
     t.text "entry_rule"
+    t.integer "exit_order_type", default: 3, null: false
     t.text "exit_rule"
     t.decimal "max_margin_per_order", precision: 12, scale: 2
     t.string "name"
-    t.integer "order_type"
     t.integer "position_type", default: 1, null: false
     t.string "pre_scan_type"
     t.integer "product_type"

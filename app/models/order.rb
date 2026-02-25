@@ -13,7 +13,7 @@ class Order < ApplicationRecord
   has_many :order_notifications, as: :notifiable, class_name: "OrderNotification", dependent: :destroy
 
   enum :transaction_type, { buy: 1, sell: 2 }, prefix: true
-  enum :order_type, { market: 1, limit: 2, sl_m: 4 }, prefix: true # sl: 3
+  enum :order_type, { market: 1, limit: 2, sl: 3, sl_m: 4 }, prefix: true
   enum :product_type, { intraday: 1 }, prefix: true # delivery: 2
   enum :validity, { day: 1, ioc: 2 }, prefix: true # , ttl: 3
   enum :exchange, { nse: 1, bse: 2 }, prefix: true
@@ -84,11 +84,11 @@ class Order < ApplicationRecord
   private
 
   def requires_price?
-    order_type_limit?
+    order_type_limit? || order_type_sl?
   end
 
   def requires_trigger_price?
-    order_type_sl_m?
+    order_type_sl_m? || order_type_sl?
   end
 
   def schedule_sl_adjustment_if_filled

@@ -91,16 +91,22 @@ RSpec.describe Strategy, type: :model do
 
       it 'requires api_configuration' do
         strategy = build(:strategy, :custom, user: user, status: :simulation,
-                         quantity_mode: :fixed, quantity: 1, order_type: :market, product_type: :intraday)
+                         quantity_mode: :fixed, quantity: 1, entry_order_type: :market, exit_order_type: :sl_m, product_type: :intraday)
         strategy.api_configuration = nil
         expect(strategy).not_to be_valid
         expect(strategy.errors[:api_configuration]).to include("can't be blank")
       end
 
-      it 'requires order_type' do
-        strategy = build(:strategy, :custom, :live, user: user, order_type: nil)
+      it 'requires entry_order_type' do
+        strategy = build(:strategy, :custom, :live, user: user, entry_order_type: nil)
         expect(strategy).not_to be_valid
-        expect(strategy.errors[:order_type]).to include("can't be blank")
+        expect(strategy.errors[:entry_order_type]).to include("can't be blank")
+      end
+
+      it 'requires exit_order_type' do
+        strategy = build(:strategy, :custom, :live, user: user, exit_order_type: nil)
+        expect(strategy).not_to be_valid
+        expect(strategy.errors[:exit_order_type]).to include("can't be blank")
       end
 
       it 'requires product_type' do
@@ -192,8 +198,8 @@ RSpec.describe Strategy, type: :model do
         expect(strategy).to be_valid
       end
 
-      it 'does not require order_type' do
-        strategy = build(:strategy, :custom, user: user, order_type: nil)
+      it 'does not require entry_order_type' do
+        strategy = build(:strategy, :custom, user: user, entry_order_type: nil)
         expect(strategy).to be_valid
       end
 

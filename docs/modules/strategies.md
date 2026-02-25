@@ -14,10 +14,13 @@ Trading strategies with state management, daily execution scheduling, and entry/
   - `deactivate` — from simulation/live
 - `active_mode?` — returns true if simulation or live
 
-**Enums** (shared with Order model):
-- `order_type`: market: 1, limit: 2 (sl: 3, sl_m: 4 NOT ACTIVE)
-- `product_type`: intraday: 1 (delivery: 2 NOT ACTIVE)
+**Enums**:
+- `entry_order_type`: uses `Order.order_types` with `prefix: true` — market: 1, limit: 2, sl: 3, sl_m: 4. Default: `limit` (2).
+- `exit_order_type`: uses `Order.order_types` with `prefix: true` — same values. Default: `sl_m` (4).
+- `product_type`: intraday: 1 *(delivery: 2 not yet active)*
 - `quantity_mode`: margin_based: 1 (default), fixed: 2, margin_capped: 3
+
+Predicate methods generated with prefix: `entry_order_type_market?`, `entry_order_type_limit?`, `entry_order_type_sl?`, `entry_order_type_sl_m?` (and same for `exit_order_type_*`).
 
 **Associations**:
 - `belongs_to :user`
@@ -45,7 +48,7 @@ Trading strategies with state management, daily execution scheduling, and entry/
 **Validations**:
 - Screener-based: screener_id and run_screener_at required
 - Custom: pre_rule_execution required
-- Active mode (simulation/live): api_configuration, order_type, product_type required
+- Active mode (simulation/live): api_configuration, entry_order_type, exit_order_type, product_type required
 - Active mode + `fixed` or `margin_capped`: `quantity` required (integer, > 0)
 - Active mode + `margin_based` or `margin_capped`: `max_margin_per_order` required (> 0)
 - `max_margin_per_order`: must be > 0 when present (nullable at DB level)
@@ -68,7 +71,7 @@ Trading strategies with state management, daily execution scheduling, and entry/
   - `has_many :entry_orders` — orders where parent_order_id is nil
   - `has_many :exit_orders` — orders where parent_order_id is present
 - **Key Methods**:
-  - `instruments_pending_exit` — instruments with non-failed entry orders and no active exit orders (used by ScanExitRuleJob in active mode)
+  - `instruments_pending_exit` — instruments with completed entry orders and no active **rule-based** exit orders (stop_loss orders do not count; used by ScanExitRuleJob in active mode)
 
 ### RuleExecution (`app/models/rule_execution.rb`)
 - **Purpose**: Records each rule evaluation result
@@ -113,7 +116,7 @@ Trading strategies with state management, daily execution scheduling, and entry/
   - Uses `strategy.exit_rule`, system_tag="exit_rule", enqueues `Orders::ExitExecutionJob`
   - **No 3 PM cutoff** — runs at any time (unlike ScanEntryRuleJob, the after-market guard was removed so positions can exit even after 3 PM)
   - **Instrument selection is conditional on strategy mode**:
-    - `active_mode?` (simulation/live): uses `execution.instruments_pending_exit` — only instruments with a non-failed entry order and no active exit order
+    - `active_mode?` (simulation/live): uses `execution.instruments_pending_exit` — only instruments with a completed entry order and no active rule-based exit order (SL orders do not block)
     - Draft mode: uses `execution.entered_instruments` (rule-based, no orders exist)
   - **SL recovery**: calls `recover_pending_sl_orders(execution)` before scanning (live mode only) to retry any pending SL orders that failed to place
 
@@ -125,7 +128,7 @@ Trading strategies with state management, daily execution scheduling, and entry/
 - **Deploy action**: Accepts `mode` param (live/simulation), calls `go_simulation` or `go_live`
 - **Deactivate action**: Calls `deactivate!` AASM event
 - **Set prerequisites**: Loads instruments, screeners, pre_rule_execution for form display
-- **Permitted params**: name, description, entry_rule, exit_rule, pre_scan_type, screener_id, run_screener_at, api_configuration_id, order_type, product_type, quantity_mode, quantity, max_margin_per_order, daily_max_entries, stop_loss_enabled, stop_loss_percentage, pre_rule_execution_attributes
+- **Permitted params**: name, description, entry_rule, exit_rule, pre_scan_type, screener_id, run_screener_at, api_configuration_id, entry_order_type, exit_order_type, product_type, quantity_mode, quantity, max_margin_per_order, daily_max_entries, stop_loss_enabled, stop_loss_percentage, pre_rule_execution_attributes
 
 ## Views
 
@@ -177,7 +180,7 @@ Strategies::Execution (find or create today's record)
 ## Key Patterns
 
 - **Daily execution record**: One `Strategies::Execution` per strategy per day — prevents duplicate scheduling
-- **Entry feeds exit**: In draft mode, exit scanning evaluates instruments that matched entry today. In active mode (simulation/live), exit scanning uses order state — only instruments with non-failed entry orders and no active exit orders
+- **Entry feeds exit**: In draft mode, exit scanning evaluates instruments that matched entry today. In active mode (simulation/live), exit scanning uses order state — only instruments with completed entry orders and no active rule-based exit orders (SL-only orders do not block exit scanning)
 - **TradingDay gate**: All jobs check `TradingDay.open?` before doing work
 - **Conditional order placement**: Orders only created when `active_mode?` (simulation or live)
 - **Polymorphic rule execution**: Same `RuleExecution` model serves screeners (pre-rules) and strategies (entry/exit)

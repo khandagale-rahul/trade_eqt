@@ -3,7 +3,7 @@ class Orders::ProcessPostbackJob
   include JobLoggable
 
   queue_as :order_processing
-  sidekiq_options backtrace: true, retry: 3
+  sidekiq_options backtrace: true, retry: 5
 
   def perform(api_config_id, postback_data)
     log_job_start(api_config_id: api_config_id, order_id: postback_data["order_id"])

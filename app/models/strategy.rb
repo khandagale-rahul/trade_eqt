@@ -5,7 +5,8 @@ class Strategy < ApplicationRecord
   belongs_to :screener, optional: true
   belongs_to :api_configuration, optional: true
 
-  enum :order_type, Order.order_types, prefix: true
+  enum :entry_order_type, Order.order_types, prefix: true
+  enum :exit_order_type, Order.order_types, prefix: true
   enum :product_type, Order.product_types, prefix: true
   enum :position_type, { long: 1, short: 2 }
   enum :quantity_mode, { margin_based: 1, fixed: 2, margin_capped: 3 }
@@ -63,7 +64,8 @@ class Strategy < ApplicationRecord
   validates :max_margin_per_order,
             numericality: { greater_than: 0 },
             allow_nil: true
-  validates :order_type,
+  validates :entry_order_type,
+            :exit_order_type,
             :product_type,
             presence: true,
             if: :active_mode?

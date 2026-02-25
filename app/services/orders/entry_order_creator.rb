@@ -23,7 +23,10 @@ module Orders
         return orders if remaining_slots <= 0
 
         instruments = load_instruments(@instrument_ids.first(remaining_slots))
-        prefetch_ltps(instruments.map(&:id)) unless @strategy.fixed?
+        needs_ltp = @strategy.entry_order_type_limit? ||
+                    @strategy.entry_order_type_sl?    ||
+                    @strategy.entry_order_type_sl_m?
+        prefetch_ltps(instruments.map(&:id)) unless @strategy.fixed? && !needs_ltp
 
         instruments.each do |instrument|
           order = create_order(instrument)
@@ -54,13 +57,25 @@ module Orders
       quantity = adjusted_quantity(instrument)
       return nil if quantity.nil?
 
+      ltp = nil
+      if needs_ltp_for_entry?
+        ltp = @ltps&.fetch(instrument.id, nil)
+        return nil if ltp.nil?
+      end
+
       order = Order.find_or_create_by(order_attrs) do |new_order|
         new_order.rule_executions_instrument = rule_exec_instrument
-        new_order.order_type = @strategy.order_type || :market
+        new_order.order_type = @strategy.entry_order_type || :limit
         new_order.product_type = @strategy.product_type || :intraday
         new_order.quantity = quantity
         new_order.exchange = instrument.exchange
         new_order.validity = "day"
+        new_order.price = calculate_entry_limit_price(ltp, instrument.tick_size) if @strategy.entry_order_type_limit?
+        if @strategy.entry_order_type_sl? || @strategy.entry_order_type_sl_m?
+          trigger = calculate_entry_trigger_price(ltp, instrument.tick_size)
+          new_order.trigger_price = trigger
+          new_order.price = calculate_sl_entry_price(trigger, instrument.tick_size) if @strategy.entry_order_type_sl?
+        end
       end
 
       order.previously_new_record? ? order : nil
@@ -123,6 +138,43 @@ module Orders
         )
       end
       ltp
+    end
+
+    def needs_ltp_for_entry?
+      @strategy.entry_order_type_limit? ||
+      @strategy.entry_order_type_sl?    ||
+      @strategy.entry_order_type_sl_m?
+    end
+
+    def calculate_entry_trigger_price(ltp, tick_size)
+      raw = @strategy.long? ? ltp * 1.001 : ltp * 0.999
+      round_to_tick(raw, tick_size, @strategy.long? ? :up : :down)
+    end
+
+    def calculate_sl_entry_price(trigger, tick_size)
+      raw = @strategy.long? ? trigger * 1.001 : trigger * 0.999
+      round_to_tick(raw, tick_size, @strategy.long? ? :up : :down)
+    end
+
+    def calculate_entry_limit_price(ltp, tick_size)
+      raw = if @strategy.long?
+        ltp * 1.001
+      else
+        ltp * 0.999
+      end
+      direction = @strategy.long? ? :down : :up
+      round_to_tick(raw, tick_size, direction)
+    end
+
+    def round_to_tick(price, tick_size, direction = :nearest)
+      return price.round(2) unless tick_size&.positive?
+
+      tick_f = tick_size.to_f
+      case direction
+      when :down then ((price / tick_f).floor * tick_f).round(2)
+      when :up   then ((price / tick_f).ceil * tick_f).round(2)
+      else            price.round(2)
+      end
     end
 
     def log_skip(instrument, ltp, max_margin)

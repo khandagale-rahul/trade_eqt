@@ -16,6 +16,10 @@ module Orders
         instruments = load_instruments(@instrument_ids)
         entry_orders = preload_entry_orders
 
+        prefetch_ltps(instruments.map(&:id)) if @strategy.exit_order_type_limit? ||
+                                                @strategy.exit_order_type_sl?    ||
+                                                @strategy.exit_order_type_sl_m?
+
         instruments.filter_map do |instrument|
           create_order(instrument, entry_orders[instrument.id])
         end
@@ -49,14 +53,28 @@ module Orders
         transaction_type: entry_order.transaction_type_buy? ? "sell" : "buy"
       }
 
+      exit_type = @strategy.exit_order_type&.to_sym || :market
+
+      ltp = nil
+      if %i[limit sl sl_m].include?(exit_type)
+        ltp = fetch_ltp(instrument.id)
+        return nil if ltp.nil?
+      end
+
       order = Order.find_or_create_by(order_attrs) do |new_order|
         new_order.rule_executions_instrument = rule_exec_instrument
-        new_order.order_type = entry_order.order_type
+        new_order.order_type = @strategy.exit_order_type
         new_order.product_type = entry_order.product_type
         new_order.quantity = entry_order.filled_quantity
         new_order.exchange = instrument.exchange
         new_order.validity = "day"
         new_order.parent_order = entry_order
+        new_order.price = calculate_exit_limit_price(ltp, entry_order) if exit_type == :limit
+        if %i[sl sl_m].include?(exit_type)
+          trigger = calculate_exit_trigger_price(ltp, entry_order)
+          new_order.trigger_price = trigger
+          new_order.price = calculate_exit_sl_price(trigger, entry_order) if exit_type == :sl
+        end
       end
 
       order.previously_new_record? ? order : nil
@@ -71,6 +89,34 @@ module Orders
       Orders::StopLoss::ConvertToMarketService.call(order: sl_order)
     rescue => e
       Sentry.capture_exception(e) if defined?(Sentry)
+    end
+
+    def prefetch_ltps(instrument_ids)
+      @ltps = {}
+      return if instrument_ids.empty?
+
+      values = TradeEqt.redis.mget(*instrument_ids.map { |id| "ltp:#{id}" })
+      instrument_ids.each_with_index do |id, i|
+        raw = values[i]
+        ltp = raw&.to_f
+        @ltps[id] = (ltp && ltp > 0) ? ltp : nil
+      end
+    end
+
+    def fetch_ltp(instrument_id)
+      @ltps&.fetch(instrument_id, nil)
+    end
+
+    def calculate_exit_limit_price(ltp, entry_order)
+      entry_order.transaction_type_buy? ? (ltp * 0.999).round(2) : (ltp * 1.001).round(2)
+    end
+
+    def calculate_exit_trigger_price(ltp, entry_order)
+      entry_order.transaction_type_buy? ? (ltp * 0.999).round(2) : (ltp * 1.001).round(2)
+    end
+
+    def calculate_exit_sl_price(trigger, entry_order)
+      entry_order.transaction_type_buy? ? (trigger * 0.995).round(2) : (trigger * 1.005).round(2)
     end
 
     def load_instruments(instrument_ids)

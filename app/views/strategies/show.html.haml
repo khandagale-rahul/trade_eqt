@@ -85,8 +85,11 @@
                   %th{style: "width: 40%"} Broker API:
                   %td= @strategy.api_configuration&.api_name&.humanize || "Not Set"
                 %tr
-                  %th Order Type:
-                  %td= @strategy.order_type&.titleize
+                  %th Entry Order Type:
+                  %td= @strategy.entry_order_type&.titleize
+                %tr
+                  %th Exit Order Type:
+                  %td= @strategy.exit_order_type&.titleize
                 %tr
                   %th Product Type:
                   %td= @strategy.product_type&.titleize

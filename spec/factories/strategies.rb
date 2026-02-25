@@ -31,7 +31,8 @@ FactoryBot.define do
     trait :live do
       association :api_configuration
       status { :live }
-      order_type { :market }
+      entry_order_type { :market }
+      exit_order_type { :sl_m }
       product_type { :intraday }
       position_type { :long }
       quantity { 1 }
@@ -46,7 +47,8 @@ FactoryBot.define do
     trait :simulation do
       association :api_configuration
       status { :simulation }
-      order_type { :market }
+      entry_order_type { :market }
+      exit_order_type { :sl_m }
       product_type { :intraday }
       position_type { :long }
       quantity { 1 }

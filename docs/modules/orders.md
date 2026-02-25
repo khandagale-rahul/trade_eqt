@@ -32,8 +32,8 @@ Automated order lifecycle management — from strategy-driven creation through b
 |------|-------------|-------------|-----------------|
 | `market` | `MARKET` | Executes at current market price | quantity |
 | `limit` | `LIMIT` | Executes at specified price or better | quantity, price |
+| `sl` | `SL` | Triggers at a price, then executes at limit | quantity, trigger_price, price |
 | `sl_m` | `SL-M` | Triggers at a price, then executes as market | quantity, trigger_price |
-| ~~`sl`~~ | ~~`SL`~~ | ~~Triggers at a price, then executes at limit~~ | *Not yet active (commented out)* |
 
 ### Product Types
 
@@ -149,8 +149,10 @@ EntryExecutionJob (inherits BaseExecutionJob)
   ├── EntryOrderCreator.call(...)
   │   ├── locks execution record (pessimistic)
   │   ├── enforces daily_max_entry cap
+  │   ├── prefetches LTPs from Redis if entry_order_type ∈ {limit, sl, sl_m}
   │   └── Order.find_or_create_by(...) for each instrument
-  │       order_type: market, product_type: intraday, transaction_type: buy
+  │       order_type: strategy.entry_order_type, product_type: intraday, transaction_type: buy
+  │       price/trigger_price set based on LTP + entry_order_type (see EntryOrderCreator)
   │
   └── for each new order: PlaceService.call(order)
       ├── validates order (pending? no broker_order_id? valid?)
@@ -197,11 +199,12 @@ CreateStopLossJob
   ├── checks: no active exit order already exists for this instrument+execution
   │
   ├── StopLossOrderCreator.call(entry_order)
-  │   ├── trigger_price = avg_price × (1 − stop_loss_pct / 100)  [long]
-  │   │                 = avg_price × (1 + stop_loss_pct / 100)  [short]
-  │   ├── rounds to tick size (floor for long, ceil for short)
+  │   ├── sl_level = avg_price × (1 − stop_loss_pct / 100)  [long]
+  │   │            = avg_price × (1 + stop_loss_pct / 100)  [short]
+  │   ├── rounds sl_level to tick size (floor for long, ceil for short)
+  │   ├── sets price/trigger based on strategy.exit_order_type (market/limit/sl_m/sl)
   │   └── Order.find_or_create_by(execution, instrument, exit_txn_type, stop_loss: true)
-  │       order_type: sl_m, trigger_price: ..., quantity: filled_quantity
+  │       quantity: filled_quantity
   │
   └── PlaceService.call(sl_order)
       └── on failure: logs + Sentry, does NOT re-raise
@@ -215,7 +218,8 @@ ScanExitRuleJob (next cron cycle)
   │
   ├── recover_pending_sl_orders(execution)  ← retries any pending SL orders
   │
-  ├── instruments_pending_exit  ← instruments with completed entry but no active exit
+  ├── instruments_pending_exit  ← instruments with completed entry but no active rule-based exit
+  │                                (SL-only orders do NOT block exit scanning)
   │
   ├── evaluates exit_rule against those instruments
   │
@@ -223,12 +227,16 @@ ScanExitRuleJob (next cron cycle)
 
 ExitExecutionJob → ExitOrderCreator.call(...)
   │
+  ├── prefetches LTPs from Redis if exit_order_type ∈ {limit, sl, sl_m}
+  │
   ├── for each instrument:
   │   ├── if active SL order exists → ConvertToMarketService
   │   │   ├── modify at broker: order_type → MARKET, trigger_price: 0
   │   │   └── update local: order_type: :market, trigger_price: nil
   │   │
   │   └── else → Order.find_or_create_by(exit_txn_type, parent_order: entry_order)
+  │       order_type: strategy.exit_order_type
+  │       price/trigger set from LTP + exit_order_type (see ExitOrderCreator)
   │       └── PlaceService.call(exit_order)
   │
   └── Zerodha postback → completed → trade settled
@@ -267,7 +275,7 @@ SyncTradesJob (triggered after filled_quantity increases)
 
 **Enums**:
 - `transaction_type`: buy: 1, sell: 2
-- `order_type`: market: 1, limit: 2, sl_m: 4 *(sl: 3 commented out)*
+- `order_type`: market: 1, limit: 2, sl: 3, sl_m: 4
 - `product_type`: intraday: 1 *(delivery: 2 commented out)*
 - `validity`: day: 1, ioc: 2 *(ttl: 3 commented out)*
 - `exchange`: nse: 1, bse: 2
@@ -275,8 +283,8 @@ SyncTradesJob (triggered after filled_quantity increases)
 **Validations**:
 - `transaction_type, order_type, product_type, quantity, exchange, validity` — required
 - `quantity` — integer, > 0
-- `price` — required when `order_type_limit?`
-- `trigger_price` — required when `order_type_sl_m?`
+- `price` — required when `order_type_limit?` or `order_type_sl?`
+- `trigger_price` — required when `order_type_sl_m?` or `order_type_sl?`
 - `disclosed_quantity` — >= 0, allow nil
 - `tag` — max 20 characters (Zerodha limit: 20 alphanumeric chars)
 
@@ -365,34 +373,64 @@ Creates entry orders for matched instruments.
 - Acquires pessimistic lock on the execution record
 - Enforces `strategy.daily_max_entry` cap (default: 5)
 - **Quantity mode dispatch**: behavior depends on `strategy.quantity_mode`:
-  - `fixed` — uses `strategy.quantity` directly; no LTP fetch required
+  - `fixed` — uses `strategy.quantity` directly; LTP still fetched if order type requires it
   - `margin_based` — fetches LTP from Redis (`ltp:{instrument_id}`), computes `qty = floor(max_margin_per_order / ltp)`. Skips order if LTP unavailable or `qty <= 0`
   - `margin_capped` — fetches LTP, computes `qty = min(strategy.quantity, floor(max_margin_per_order / ltp))`. Skips order if LTP unavailable or `qty <= 0`
+- **Price/trigger by `entry_order_type`** (all require LTP from Redis; skips order if unavailable):
+
+  | Type | Long (BUY) | Short (SELL) |
+  |------|-----------|--------------|
+  | `market` | — | — |
+  | `limit` | `price = ltp × 1.001` (rounded down to tick) | `price = ltp × 0.999` (rounded up to tick) |
+  | `sl_m` | `trigger = ltp × 1.001` (rounded up) | `trigger = ltp × 0.999` (rounded down) |
+  | `sl` | `trigger = ltp × 1.001`; `price = trigger × 1.001` (both rounded up) | `trigger = ltp × 0.999`; `price = trigger × 0.999` (both rounded down) |
+
 - Uses `find_or_create_by` + `RecordNotUnique` rescue for idempotency
 - Returns only newly created orders (skips duplicates)
 
 ### Orders::ExitOrderCreator (`app/services/orders/exit_order_creator.rb`)
 
-Creates exit orders or converts existing SL orders.
+Creates rule-based exit orders or converts existing SL orders when exit rules fire.
 
 **Key behaviors**:
 - Acquires pessimistic lock on the execution record
 - If an active SL order exists for the instrument → calls `ConvertToMarketService` instead of creating a new exit order
 - Links exit order to its entry order via `parent_order`
-- Derives `transaction_type` from entry order (buy→sell, sell→buy), not from `strategy.exit_transaction_type`
-- Derives `order_type`, `product_type`, `user`, and `api_configuration` from the entry order (not the strategy)
+- Derives `transaction_type` from entry order (buy→sell, sell→buy)
+- Uses `strategy.exit_order_type` for the exit order type (not copied from entry order)
+- **Price/trigger by `exit_order_type`** (limit/sl/sl_m require LTP from Redis; skips order if unavailable):
+
+  | Type | Long exit (SELL) | Short exit (BUY) |
+  |------|-----------------|-----------------|
+  | `market` | — | — |
+  | `limit` | `price = ltp × 0.999` | `price = ltp × 1.001` |
+  | `sl_m` | `trigger = ltp × 0.999` | `trigger = ltp × 1.001` |
+  | `sl` | `trigger = ltp × 0.999`; `price = trigger × 0.995` | `trigger = ltp × 1.001`; `price = trigger × 1.005` |
+
+  All values rounded to 2 decimal places (no tick-size rounding on rule exits).
+
+- `product_type`, `user`, and `api_configuration` are copied from the entry order
 - Uses `find_or_create_by` for idempotency
 
 ### Orders::StopLossOrderCreator (`app/services/orders/stop_loss_order_creator.rb`)
 
 Creates a stop-loss exit order after an entry order completes.
 
-**Trigger price calculation**:
+**SL level calculation** (the price/trigger anchor):
 - Long: `average_price × (1 − stop_loss_percentage / 100)`, floored to tick size
 - Short: `average_price × (1 + stop_loss_percentage / 100)`, ceiled to tick size
 - Falls back to 2-decimal rounding if tick size is unavailable
 
-**Order attributes**: `order_type: sl_m`, `stop_loss: true`, `quantity: filled_quantity` (from entry order), `tag: "SL{strategy_id}"`
+**Price/trigger by `exit_order_type`**:
+
+| Type | trigger_price | price |
+|------|--------------|-------|
+| `market` | — | — |
+| `limit` | — | `sl_level` |
+| `sl_m` | `sl_level` | — |
+| `sl` | `sl_level` | Long: `sl_level × 0.995`; Short: `sl_level × 1.005` |
+
+**Other order attributes**: `stop_loss: true`, `quantity: filled_quantity` (from entry order)
 
 ### Orders::StopLoss::ConvertToMarketService (`app/services/orders/stop_loss/convert_to_market_service.rb`)
 
@@ -553,11 +591,12 @@ Entry order completes
       ├── guard: no active exit order already exists
       │
       ├── StopLossOrderCreator
-      │   ├── calculate trigger_price from avg_price ± stop_loss_percentage
-      │   └── create SL-M order (stop_loss: true, parent_order: entry_order)
+      │   ├── calculate sl_level from avg_price ± stop_loss_percentage (tick-rounded)
+      │   ├── set price/trigger based on strategy.exit_order_type (market/limit/sl_m/sl)
+      │   └── create SL order (stop_loss: true, parent_order: entry_order)
       │
       └── PlaceService.call(sl_order)
-          ├── success: SL-M order is TRIGGER PENDING on exchange
+          ├── success: order is TRIGGER PENDING (sl_m/sl) or OPEN (limit) on exchange
           └── failure: order stays "pending" in DB
                        → recovered by ScanExitRuleJob.recover_pending_sl_orders
 ```
@@ -650,10 +689,6 @@ The following items are areas where the current implementation may need attentio
    - If an entry order is partially filled and squared off, the SL order (if any) remains on the exchange targeting the original quantity
 
 3. **Short selling constraints**: The system supports `position_type: :short`, but intraday short selling on equity (MIS) has delivery risk if not squared off. When `delivery` product type is activated, short selling semantics will differ (no short selling allowed with CNC for equity).
-
-4. **After-Market Orders (AMO)**: The adapter sends `variety: "regular"` by default. AMO support exists in the `StatusMapper` (`AMO REQ RECEIVED → placed`) but there is no mechanism to create AMO orders or handle their distinct lifecycle (queued overnight, placed at market open).
-
-5. **Exchange selection**: The exchange is derived directly from `instrument.exchange` (flattened schema — each `Instrument` record is exchange-specific). There is no fallback logic. However, there is no validation that the instrument is actively traded on its listed exchange at the time of order placement.
 
 6. **Token expiry mid-session**: If the Zerodha access token expires during the trading day (tokens last one day), all pending order operations will fail. The system logs a warning and skips, but:
    - Active SL orders on the exchange are unaffected (they are already placed)
