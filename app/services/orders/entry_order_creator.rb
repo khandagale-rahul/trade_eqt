@@ -17,7 +17,7 @@ module Orders
       orders = []
 
       @execution.with_lock do
-        today_entry_count = @execution.orders.where(transaction_type: @strategy.entry_transaction_type).count
+        today_entry_count = @execution.orders.not_failed.where(transaction_type: @strategy.entry_transaction_type).count
         remaining_slots = @strategy.daily_max_entry - today_entry_count
 
         return orders if remaining_slots <= 0
