@@ -53,7 +53,7 @@ class Orders::AdjustExitQuantityJob
     return nil unless entry_order.strategies_execution
 
     entry_order.strategies_execution.exit_orders
-      .where(instrument_id: entry_order.instrument_id)
+      .where(instrument_id: entry_order.instrument_id, stop_loss: true)
       .where(status: %w[pending placed open trigger_pending])
       .first
   end
@@ -81,8 +81,11 @@ class Orders::AdjustExitQuantityJob
       job_logger.info({ message: "SL quantity modified at broker", sl_order_id: sl_order.id, quantity: new_quantity })
     else
       # "placed" status: brief window between broker ack and exchange confirmation.
-      # Skip — next fill postback will re-trigger this job.
-      job_logger.info({ message: "SL in placed state, skipping quantity adjustment", sl_order_id: sl_order.id })
+      # Reschedule so the adjustment runs once the SL reaches trigger_pending/open.
+      # Using perform_in instead of relying on a subsequent fill postback because
+      # this may be the final fill (COMPLETE) with no further postbacks coming.
+      self.class.perform_in(10.seconds, entry_order.id)
+      job_logger.info({ message: "SL in placed state — rescheduled adjustment", sl_order_id: sl_order.id, entry_order_id: entry_order.id })
     end
   rescue Orders::ModifyService::ModificationError => e
     job_logger.warn({ message: "SL modification failed", sl_order_id: sl_order.id, error: e.message })
