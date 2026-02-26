@@ -5,25 +5,34 @@ module Orders
 
       EXCHANGE_STATUSES = %w[placed open trigger_pending].freeze
 
-      def self.call(order:)
-        new(order).call
+      def self.call(order:, quantity: nil)
+        new(order, quantity).call
       end
 
-      def initialize(order)
+      def initialize(order, quantity = nil)
         @order = order
+        @quantity = quantity
       end
 
       def call
         if on_exchange?
-          result = adapter.modify_order(@order, { order_type: :market, trigger_price: 0 })
+          params = { order_type: :market, trigger_price: 0 }
+          params[:quantity] = @quantity if quantity_adjustment?
+          result = adapter.modify_order(@order, params)
           raise ConversionError, result[:message] unless result[:success]
         end
 
-        @order.update!(order_type: :market, trigger_price: nil)
+        update_attrs = { order_type: :market, trigger_price: nil }
+        update_attrs[:quantity] = @quantity if quantity_adjustment?
+        @order.update!(update_attrs)
         @order
       end
 
       private
+
+      def quantity_adjustment?
+        !@quantity.nil? && @quantity != @order.quantity
+      end
 
       def on_exchange?
         EXCHANGE_STATUSES.include?(@order.status)

@@ -5,7 +5,14 @@ class Orders::AdjustExitQuantityJob
   queue_as :order_processing
   sidekiq_options retry: 3, backtrace: true
 
-  def perform(entry_order_id)
+  MAX_PLACED_RETRIES = 20
+
+  def perform(entry_order_id, custom_retries_count = 0)
+    if custom_retries_count > MAX_PLACED_RETRIES
+      job_logger.error({ message: "Max retries(#{MAX_PLACED_RETRIES}) exceeded for placed SL order", entry_order_id: entry_order_id })
+      return
+    end
+
     entry_order = Order.find(entry_order_id)
 
     unless eligible?(entry_order)
@@ -23,7 +30,7 @@ class Orders::AdjustExitQuantityJob
     if sl_order.nil?
       create_and_place_sl(entry_order)
     else
-      adjust_sl_quantity(sl_order, entry_order)
+      adjust_sl_quantity(sl_order, entry_order, custom_retries_count)
     end
   rescue ActiveRecord::RecordNotFound
     job_logger.warn({ message: "Order not found", order_id: entry_order_id })
@@ -69,7 +76,7 @@ class Orders::AdjustExitQuantityJob
     Sentry.capture_exception(e) if defined?(Sentry)
   end
 
-  def adjust_sl_quantity(sl_order, entry_order)
+  def adjust_sl_quantity(sl_order, entry_order, placed_retry_count = 0)
     new_quantity = entry_order.filled_quantity
     return if sl_order.quantity == new_quantity
 
@@ -83,9 +90,9 @@ class Orders::AdjustExitQuantityJob
       # "placed" status: brief window between broker ack and exchange confirmation.
       # Reschedule so the adjustment runs once the SL reaches trigger_pending/open.
       # Using perform_in instead of relying on a subsequent fill postback because
-      # this may be the final fill (COMPLETE) with no further postbacks coming.
-      self.class.perform_in(10.seconds, entry_order.id)
-      job_logger.info({ message: "SL in placed state — rescheduled adjustment", sl_order_id: sl_order.id, entry_order_id: entry_order.id })
+      # this may be the final fill (COMPLETE) with no further postback coming.
+      self.class.perform_in(2.seconds, entry_order.id, placed_retry_count + 1)
+      job_logger.info({ message: "SL in placed state — rescheduled adjustment", sl_order_id: sl_order.id, entry_order_id: entry_order.id, retry_count: placed_retry_count + 1 })
     end
   rescue Orders::ModifyService::ModificationError => e
     job_logger.warn({ message: "SL modification failed", sl_order_id: sl_order.id, error: e.message })

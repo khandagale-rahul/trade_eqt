@@ -1,6 +1,7 @@
 class RenameOrderTypeOnStrategies < ActiveRecord::Migration[8.1]
   def up
     rename_column :strategies, :order_type, :entry_order_type
+    change_column_null :strategies, :entry_order_type, false
     change_column_default :strategies, :entry_order_type, 2  # limit
     add_column :strategies, :exit_order_type, :integer
     execute "UPDATE strategies SET exit_order_type = 4 WHERE exit_order_type IS NULL"

@@ -232,9 +232,11 @@ ExitExecutionJob → ExitOrderCreator.call(...)
   ├── prefetches LTPs from Redis if exit_order_type ∈ {limit, sl, sl_m}
   │
   ├── for each instrument:
-  │   ├── if active SL order exists → ConvertToMarketService
+  │   ├── if active SL order exists → ConvertToMarketService(quantity: entry_order.filled_quantity)
   │   │   ├── modify at broker: order_type → MARKET, trigger_price: 0
+  │   │   │   (+ quantity if filled_quantity ≠ SL order quantity)
   │   │   └── update local: order_type: :market, trigger_price: nil
+  │   │       (+ quantity if filled_quantity ≠ SL order quantity)
   │   │
   │   └── else → Order.find_or_create_by(exit_txn_type, parent_order: entry_order)
   │       order_type: strategy.exit_order_type
@@ -436,9 +438,13 @@ Creates a stop-loss exit order after an entry order completes.
 
 ### Orders::StopLoss::ConvertToMarketService (`app/services/orders/stop_loss/convert_to_market_service.rb`)
 
-Converts an active SL order to a market order (when exit rules match before stop-loss triggers).
+Converts an active SL order to a market order (when exit rules match before stop-loss triggers). Optionally resizes the order quantity in the same operation.
 
-**Flow**: if on exchange (`placed/open/trigger_pending`) → modify at broker (`order_type: MARKET, trigger_price: 0`) → update local order: `order_type: :market`, `trigger_price: nil`. Note: `stop_loss` flag is **not** cleared locally — the order remains associated with the SL slot.
+**Signature**: `call(order:, quantity: nil)`
+
+**Flow**: if on exchange (`placed/open/trigger_pending`) → modify at broker (`order_type: MARKET, trigger_price: 0`; also includes `quantity` if it differs from the current SL order quantity) → update local order: `order_type: :market`, `trigger_price: nil` (plus `quantity` if adjusted). Note: `stop_loss` flag is **not** cleared locally — the order remains associated with the SL slot.
+
+**Quantity adjustment**: only applied when `quantity` is non-nil **and** differs from `sl_order.quantity`. This allows `ExitOrderCreator` to atomically resize the SL to match `entry_order.filled_quantity` during the conversion, avoiding a separate `AdjustExitQuantityJob` step.
 
 ### Orders::PostbackHandler (`app/services/orders/postback_handler.rb`)
 
@@ -512,7 +518,7 @@ All order jobs run on the `order_processing` Sidekiq queue.
 | `Orders::CreateStopLossJob` | order_processing | **false** | none | Creates and places SL order after entry fill |
 | `Orders::ProcessPostbackJob` | order_processing | 3 | none | Processes broker postback data |
 | `Orders::SyncTradesJob` | order_processing | 3 | none | Syncs trade records from broker |
-| `Orders::AdjustExitQuantityJob` | order_processing | 3 | none | Adjusts SL order quantity as entry fills arrive; reschedules itself if SL is in `placed` state |
+| `Orders::AdjustExitQuantityJob` | order_processing | 3 | none | Adjusts SL order quantity as entry fills arrive; reschedules itself (2s delay, max 20 retries) if SL is in `placed` state |
 | `Orders::CancelParentEntryJob` | order_processing | 3 | none | Cancels parent entry order when exit completes (partially filled entries) |
 | `Orders::SyncFromBrokerJob` | order_processing | default | until_executed (global) | Polls broker for all active orders (cron) |
 
@@ -606,13 +612,14 @@ Entry order completes
 
 ### SL-to-Market Conversion
 
-When exit rules match an instrument that already has an active SL order, the system converts the SL order to a market order rather than creating a second exit:
+When exit rules match an instrument that already has an active SL order, the system converts the SL order to a market order rather than creating a second exit. The conversion also atomically resizes the SL order to `entry_order.filled_quantity` if the quantity has drifted (e.g., due to partial fills).
 
 ```
 ExitOrderCreator detects active SL order
-  └── ConvertToMarketService
-      ├── if on exchange: modify order at broker (order_type → MARKET, trigger_price: 0)
-      └── update local: order_type: :market, trigger_price: nil
+  └── ConvertToMarketService(quantity: entry_order.filled_quantity)
+      ├── if on exchange: modify order at broker
+      │   (order_type → MARKET, trigger_price: 0[, quantity if changed])
+      └── update local: order_type: :market, trigger_price: nil[, quantity if changed]
           (stop_loss flag is NOT cleared — order retains its SL identity)
 ```
 
@@ -682,7 +689,7 @@ The following items are areas where the current implementation may need attentio
 
 ### Currently Not Handled
 
-1. **Partial fills**: The system reacts to every fill increment. The `Order` model's `after_commit` callback fires whenever `filled_quantity` increases (via `saved_change_to_filled_quantity?`), enqueuing `AdjustExitQuantityJob`. The job is the single source of truth for SL lifecycle: if no active SL order (`stop_loss: true`) exists it creates one (via `StopLossOrderCreator`) with `quantity: filled_quantity`; if one already exists it adjusts its quantity to match the current `filled_quantity` — updating the record directly for `pending` SL orders, calling `ModifyService` for `open`/`trigger_pending` ones. When the SL order is in the transient `placed` state (broker-acknowledged but not yet exchange-confirmed), the job reschedules itself with a 10-second delay rather than skipping, because the fill that triggered the job may be the final one (COMPLETE) with no further postback coming. Remaining gaps:
+1. **Partial fills**: The system reacts to every fill increment. The `Order` model's `after_commit` callback fires whenever `filled_quantity` increases (via `saved_change_to_filled_quantity?`), enqueuing `AdjustExitQuantityJob`. The job is the single source of truth for SL lifecycle: if no active SL order (`stop_loss: true`) exists it creates one (via `StopLossOrderCreator`) with `quantity: filled_quantity`; if one already exists it adjusts its quantity to match the current `filled_quantity` — updating the record directly for `pending` SL orders, calling `ModifyService` for `open`/`trigger_pending` ones. When the SL order is in the transient `placed` state (broker-acknowledged but not yet exchange-confirmed), the job reschedules itself via `perform_in(2.seconds, entry_order_id, retry_count + 1)` rather than skipping, because the fill that triggered the job may be the final one (COMPLETE) with no further postback coming. Retries are capped at `MAX_PLACED_RETRIES = 20` (≈40s total); after that, the job logs an error and stops. Remaining gaps:
    - If the SL order is already `trigger_pending` or `open` when a further fill arrives, `ModifyService` calls the broker to adjust quantity. If that modification is rejected (e.g., the SL triggered simultaneously), the error is caught and logged as a warning — the SL executes at its original quantity.
    - A partially filled entry that is subsequently cancelled retains a correctly sized SL order targeting `filled_quantity`, but there is no automated workflow to cancel that SL or notify the user that the position is now effectively closed by cancellation rather than by a rule-driven exit.
 

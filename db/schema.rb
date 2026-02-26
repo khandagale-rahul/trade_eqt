@@ -187,7 +187,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_25_100001) do
     t.datetime "created_at", null: false
     t.integer "daily_max_entry", default: 5, null: false
     t.text "description"
-    t.integer "entry_order_type", default: 2
+    t.integer "entry_order_type", default: 2, null: false
     t.text "entry_rule"
     t.integer "exit_order_type", default: 3, null: false
     t.text "exit_rule"
@@ -195,7 +195,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_25_100001) do
     t.string "name"
     t.integer "position_type", default: 1, null: false
     t.string "pre_scan_type"
-    t.integer "product_type"
+    t.integer "product_type", null: false
     t.integer "quantity"
     t.integer "quantity_mode", default: 1, null: false
     t.time "run_screener_at"

@@ -52,10 +52,16 @@ RSpec.describe Orders::StopLoss::ConvertToMarketService do
         allow(adapter).to receive(:modify_order).and_return(modify_response)
       end
 
-      it "calls modify_order on the adapter" do
+      it "calls modify_order with order_type and trigger_price only when quantity matches" do
         expect(adapter).to receive(:modify_order).with(sl_order, { order_type: :market, trigger_price: 0 })
 
-        described_class.call(order: sl_order)
+        described_class.call(order: sl_order, quantity: sl_order.quantity)
+      end
+
+      it "includes quantity in modify_order when it differs from current SL quantity" do
+        expect(adapter).to receive(:modify_order).with(sl_order, { order_type: :market, trigger_price: 0, quantity: 10 })
+
+        described_class.call(order: sl_order, quantity: 10)
       end
 
       it "updates order_type to market in DB" do
@@ -68,6 +74,19 @@ RSpec.describe Orders::StopLoss::ConvertToMarketService do
         described_class.call(order: sl_order)
 
         expect(sl_order.reload.trigger_price).to be_nil
+      end
+
+      it "updates quantity in DB when it differs from current SL quantity" do
+        described_class.call(order: sl_order, quantity: 10)
+
+        expect(sl_order.reload.quantity).to eq(10)
+      end
+
+      it "does not update quantity in DB when it matches current SL quantity" do
+        original_quantity = sl_order.quantity
+        described_class.call(order: sl_order, quantity: original_quantity)
+
+        expect(sl_order.reload.quantity).to eq(original_quantity)
       end
 
       it "returns the updated order" do
