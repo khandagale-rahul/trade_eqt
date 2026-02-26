@@ -10,7 +10,7 @@ class Strategy < ApplicationRecord
   enum :exit_order_type, Order.order_types, prefix: true
   enum :product_type, Order.product_types, prefix: true
   enum :position_type, { long: 1, short: 2 }
-  enum :quantity_mode, { margin_based: 1, fixed: 2, margin_capped: 3 }
+  enum :quantity_mode, { margin_based: 1, fixed: 2, margin_capped: 3 }, prefix: true
 
   has_one :pre_rule_execution, -> { where(system_tag: "pre_rule", executed_raw_rule: "na") },
           class_name: "RuleExecution",
@@ -58,10 +58,10 @@ class Strategy < ApplicationRecord
   validates :quantity,
             presence: true,
             numericality: { greater_than: 0, only_integer: true },
-            if: -> { active_mode? && (fixed? || margin_capped?) }
+            if: -> { active_mode? && (quantity_mode_fixed? || quantity_mode_margin_capped?) }
   validates :max_margin_per_order,
             presence: true,
-            if: -> { active_mode? && (margin_based? || margin_capped?) }
+            if: -> { active_mode? && (quantity_mode_margin_based? || quantity_mode_margin_capped?) }
   validates :max_margin_per_order,
             numericality: { greater_than: 0 },
             allow_nil: true
@@ -144,9 +144,9 @@ class Strategy < ApplicationRecord
   end
 
   def clear_redundant_quantity_data
-    if fixed?
+    if quantity_mode_fixed?
       self.max_margin_per_order = nil
-    elsif margin_based?
+    elsif quantity_mode_margin_based?
       self.quantity = nil
     end
     # margin_capped keeps both

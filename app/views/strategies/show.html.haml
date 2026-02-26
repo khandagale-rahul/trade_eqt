@@ -96,11 +96,11 @@
                 %tr
                   %th Quantity Mode:
                   %td= @strategy.quantity_mode&.humanize
-                - unless @strategy.margin_based?
+                - unless @strategy.quantity_mode_margin_based?
                   %tr
                     %th Quantity:
                     %td= @strategy.quantity
-                - unless @strategy.fixed?
+                - unless @strategy.quantity_mode_fixed?
                   %tr
                     %th Max Margin Per Order:
                     %td= @strategy.max_margin_per_order || "Not Set"

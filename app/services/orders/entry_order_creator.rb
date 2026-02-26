@@ -23,10 +23,10 @@ module Orders
         return orders if remaining_slots <= 0
 
         instruments = load_instruments(@instrument_ids.first(remaining_slots))
-        needs_ltp = @strategy.entry_order_type_limit? ||
-                    @strategy.entry_order_type_sl?    ||
-                    @strategy.entry_order_type_sl_m?
-        prefetch_ltps(instruments.map(&:id)) unless @strategy.fixed? && !needs_ltp
+
+        if !@strategy.quantity_mode_fixed? || needs_ltp?
+          prefetch_ltps(instruments.map(&:id))
+        end
 
         instruments.each do |instrument|
           order = create_order(instrument)
@@ -58,15 +58,15 @@ module Orders
       return nil if quantity.nil?
 
       ltp = nil
-      if needs_ltp_for_entry?
+      if needs_ltp?
         ltp = @ltps&.fetch(instrument.id, nil)
         return nil if ltp.nil?
       end
 
       order = Order.find_or_create_by(order_attrs) do |new_order|
         new_order.rule_executions_instrument = rule_exec_instrument
-        new_order.order_type = @strategy.entry_order_type || :limit
-        new_order.product_type = @strategy.product_type || :intraday
+        new_order.order_type = @strategy.entry_order_type
+        new_order.product_type = @strategy.product_type
         new_order.quantity = quantity
         new_order.exchange = instrument.exchange
         new_order.validity = "day"
@@ -99,9 +99,9 @@ module Orders
     end
 
     def adjusted_quantity(instrument)
-      if @strategy.fixed?
+      if @strategy.quantity_mode_fixed?
         @strategy.quantity
-      elsif @strategy.margin_based?
+      elsif @strategy.quantity_mode_margin_based?
         ltp = fetch_ltp(instrument)
         return nil if ltp.nil?
 
@@ -112,7 +112,7 @@ module Orders
         end
 
         qty
-      elsif @strategy.margin_capped?
+      elsif @strategy.quantity_mode_margin_capped?
         ltp = fetch_ltp(instrument)
         return nil if ltp.nil?
 
@@ -140,7 +140,7 @@ module Orders
       ltp
     end
 
-    def needs_ltp_for_entry?
+    def needs_ltp?
       @strategy.entry_order_type_limit? ||
       @strategy.entry_order_type_sl?    ||
       @strategy.entry_order_type_sl_m?

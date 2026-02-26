@@ -361,7 +361,8 @@ RSpec.describe Orders::ExitOrderCreator do
       end
 
       it "converts the SL order to market" do
-        expect(Orders::StopLoss::ConvertToMarketService).to receive(:call).with(order: sl_order)
+        expect(Orders::StopLoss::ConvertToMarketService).to receive(:call)
+          .with(order: sl_order, quantity: entry_order.filled_quantity)
 
         described_class.call(
           execution: execution,
@@ -382,6 +383,60 @@ RSpec.describe Orders::ExitOrderCreator do
         )
 
         expect(result).to be_empty
+      end
+
+      context "when entry order is still active (partially filled)" do
+        before do
+          entry_order.update!(status: "open", filled_quantity: 5, quantity: 10)
+        end
+
+        it "cancels the entry order before converting SL to market" do
+          expect(Orders::CancelService).to receive(:call).with(order: entry_order).ordered
+          expect(Orders::StopLoss::ConvertToMarketService).to receive(:call)
+            .with(order: sl_order, quantity: 5).ordered
+
+          described_class.call(
+            execution: execution,
+            strategy: strategy,
+            rule_execution_id: rule_execution.id,
+            instrument_ids: [ instrument.id ]
+          )
+        end
+      end
+
+      context "when entry order is already completed" do
+        it "does not cancel the entry order" do
+          expect(Orders::CancelService).not_to receive(:call)
+          allow(Orders::StopLoss::ConvertToMarketService).to receive(:call)
+
+          described_class.call(
+            execution: execution,
+            strategy: strategy,
+            rule_execution_id: rule_execution.id,
+            instrument_ids: [ instrument.id ]
+          )
+        end
+      end
+
+      context "when entry cancellation fails" do
+        before do
+          entry_order.update!(status: "open", filled_quantity: 5, quantity: 10)
+        end
+
+        it "still converts the SL order to market" do
+          allow(Orders::CancelService).to receive(:call)
+            .and_raise(Orders::CancelService::CancellationError, "broker error")
+
+          expect(Orders::StopLoss::ConvertToMarketService).to receive(:call)
+            .with(order: sl_order, quantity: 5)
+
+          described_class.call(
+            execution: execution,
+            strategy: strategy,
+            rule_execution_id: rule_execution.id,
+            instrument_ids: [ instrument.id ]
+          )
+        end
       end
     end
 

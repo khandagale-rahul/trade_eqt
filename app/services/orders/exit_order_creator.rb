@@ -1,5 +1,7 @@
 module Orders
   class ExitOrderCreator
+    include Loggable
+
     def self.call(execution:, strategy:, rule_execution_id:, instrument_ids:)
       new(execution, strategy, rule_execution_id, instrument_ids).call
     end
@@ -16,9 +18,7 @@ module Orders
         instruments = load_instruments(@instrument_ids)
         entry_orders = preload_entry_orders
 
-        prefetch_ltps(instruments.map(&:id)) if @strategy.exit_order_type_limit? ||
-                                                @strategy.exit_order_type_sl?    ||
-                                                @strategy.exit_order_type_sl_m?
+        prefetch_ltps(instruments.map(&:id)) if needs_ltp?
 
         instruments.filter_map do |instrument|
           create_order(instrument, entry_orders[instrument.id])
@@ -28,6 +28,12 @@ module Orders
 
     private
 
+    def needs_ltp?
+      @strategy.exit_order_type_limit? ||
+      @strategy.exit_order_type_sl?    ||
+      @strategy.exit_order_type_sl_m?
+    end
+
     def create_order(instrument, entry_order)
       active_sl_order = @execution.exit_orders
         .where(instrument_id: instrument.id)
@@ -35,7 +41,7 @@ module Orders
         .first
 
       if active_sl_order
-        convert_sl_to_market(active_sl_order)
+        convert_sl_to_market(active_sl_order, entry_order)
         return nil
       end
 
@@ -53,10 +59,8 @@ module Orders
         transaction_type: entry_order.transaction_type_buy? ? "sell" : "buy"
       }
 
-      exit_type = @strategy.exit_order_type&.to_sym || :market
-
       ltp = nil
-      if %i[limit sl sl_m].include?(exit_type)
+      if needs_ltp?
         ltp = fetch_ltp(instrument.id)
         return nil if ltp.nil?
       end
@@ -69,11 +73,11 @@ module Orders
         new_order.exchange = instrument.exchange
         new_order.validity = "day"
         new_order.parent_order = entry_order
-        new_order.price = calculate_exit_limit_price(ltp, entry_order) if exit_type == :limit
-        if %i[sl sl_m].include?(exit_type)
+        new_order.price = calculate_exit_limit_price(ltp, entry_order) if @strategy.exit_order_type_limit?
+        if @strategy.exit_order_type_sl? || @strategy.exit_order_type_sl_m?
           trigger = calculate_exit_trigger_price(ltp, entry_order)
           new_order.trigger_price = trigger
-          new_order.price = calculate_exit_sl_price(trigger, entry_order) if exit_type == :sl
+          new_order.price = calculate_exit_sl_price(trigger, entry_order) if @strategy.exit_order_type_sl?
         end
       end
 
@@ -85,9 +89,21 @@ module Orders
       nil
     end
 
-    def convert_sl_to_market(sl_order)
-      Orders::StopLoss::ConvertToMarketService.call(order: sl_order)
+    def convert_sl_to_market(sl_order, entry_order)
+      cancel_entry_order_if_active(entry_order)
+      entry_order.reload
+
+      Orders::StopLoss::ConvertToMarketService.call(order: sl_order, quantity: entry_order.filled_quantity)
     rescue => e
+      Sentry.capture_exception(e) if defined?(Sentry)
+    end
+
+    def cancel_entry_order_if_active(entry_order)
+      return unless entry_order.status.in?(%w[placed open trigger_pending])
+
+      Orders::CancelService.call(order: entry_order)
+    rescue Orders::CancelService::CancellationError => e
+      logger.error("[ExitOrderCreator] Failed to cancel entry order #{entry_order.id}: #{e.message}")
       Sentry.capture_exception(e) if defined?(Sentry)
     end
 
