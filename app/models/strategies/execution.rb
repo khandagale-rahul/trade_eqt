@@ -30,7 +30,7 @@ class Strategies::Execution < ApplicationRecord
       .select(:instrument_id)
 
     Instrument.where(
-      id: entry_orders.where(status: "completed").select(:instrument_id)
+      id: entry_orders.where("status = 'completed' OR (status = 'cancelled' AND filled_quantity > 0)").select(:instrument_id)
     ).where.not(id: active_rule_exit_ids)
      .where.not(id: completed_exit_ids)
   end

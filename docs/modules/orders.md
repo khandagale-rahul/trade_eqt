@@ -311,7 +311,7 @@ SyncTradesJob (triggered after filled_quantity increases)
 - `paired_order` — returns parent or first child (the other side of the trade)
 - `realized_pnl` — `(sell_avg - buy_avg) × min(buy_filled, sell_filled)`
 
-**Unique Constraint**: `(strategies_execution_id, instrument_id, transaction_type)` WHERE `strategies_execution_id IS NOT NULL` — prevents duplicate orders at the database level.
+**Unique Constraint**: `(strategies_execution_id, instrument_id, transaction_type)` WHERE `strategies_execution_id IS NOT NULL AND status NOT IN ('cancelled', 'rejected')` — prevents duplicate active orders at the database level while allowing re-creation after cancellation or rejection.
 
 ### Orders::StatusHistory (`app/models/orders/status_history.rb`)
 
@@ -667,11 +667,11 @@ Notifications are **not** sent in simulation mode or draft mode.
 
 ### Database-Level Duplicate Prevention
 
-Unique index on `(strategies_execution_id, instrument_id, transaction_type)` WHERE `strategies_execution_id IS NOT NULL` prevents duplicate orders even under race conditions.
+Unique index on `(strategies_execution_id, instrument_id, transaction_type)` WHERE `strategies_execution_id IS NOT NULL AND status NOT IN ('cancelled', 'rejected')` prevents duplicate active orders even under race conditions. Cancelled or rejected orders are excluded from the constraint, allowing re-creation.
 
 ### Application-Level Patterns
 
-- `Order.find_or_create_by` + check `previously_new_record?` — only returns newly created orders
+- `Order.not_failed.find_or_create_by` + check `previously_new_record?` — only returns newly created orders; scoped to exclude cancelled/rejected orders so new orders can be created after failures
 - `rescue ActiveRecord::RecordNotUnique` — gracefully handles concurrent creation attempts
 - Pessimistic locking on `Strategies::Execution` — serializes order creation within an execution
 - `PlaceService` validates `broker_order_id.blank?` — prevents double placement
@@ -689,7 +689,7 @@ The following items are areas where the current implementation may need attentio
 
 ### Currently Not Handled
 
-1. **Partial fills**: The system reacts to every fill increment. The `Order` model's `after_commit` callback fires whenever `filled_quantity` increases (via `saved_change_to_filled_quantity?`), enqueuing `AdjustExitQuantityJob`. The job is the single source of truth for SL lifecycle: if no active SL order (`stop_loss: true`) exists it creates one (via `StopLossOrderCreator`) with `quantity: filled_quantity`; if one already exists it adjusts its quantity to match the current `filled_quantity` — updating the record directly for `pending` SL orders, calling `ModifyService` for `open`/`trigger_pending` ones. When the SL order is in the transient `placed` state (broker-acknowledged but not yet exchange-confirmed), the job reschedules itself via `perform_in(2.seconds, entry_order_id, retry_count + 1)` rather than skipping, because the fill that triggered the job may be the final one (COMPLETE) with no further postback coming. Retries are capped at `MAX_PLACED_RETRIES = 20` (≈40s total); after that, the job logs an error and stops. Remaining gaps:
+1. **Partial fills**: The system reacts to every fill increment. The `Order` model's `after_commit` callback fires whenever `filled_quantity` increases (via `saved_change_to_filled_quantity?`), enqueuing `AdjustExitQuantityJob`. The job is the single source of truth for SL lifecycle: if no active SL order (`stop_loss: true`) exists it creates one (via `StopLossOrderCreator`) with `quantity: filled_quantity`; if one already exists it adjusts its quantity to match the current `filled_quantity` — updating the record directly for `pending` SL orders, calling `ModifyService` for `open`/`trigger_pending` ones. When the SL order is in the transient `placed` state (broker-acknowledged but not yet exchange-confirmed), the job reschedules itself via `perform_in(2.seconds, entry_order_id, retry_count + 1)` rather than skipping, because the fill that triggered the job may be the final one (COMPLETE) with no further postback coming. Retries are capped at `MAX_PLACED_RETRIES = 20` (≈40s total); after that, the job logs an error and stops. `instruments_pending_exit` includes partially-filled cancelled entries (`status = 'cancelled' AND filled_quantity > 0`) so exit rules can fire for those positions. Remaining gaps:
    - If the SL order is already `trigger_pending` or `open` when a further fill arrives, `ModifyService` calls the broker to adjust quantity. If that modification is rejected (e.g., the SL triggered simultaneously), the error is caught and logged as a warning — the SL executes at its original quantity.
    - A partially filled entry that is subsequently cancelled retains a correctly sized SL order targeting `filled_quantity`, but there is no automated workflow to cancel that SL or notify the user that the position is now effectively closed by cancellation rather than by a rule-driven exit.
 
@@ -704,11 +704,7 @@ The following items are areas where the current implementation may need attentio
    - New entry/exit orders cannot be placed until re-authentication
    - There is no automatic re-authentication or user alert specifically for token expiry
 
-7. **Multiple exit orders per entry**: The unique constraint is on `(execution, instrument, transaction_type)`. If both a regular exit order and a SL exit order exist for the same instrument, they share the same `transaction_type` (sell for long). The SL order has `stop_loss: true` to differentiate. However, the unique constraint only allows one non-SL exit order per instrument per execution. If a regular exit is cancelled and a new one needs to be created, `find_or_create_by` will find the cancelled one instead of creating a new one.
-
-8. **Order modification not used in automated flow**: `ModifyService` exists but is not called by any automated job or service. It is available for manual/UI-driven modifications only.
-
-9. **SL order quantity uses `filled_quantity`**: The SL order is created with `quantity: entry_order.filled_quantity`. If the entry order was partially filled, this is correct. But if additional fills arrive after the SL order is created, the SL quantity will be stale.
+7. **~~Multiple exit orders per entry~~** *(Fixed)*: The unique constraint on `(execution, instrument, transaction_type)` now excludes terminal statuses (`cancelled`, `rejected`). All three order creators (`EntryOrderCreator`, `ExitOrderCreator`, `StopLossOrderCreator`) use `Order.not_failed.find_or_create_by` so that cancelled/rejected orders are invisible to the idempotency check. A new order can be created after a previous one was cancelled or rejected.
 
 10. **Race between exit rule and SL trigger**: If the SL order triggers on the exchange at nearly the same time as the exit rule matches, the `ConvertToMarketService` may attempt to modify an order that has already been executed. The broker will reject the modification, and the `rescue` in `ExitOrderCreator` will swallow the error.
 

@@ -18,7 +18,7 @@ module Orders
         stop_loss:            true
       }
 
-      order = Order.find_or_create_by(order_attrs) do |new_order|
+      order = Order.not_failed.find_or_create_by(order_attrs) do |new_order|
         new_order.user              = @entry_order.user
         new_order.api_configuration = @entry_order.api_configuration
         new_order.strategy          = @strategy
