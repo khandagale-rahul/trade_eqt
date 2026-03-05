@@ -6,6 +6,7 @@ FactoryBot.define do
     entry_rule { "close('day', 1) > 100" }
     exit_rule { "close('day', 1) < 50" }
     quantity_mode { :fixed }
+    product_type { :intraday }
 
     trait :custom do
       pre_scan_type { "custom" }

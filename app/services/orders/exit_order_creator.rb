@@ -65,7 +65,7 @@ module Orders
         return nil if ltp.nil?
       end
 
-      order = Order.find_or_create_by(order_attrs) do |new_order|
+      order = Order.not_failed.find_or_create_by(order_attrs) do |new_order|
         new_order.rule_executions_instrument = rule_exec_instrument
         new_order.order_type = @strategy.exit_order_type
         new_order.product_type = entry_order.product_type

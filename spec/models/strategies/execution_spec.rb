@@ -40,11 +40,18 @@ RSpec.describe Strategies::Execution, type: :model do
       expect(execution.instruments_pending_exit).not_to include(instrument)
     end
 
-    it 'excludes instrument with cancelled entry order' do
+    it 'excludes instrument with cancelled entry order and zero filled quantity' do
       instrument = create(:instrument, :tradeable)
-      create(:order, :cancelled, **order_defaults, instrument: instrument)
+      create(:order, :cancelled, **order_defaults, instrument: instrument, filled_quantity: 0)
 
       expect(execution.instruments_pending_exit).not_to include(instrument)
+    end
+
+    it 'includes instrument with cancelled entry order and partial fill' do
+      instrument = create(:instrument, :tradeable)
+      create(:order, :cancelled, **order_defaults, instrument: instrument, filled_quantity: 5)
+
+      expect(execution.instruments_pending_exit).to include(instrument)
     end
 
     it 'excludes instrument with completed entry and active exit order' do
