@@ -96,6 +96,21 @@ module Orders
       Orders::StopLoss::ConvertToMarketService.call(order: sl_order, quantity: entry_order.filled_quantity)
     rescue => e
       Sentry.capture_exception(e) if defined?(Sentry)
+      logger.error("[ExitOrderCreator] SL conversion failed for order #{sl_order.id}: #{e.message}")
+      notify_sl_conversion_failure(sl_order, e)
+    end
+
+    def notify_sl_conversion_failure(sl_order, error)
+      return unless sl_order.strategy&.live?
+      return unless sl_order.user.telegram_notification_enabled?
+
+      symbol = sl_order.instrument.symbol
+      sl_order.order_notifications.create!(
+        recipient: sl_order.user,
+        message: "Exit rule matched for #{symbol}, but SL conversion failed (#{error.message}). The SL order may have already triggered. Please verify your position."
+      )
+    rescue => e
+      logger.error("[ExitOrderCreator] Failed to create conversion failure notification: #{e.message}")
     end
 
     def cancel_entry_order_if_active(entry_order)

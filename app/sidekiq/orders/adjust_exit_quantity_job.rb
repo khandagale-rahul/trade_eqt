@@ -44,8 +44,7 @@ class Orders::AdjustExitQuantityJob
   def eligible?(order)
     order.entry_order? &&
       order.filled_quantity.positive? &&
-      order.strategy&.live? &&
-      order.strategy&.stop_loss_enabled?
+      order.strategy&.stop_loss_active?
   end
 
   def completed_exit_exists?(entry_order)

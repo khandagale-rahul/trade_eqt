@@ -438,6 +438,72 @@ RSpec.describe Orders::ExitOrderCreator do
           )
         end
       end
+
+      context "when SL conversion fails" do
+        let(:strategy) do
+          create(:strategy, :custom, :live,
+                 user: user,
+                 api_configuration: api_config,
+                 exit_order_type: :market,
+                 daily_max_entry: 10)
+        end
+
+        before do
+          allow(Orders::StopLoss::ConvertToMarketService).to receive(:call)
+            .and_raise(RuntimeError, "order already executed")
+        end
+
+        it "does not raise" do
+          expect {
+            described_class.call(
+              execution: execution,
+              strategy: strategy,
+              rule_execution_id: rule_execution.id,
+              instrument_ids: [ instrument.id ]
+            )
+          }.not_to raise_error
+        end
+
+        it "creates an OrderNotification on the SL order" do
+          user.update!(telegram_notification_enabled: true, telegram_chat_id: "123456789")
+
+          expect {
+            described_class.call(
+              execution: execution,
+              strategy: strategy,
+              rule_execution_id: rule_execution.id,
+              instrument_ids: [ instrument.id ]
+            )
+          }.to change { sl_order.order_notifications.count }.by(1)
+        end
+
+        it "does not create notification when telegram is disabled" do
+          user.update!(telegram_notification_enabled: false)
+
+          expect {
+            described_class.call(
+              execution: execution,
+              strategy: strategy,
+              rule_execution_id: rule_execution.id,
+              instrument_ids: [ instrument.id ]
+            )
+          }.not_to change(OrderNotification, :count)
+        end
+
+        it "survives when notification creation itself fails" do
+          user.update!(telegram_notification_enabled: true, telegram_chat_id: "123456789")
+          allow_any_instance_of(Order).to receive(:order_notifications).and_raise(RuntimeError, "db error")
+
+          expect {
+            described_class.call(
+              execution: execution,
+              strategy: strategy,
+              rule_execution_id: rule_execution.id,
+              instrument_ids: [ instrument.id ]
+            )
+          }.not_to raise_error
+        end
+      end
     end
 
     context "idempotency" do

@@ -691,36 +691,32 @@ The following items are areas where the current implementation may need attentio
 
 1. **Partial fills**: The system reacts to every fill increment. The `Order` model's `after_commit` callback fires whenever `filled_quantity` increases (via `saved_change_to_filled_quantity?`), enqueuing `AdjustExitQuantityJob`. The job is the single source of truth for SL lifecycle: if no active SL order (`stop_loss: true`) exists it creates one (via `StopLossOrderCreator`) with `quantity: filled_quantity`; if one already exists it adjusts its quantity to match the current `filled_quantity` — updating the record directly for `pending` SL orders, calling `ModifyService` for `open`/`trigger_pending` ones. When the SL order is in the transient `placed` state (broker-acknowledged but not yet exchange-confirmed), the job reschedules itself via `perform_in(2.seconds, entry_order_id, retry_count + 1)` rather than skipping, because the fill that triggered the job may be the final one (COMPLETE) with no further postback coming. Retries are capped at `MAX_PLACED_RETRIES = 20` (≈40s total); after that, the job logs an error and stops. `instruments_pending_exit` includes partially-filled cancelled entries (`status = 'cancelled' AND filled_quantity > 0`) so exit rules can fire for those positions. Remaining gaps:
    - If the SL order is already `trigger_pending` or `open` when a further fill arrives, `ModifyService` calls the broker to adjust quantity. If that modification is rejected (e.g., the SL triggered simultaneously), the error is caught and logged as a warning — the SL executes at its original quantity.
-   - A partially filled entry that is subsequently cancelled retains a correctly sized SL order targeting `filled_quantity`, but there is no automated workflow to cancel that SL or notify the user that the position is now effectively closed by cancellation rather than by a rule-driven exit.
 
 2. **Intraday auto square-off**: MIS orders are auto-squared off by Zerodha around 3:20 PM. The system receives the cancellation postback, but:
    - There is no explicit handling for broker-initiated square-off vs user-initiated cancellation
-   - If an entry order is partially filled and squared off, the SL order (if any) remains on the exchange targeting the original quantity
 
 3. **Short selling constraints**: The system supports `position_type: :short`, but intraday short selling on equity (MIS) has delivery risk if not squared off. When `delivery` product type is activated, short selling semantics will differ (no short selling allowed with CNC for equity).
 
-6. **Token expiry mid-session**: If the Zerodha access token expires during the trading day (tokens last one day), all pending order operations will fail. The system logs a warning and skips, but:
+6. **Token expiry mid-session**: If the Zerodha access token expires during the trading day (tokens last one day), all pending order operations will fail. *(Partially fixed)* `BaseExecutionJob` now sends a Telegram notification when `token_expired?` is detected, deduped via a Redis key (`token_expiry_notified:{api_config_id}:{date}`) so only one alert fires per API config per day. The notification message instructs the user to re-authenticate. Remaining gaps:
    - Active SL orders on the exchange are unaffected (they are already placed)
    - New entry/exit orders cannot be placed until re-authentication
-   - There is no automatic re-authentication or user alert specifically for token expiry
+   - There is no automatic re-authentication
 
-7. **~~Multiple exit orders per entry~~** *(Fixed)*: The unique constraint on `(execution, instrument, transaction_type)` now excludes terminal statuses (`cancelled`, `rejected`). All three order creators (`EntryOrderCreator`, `ExitOrderCreator`, `StopLossOrderCreator`) use `Order.not_failed.find_or_create_by` so that cancelled/rejected orders are invisible to the idempotency check. A new order can be created after a previous one was cancelled or rejected.
-
-10. **Race between exit rule and SL trigger**: If the SL order triggers on the exchange at nearly the same time as the exit rule matches, the `ConvertToMarketService` may attempt to modify an order that has already been executed. The broker will reject the modification, and the `rescue` in `ExitOrderCreator` will swallow the error.
+7. **Race between exit rule and SL trigger**: If the SL order triggers on the exchange at nearly the same time as the exit rule matches, the `ConvertToMarketService` may attempt to modify an order that has already been executed. *(Fixed)* The `rescue` in `ExitOrderCreator#convert_sl_to_market` now logs the error and creates an `OrderNotification` on the SL order — "Exit rule matched for {symbol}, but SL conversion failed ({error}). The SL order may have already triggered. Please verify your position." — so the user is alerted rather than the failure being silently discarded. The notification is only sent when Telegram is enabled; a nested rescue prevents notification errors from breaking the flow.
 
 ### Broker-Specific Considerations (Zerodha / Kite Connect v3)
 
-11. **Market protection**: Zerodha's MARKET and SL-M orders support a `market_protection` parameter (percentage or auto) to limit slippage. This is not currently exposed in the adapter.
+8. **Market protection**: Zerodha's MARKET and SL-M orders support a `market_protection` parameter (percentage or auto) to limit slippage. This is not currently exposed in the adapter.
 
-12. **Cover Orders and Iceberg Orders**: Zerodha supports `co` (cover orders with built-in SL) and `iceberg` (split large orders). Neither variety is implemented. Cover orders could simplify the SL flow for strategies that always want SL protection.
+9. **Cover Orders and Iceberg Orders**: Zerodha supports `co` (cover orders with built-in SL) and `iceberg` (split large orders). Neither variety is implemented. Cover orders could simplify the SL flow for strategies that always want SL protection.
 
-13. **Rate limits**: Zerodha enforces API rate limits (10 requests/second for order APIs). The system does not implement rate limiting or request queuing. High-frequency strategies with many instruments could hit limits.
+10. **Rate limits**: Zerodha enforces API rate limits (10 requests/second for order APIs). The system does not implement rate limiting or request queuing. High-frequency strategies with many instruments could hit limits.
 
-14. **Order history retention**: Zerodha order history is available only for the current trading day. Historical order data is retained in the local database but not re-synced after the trading day.
+11. **Order history retention**: Zerodha order history is available only for the current trading day. Historical order data is retained in the local database but not re-synced after the trading day.
 
-15. **Freeze quantity**: Exchanges impose maximum order quantity limits (freeze quantity). Orders exceeding this limit are rejected. The system does not validate quantity against freeze limits before placement.
+12. **Freeze quantity**: Exchanges impose maximum order quantity limits (freeze quantity). Orders exceeding this limit are rejected. The system does not validate quantity against freeze limits before placement.
 
-16. **Circuit limits**: Exchange-imposed price bands can cause LIMIT and SL orders to be rejected if the price falls outside circuit limits. No pre-validation is performed.
+12. **Circuit limits**: Exchange-imposed price bands can cause LIMIT and SL orders to be rejected if the price falls outside circuit limits. No pre-validation is performed.
 
 ---
 
@@ -751,6 +747,7 @@ The following items are areas where the current implementation may need attentio
 | ProcessPostbackJob | `spec/sidekiq/orders/process_postback_job_spec.rb` |
 | SyncTradesJob | `spec/sidekiq/orders/sync_trades_job_spec.rb` |
 | CancelParentEntryJob | `spec/sidekiq/orders/cancel_parent_entry_job_spec.rb` |
+| CancelOrphanedSlJob | `spec/sidekiq/orders/cancel_orphaned_sl_job_spec.rb` |
 | SyncFromBrokerJob | `spec/sidekiq/orders/sync_from_broker_job_spec.rb` |
 | PostbackController | `spec/requests/zerodha/postback_controller_spec.rb` |
 

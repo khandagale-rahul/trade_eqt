@@ -21,6 +21,7 @@ class Orders::BaseExecutionJob
 
       if api_config.token_expired?
         job_logger.warn({ message: "API token expired", strategy_id: strategy.id })
+        notify_token_expiry(strategy, api_config)
         return
       end
     end
@@ -58,6 +59,22 @@ class Orders::BaseExecutionJob
 
   def order_creator
     raise NotImplementedError, "#{self.class} must implement #order_creator"
+  end
+
+  def notify_token_expiry(strategy, api_config)
+    user = strategy.user
+    return unless user.telegram_notification_enabled?
+
+    redis_key = "token_expiry_notified:#{api_config.id}:#{Date.current}"
+    return unless TradeEqt.redis.set(redis_key, "1", nx: true, ex: 24 * 60 * 60)
+
+    OrderNotification.create!(
+      notifiable: strategy,
+      recipient: user,
+      message: "API token expired for strategy '#{strategy.name}'. Orders cannot be placed until you re-authenticate with Zerodha."
+    )
+  rescue => e
+    job_logger.error({ message: "Failed to send token expiry notification", strategy_id: strategy.id, error: e.message })
   end
 
   def place_order(order)
