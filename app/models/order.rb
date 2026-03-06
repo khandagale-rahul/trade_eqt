@@ -39,6 +39,8 @@ class Order < ApplicationRecord
                if: -> { saved_change_to_filled_quantity? || saved_change_to_status? }
   after_commit :cancel_parent_entry_if_exit_completed, on: :update,
                if: -> { saved_change_to_status? && completed? && exit_order? }
+  after_commit :cancel_orphaned_sl_if_entry_cancelled, on: :update,
+               if: -> { saved_change_to_status? && cancelled? && entry_order? }
 
   def pending?         = status == "pending"
   def placed?          = status == "placed"
@@ -97,7 +99,7 @@ class Order < ApplicationRecord
   def schedule_sl_adjustment_if_filled
     return unless entry_order?
     return unless filled_quantity.positive?
-    return unless strategy&.live? && strategy&.stop_loss_enabled?
+    return unless strategy&.stop_loss_active?
 
     Orders::AdjustExitQuantityJob.perform_async(id)
   end
@@ -107,6 +109,13 @@ class Order < ApplicationRecord
     return unless strategy&.live?
 
     Orders::CancelParentEntryJob.perform_async(id)
+  end
+
+  def cancel_orphaned_sl_if_entry_cancelled
+    return unless filled_quantity.positive?
+    return unless strategy&.stop_loss_active?
+
+    Orders::CancelOrphanedSlJob.perform_async(id)
   end
 
   def record_status_change

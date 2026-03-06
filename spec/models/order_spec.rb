@@ -499,5 +499,160 @@ RSpec.describe Order, type: :model do
         end
       end
     end
+
+    describe "cancel orphaned SL on entry cancellation" do
+      let(:user) { create(:user) }
+      let(:api_config) { create(:api_configuration, user: user) }
+      let(:instrument) { create(:instrument, :tradeable) }
+
+      context "when a live entry order with partial fill and SL enabled is cancelled" do
+        let(:strategy) do
+          create(:strategy, :custom, :live,
+                 user: user,
+                 api_configuration: api_config,
+                 stop_loss_enabled: true,
+                 stop_loss_percentage: 2.0)
+        end
+        let(:execution) { create(:strategies_execution, strategy: strategy) }
+        let(:entry_order) do
+          create(:order, :open,
+                 user: user,
+                 api_configuration: api_config,
+                 strategy: strategy,
+                 strategies_execution: execution,
+                 instrument: instrument,
+                 transaction_type: "buy",
+                 quantity: 100,
+                 filled_quantity: 50)
+        end
+
+        it "enqueues CancelOrphanedSlJob" do
+          expect(Orders::CancelOrphanedSlJob).to receive(:perform_async).with(entry_order.id)
+
+          entry_order.update!(status: "cancelled", status_changed_at: Time.current)
+        end
+      end
+
+      context "when entry order is cancelled with no fills" do
+        let(:strategy) do
+          create(:strategy, :custom, :live,
+                 user: user,
+                 api_configuration: api_config,
+                 stop_loss_enabled: true,
+                 stop_loss_percentage: 2.0)
+        end
+        let(:execution) { create(:strategies_execution, strategy: strategy) }
+        let(:entry_order) do
+          create(:order, :open,
+                 user: user,
+                 api_configuration: api_config,
+                 strategy: strategy,
+                 strategies_execution: execution,
+                 instrument: instrument,
+                 transaction_type: "buy",
+                 quantity: 100,
+                 filled_quantity: 0)
+        end
+
+        it "does not enqueue CancelOrphanedSlJob" do
+          expect(Orders::CancelOrphanedSlJob).not_to receive(:perform_async)
+
+          entry_order.update!(status: "cancelled", status_changed_at: Time.current)
+        end
+      end
+
+      context "when entry is cancelled on a simulation strategy" do
+        let(:strategy) do
+          create(:strategy, :custom, :simulation,
+                 user: user,
+                 api_configuration: api_config,
+                 stop_loss_enabled: true,
+                 stop_loss_percentage: 2.0)
+        end
+        let(:execution) { create(:strategies_execution, strategy: strategy) }
+        let(:entry_order) do
+          create(:order, :open,
+                 user: user,
+                 api_configuration: api_config,
+                 strategy: strategy,
+                 strategies_execution: execution,
+                 instrument: instrument,
+                 transaction_type: "buy",
+                 quantity: 100,
+                 filled_quantity: 50)
+        end
+
+        it "does not enqueue CancelOrphanedSlJob" do
+          expect(Orders::CancelOrphanedSlJob).not_to receive(:perform_async)
+
+          entry_order.update!(status: "cancelled", status_changed_at: Time.current)
+        end
+      end
+
+      context "when entry is cancelled but stop_loss is disabled" do
+        let(:strategy) do
+          create(:strategy, :custom, :live,
+                 user: user,
+                 api_configuration: api_config,
+                 stop_loss_enabled: false)
+        end
+        let(:execution) { create(:strategies_execution, strategy: strategy) }
+        let(:entry_order) do
+          create(:order, :open,
+                 user: user,
+                 api_configuration: api_config,
+                 strategy: strategy,
+                 strategies_execution: execution,
+                 instrument: instrument,
+                 transaction_type: "buy",
+                 quantity: 100,
+                 filled_quantity: 50)
+        end
+
+        it "does not enqueue CancelOrphanedSlJob" do
+          expect(Orders::CancelOrphanedSlJob).not_to receive(:perform_async)
+
+          entry_order.update!(status: "cancelled", status_changed_at: Time.current)
+        end
+      end
+
+      context "when an exit order (not entry) is cancelled" do
+        let(:strategy) do
+          create(:strategy, :custom, :live,
+                 user: user,
+                 api_configuration: api_config,
+                 stop_loss_enabled: true,
+                 stop_loss_percentage: 2.0)
+        end
+        let(:execution) { create(:strategies_execution, strategy: strategy) }
+        let(:entry_order) do
+          create(:order, :completed,
+                 user: user,
+                 api_configuration: api_config,
+                 strategy: strategy,
+                 strategies_execution: execution,
+                 instrument: instrument,
+                 transaction_type: "buy",
+                 quantity: 100,
+                 filled_quantity: 100)
+        end
+        let(:exit_order) do
+          create(:order, :open, :sell,
+                 user: user,
+                 api_configuration: api_config,
+                 strategy: strategy,
+                 strategies_execution: execution,
+                 instrument: instrument,
+                 parent_order: entry_order,
+                 quantity: 100)
+        end
+
+        it "does not enqueue CancelOrphanedSlJob" do
+          expect(Orders::CancelOrphanedSlJob).not_to receive(:perform_async)
+
+          exit_order.update!(status: "cancelled", status_changed_at: Time.current)
+        end
+      end
+    end
   end
 end

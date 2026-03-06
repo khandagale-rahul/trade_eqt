@@ -35,7 +35,7 @@
         .form-group{"data-quantity-mode-target": "quantityField", style: strategy.quantity_mode_margin_based? ? "display:none" : ""}
           = form.label :quantity, "Quantity", class: "form-label"
           = form.number_field :quantity, class: "form-control", placeholder: "Enter quantity", min: 1
-          %small.form-text.text-muted Number of shares/contracts to trade per signal
+          %small.form-text.text-muted Number of shares to trade per signal
         .form-group.mt-2{"data-quantity-mode-target": "marginField", style: strategy.quantity_mode_fixed? ? "display:none" : ""}
           = form.label :max_margin_per_order, "Max Margin Per Order", class: "form-label"
           = form.number_field :max_margin_per_order, class: "form-control", placeholder: "e.g. 5000.00", min: 1, step: 0.1

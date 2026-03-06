@@ -182,10 +182,8 @@ RSpec.describe Orders::EntryExecutionJob, type: :job do
     context "when API token is expired" do
       let(:user) { create(:user) }
       let(:api_config) do
-        create(:api_configuration,
+        create(:api_configuration, :authorized,
                user: user,
-               oauth_authorized_at: 2.days.ago,
-               access_token: "expired_token",
                token_expires_at: 1.day.ago)
       end
       let(:strategy) do
@@ -199,10 +197,42 @@ RSpec.describe Orders::EntryExecutionJob, type: :job do
         execution.entry_rule_executions.create!(executed_raw_rule: strategy.entry_rule, execution_time_in_seconds: 0.5)
       end
 
+      after { TradeEqt.redis.del("token_expiry_notified:#{api_config.id}:#{Date.current}") }
+
       it "returns early without creating orders" do
         expect {
           described_class.new.perform(execution.id, rule_execution.id, [ instrument.id ])
         }.not_to change(Order, :count)
+      end
+
+      it "sends a token expiry notification" do
+        user.update!(telegram_notification_enabled: true, telegram_chat_id: "123456789")
+
+        expect {
+          described_class.new.perform(execution.id, rule_execution.id, [ instrument.id ])
+        }.to change(OrderNotification, :count).by(1)
+
+        notification = OrderNotification.last
+        expect(notification.notifiable).to eq(strategy)
+        expect(notification.recipient).to eq(user)
+        expect(notification.message).to include(strategy.name)
+      end
+
+      it "deduplicates: sends notification only once per api_config per day" do
+        user.update!(telegram_notification_enabled: true, telegram_chat_id: "123456789")
+
+        expect {
+          described_class.new.perform(execution.id, rule_execution.id, [ instrument.id ])
+          described_class.new.perform(execution.id, rule_execution.id, [ instrument.id ])
+        }.to change(OrderNotification, :count).by(1)
+      end
+
+      it "does not send notification when telegram is disabled" do
+        user.update!(telegram_notification_enabled: false)
+
+        expect {
+          described_class.new.perform(execution.id, rule_execution.id, [ instrument.id ])
+        }.not_to change(OrderNotification, :count)
       end
     end
 

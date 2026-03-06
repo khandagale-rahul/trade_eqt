@@ -85,6 +85,10 @@ class Strategy < ApplicationRecord
     simulation? || live?
   end
 
+  def stop_loss_active?
+    live? && stop_loss_enabled?
+  end
+
   def entry_transaction_type
     long? ? "buy" : "sell"
   end
