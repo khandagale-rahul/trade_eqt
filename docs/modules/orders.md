@@ -689,27 +689,25 @@ The following items are areas where the current implementation may need attentio
 
 ### Currently Not Handled
 
-1. **Partial fills**: If the SL order is already `trigger_pending` or `open` when a further fill arrives, `ModifyService` attempts to adjust the quantity at the broker. If that modification is rejected (e.g., the SL triggered simultaneously), the error is caught and logged as a warning — the SL executes at its original quantity.
+1. **Intraday auto square-off — open position**: If an entry order is already completed (position is open) and Zerodha places a new market sell at 3:20 PM to square off the position, the system has no knowledge of that broker-placed order. Any active SL orders remain on the exchange and could execute after the position is already closed, creating an unintended short. No clean solution without position-level tracking (Zerodha positions API), which is not currently implemented.
 
-2. **Intraday auto square-off — open position**: If an entry order is already completed (position is open) and Zerodha places a new market sell at 3:20 PM to square off the position, the system has no knowledge of that broker-placed order. Any active SL orders remain on the exchange and could execute after the position is already closed, creating an unintended short. No clean solution without position-level tracking (Zerodha positions API), which is not currently implemented.
+2. **Short selling constraints**: The system supports `position_type: :short`, but intraday short selling on equity (MIS) has delivery risk if not squared off. When `delivery` product type is activated, short selling semantics will differ (no short selling allowed with CNC for equity).
 
-3. **Short selling constraints**: The system supports `position_type: :short`, but intraday short selling on equity (MIS) has delivery risk if not squared off. When `delivery` product type is activated, short selling semantics will differ (no short selling allowed with CNC for equity).
-
-4. **Token expiry mid-session**: If the Zerodha access token expires during the trading day, new entry/exit orders cannot be placed. Active SL orders already on the exchange are unaffected. There is no automatic re-authentication.
+3. **Token expiry mid-session**: If the Zerodha access token expires during the trading day, new entry/exit orders cannot be placed. Active SL orders already on the exchange are unaffected. There is no automatic re-authentication.
 
 ### Broker-Specific Considerations (Zerodha / Kite Connect v3)
 
-5. **Market protection**: Zerodha's MARKET and SL-M orders support a `market_protection` parameter (percentage or auto) to limit slippage. This is not currently exposed in the adapter.
+4. **Market protection**: Zerodha's MARKET and SL-M orders support a `market_protection` parameter (percentage or auto) to limit slippage. This is not currently exposed in the adapter.
 
-6. **Cover Orders and Iceberg Orders**: Zerodha supports `co` (cover orders with built-in SL) and `iceberg` (split large orders). Neither variety is implemented. Cover orders could simplify the SL flow for strategies that always want SL protection.
+5. **Cover Orders and Iceberg Orders**: Zerodha supports `co` (cover orders with built-in SL) and `iceberg` (split large orders). Neither variety is implemented. Cover orders could simplify the SL flow for strategies that always want SL protection.
 
-7. **Rate limits**: Zerodha enforces API rate limits (10 requests/second for order APIs). The system does not implement rate limiting or request queuing. High-frequency strategies with many instruments could hit limits.
+6. **Rate limits**: Zerodha enforces API rate limits (10 requests/second for order APIs). The system does not implement rate limiting or request queuing. High-frequency strategies with many instruments could hit limits.
 
-8. **Order history retention**: Zerodha order history is available only for the current trading day. Historical order data is retained in the local database but not re-synced after the trading day.
+7. **Order history retention**: Zerodha order history is available only for the current trading day. Historical order data is retained in the local database but not re-synced after the trading day.
 
-9. **Freeze quantity**: Exchanges impose maximum order quantity limits (freeze quantity). Orders exceeding this limit are rejected. The system does not validate quantity against freeze limits before placement.
+8. **Freeze quantity**: Exchanges impose maximum order quantity limits (freeze quantity). Orders exceeding this limit are rejected. The system does not validate quantity against freeze limits before placement.
 
-10. **Circuit limits**: Exchange-imposed price bands can cause LIMIT and SL orders to be rejected if the price falls outside circuit limits. No pre-validation is performed.
+9. **Circuit limits**: Exchange-imposed price bands can cause LIMIT and SL orders to be rejected if the price falls outside circuit limits. No pre-validation is performed.
 
 ---
 

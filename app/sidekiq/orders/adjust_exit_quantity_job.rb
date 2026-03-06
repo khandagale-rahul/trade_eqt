@@ -97,5 +97,18 @@ class Orders::AdjustExitQuantityJob
   rescue Orders::ModifyService::ModificationError => e
     job_logger.warn({ message: "SL modification failed", sl_order_id: sl_order.id, error: e.message })
     Sentry.capture_exception(e) if defined?(Sentry)
+    notify_sl_adjustment_failure(sl_order, e)
+  end
+
+  def notify_sl_adjustment_failure(sl_order, error)
+    return unless sl_order.user.telegram_notification_enabled?
+
+    symbol = sl_order.instrument.symbol
+    sl_order.order_notifications.create!(
+      recipient: sl_order.user,
+      message: "SL quantity adjustment failed for #{symbol} (#{error.message}). The SL order may have already triggered. Please verify your position."
+    )
+  rescue => e
+    job_logger.error({ message: "Failed to create SL adjustment failure notification", sl_order_id: sl_order.id, error: e.message })
   end
 end
