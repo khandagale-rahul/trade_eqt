@@ -51,3 +51,12 @@
         = form.label :stop_loss_percentage, "Stop Loss %", class: "form-label"
         = form.number_field :stop_loss_percentage, class: "form-control", placeholder: "e.g. 2.0", min: 1.0, max: 5.0, step: 0.1
         %small.form-text.text-muted 1.0 – 5.0% below (long) or above (short) average fill price
+        .mt-3{"data-controller": "trailing-sl-toggle"}
+          .form-check
+            = form.check_box :trailing_sl_enabled, class: "form-check-input", "data-action": "change->trailing-sl-toggle#toggle", "data-trailing-sl-toggle-target": "checkbox"
+            = form.label :trailing_sl_enabled, "Enable Trailing Stop Loss", class: "form-check-label"
+            %small.form-text.text-muted.d-block Move SL up (long) or down (short) as price moves favourably
+          .mt-2{"data-trailing-sl-toggle-target": "fields", style: strategy.trailing_sl_enabled? ? "" : "display:none"}
+            = form.label :trail_percentage, "Trail %", class: "form-label"
+            = form.number_field :trail_percentage, class: "form-control", placeholder: "e.g. 1.0", min: 0.5, max: 5.0, step: 0.1
+            %small.form-text.text-muted 0.5 – 5.0% trail distance from the highest (long) or lowest (short) price since entry

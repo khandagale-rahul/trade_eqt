@@ -74,6 +74,11 @@ class Strategy < ApplicationRecord
             presence: true,
             numericality: { greater_than_or_equal_to: 1.0, less_than_or_equal_to: 5.0 },
             if: :stop_loss_enabled?
+  validates :trail_percentage,
+            presence: true,
+            numericality: { greater_than_or_equal_to: 0.5, less_than_or_equal_to: 5.0 },
+            if: :trailing_sl_enabled?
+  validate :trailing_sl_requires_stop_loss
 
   validate :validate_entry_rule,
            :validate_exit_rule
@@ -87,6 +92,10 @@ class Strategy < ApplicationRecord
 
   def stop_loss_active?
     live? && stop_loss_enabled?
+  end
+
+  def trailing_sl_active?
+    live? && stop_loss_enabled? && trailing_sl_enabled?
   end
 
   def entry_transaction_type
@@ -154,6 +163,13 @@ class Strategy < ApplicationRecord
       self.quantity = nil
     end
     # margin_capped keeps both
+  end
+
+  def trailing_sl_requires_stop_loss
+    return unless trailing_sl_enabled?
+    return if stop_loss_enabled?
+
+    errors.add(:trailing_sl_enabled, "requires Stop Loss to be enabled")
   end
 
   def validate_api_configuration_belongs_to_user

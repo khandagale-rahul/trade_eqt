@@ -31,6 +31,11 @@ MarketData::Timeframe::Flush5mJob:
   queue: market_data
 
 # Orders
+Orders::TrailingStopLossJob:
+  cron: "*/1 9-15 * * *"
+  class: Orders::TrailingStopLossJob
+  queue: order_processing
+
 Orders::SyncFromBrokerJob:
   cron: "*/1 9-15 * * *"
   class: Orders::SyncFromBrokerJob

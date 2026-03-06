@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_03_05_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_03_06_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -134,7 +134,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_05_100000) do
     t.index ["rule_executions_instrument_id"], name: "index_orders_on_rule_executions_instrument_id"
     t.index ["status"], name: "index_orders_on_status"
     t.index ["stop_loss"], name: "index_orders_stop_loss_true", where: "(stop_loss = true)"
-    t.index ["strategies_execution_id", "instrument_id", "transaction_type"], name: "index_orders_on_execution_instrument_transaction", unique: true, where: "((strategies_execution_id IS NOT NULL) AND ((status)::text <> ALL ((ARRAY['cancelled'::character varying, 'rejected'::character varying])::text[])))"
+    t.index ["strategies_execution_id", "instrument_id", "transaction_type"], name: "index_orders_on_execution_instrument_transaction", unique: true, where: "((strategies_execution_id IS NOT NULL) AND ((status)::text <> ALL (ARRAY[('cancelled'::character varying)::text, ('rejected'::character varying)::text])))"
     t.index ["strategies_execution_id"], name: "index_orders_on_strategies_execution_id"
     t.index ["strategy_id", "status"], name: "index_orders_on_strategy_id_and_status"
     t.index ["strategy_id"], name: "index_orders_on_strategy_id"
@@ -203,6 +203,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_05_100000) do
     t.string "status", null: false
     t.boolean "stop_loss_enabled", default: false, null: false
     t.decimal "stop_loss_percentage", precision: 5, scale: 2
+    t.decimal "trail_percentage", precision: 5, scale: 2
+    t.boolean "trailing_sl_enabled", default: false, null: false
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
     t.index ["api_configuration_id"], name: "index_strategies_on_api_configuration_id"

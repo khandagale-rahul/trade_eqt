@@ -1,5 +1,7 @@
 module Orders
   class StopLossOrderCreator
+    include Orders::StopLoss::PriceCalculator
+
     def self.call(entry_order:)
       new(entry_order).call
     end
@@ -39,63 +41,34 @@ module Orders
     private
 
     def set_price_fields(order)
+      tick = instrument_tick_size
+      long = @strategy.long?
+
       case @strategy.exit_order_type&.to_sym
       when :market
         # no trigger or price needed
       when :limit
-        order.price = calculate_sl_level
+        order.price = calculate_sl_level(tick: tick, long: long)
       when :sl_m
-        order.trigger_price = calculate_sl_level
+        order.trigger_price = calculate_sl_level(tick: tick, long: long)
       when :sl
-        sl_level = calculate_sl_level
+        sl_level = calculate_sl_level(tick: tick, long: long)
         order.trigger_price = sl_level
-        order.price = calculate_sl_limit_price(sl_level)
+        order.price = calculate_sl_limit_price(sl_level, tick_size: tick, long: long)
       end
     end
 
-    def calculate_sl_level
+    def calculate_sl_level(tick:, long:)
       avg_price  = @entry_order.average_price.to_f
       percentage = @strategy.stop_loss_percentage.to_f
 
-      raw = if @strategy.long?
+      raw = if long
         avg_price * (1 - percentage / 100.0)
       else
         avg_price * (1 + percentage / 100.0)
       end
 
-      round_to_tick(raw)
-    end
-
-    def calculate_sl_limit_price(trigger_price)
-      raw = if @strategy.long?
-        trigger_price * 0.995  # SELL SL: price below trigger
-      else
-        trigger_price * 1.005  # BUY SL: price above trigger
-      end
-
-      tick = instrument_tick_size
-      return raw.round(2) unless tick&.positive?
-
-      tick_f = tick.to_f
-      if @strategy.long?
-        ((raw / tick_f).floor * tick_f).round(2)
-      else
-        ((raw / tick_f).ceil * tick_f).round(2)
-      end
-    end
-
-    def round_to_tick(price)
-      tick = instrument_tick_size
-      return price.round(2) unless tick&.positive?
-
-      tick_f = tick.to_f
-      rounded = if @strategy.long?
-        (price / tick_f).floor * tick_f
-      else
-        (price / tick_f).ceil * tick_f
-      end
-
-      rounded.round(2)
+      round_to_tick(raw, tick_size: tick, long: long)
     end
 
     def instrument_tick_size

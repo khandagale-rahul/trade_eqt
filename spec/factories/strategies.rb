@@ -45,6 +45,13 @@ FactoryBot.define do
       stop_loss_percentage { 2.0 }
     end
 
+    trait :with_trailing_sl do
+      stop_loss_enabled { true }
+      stop_loss_percentage { 2.0 }
+      trailing_sl_enabled { true }
+      trail_percentage { 1.0 }
+    end
+
     trait :simulation do
       association :api_configuration
       status { :simulation }
