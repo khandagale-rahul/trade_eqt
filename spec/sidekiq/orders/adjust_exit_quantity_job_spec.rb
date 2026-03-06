@@ -42,6 +42,26 @@ RSpec.describe Orders::AdjustExitQuantityJob, type: :job do
       end
     end
 
+    context "when entry order is cancelled" do
+      let(:cancelled_entry) do
+        create(:order, :cancelled,
+               user: user,
+               api_configuration: api_config,
+               strategy: strategy,
+               strategies_execution: execution,
+               instrument: instrument,
+               transaction_type: "buy",
+               quantity: 10,
+               filled_quantity: 5,
+               average_price: 200.0)
+      end
+
+      it "skips processing — CancelOrphanedSlJob owns this case" do
+        expect(Orders::StopLossOrderCreator).not_to receive(:call)
+        described_class.new.perform(cancelled_entry.id)
+      end
+    end
+
     context "when order is an exit order (has parent)" do
       let(:exit_order) do
         create(:order, :open, :sell,
