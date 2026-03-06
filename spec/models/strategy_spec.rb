@@ -235,6 +235,55 @@ RSpec.describe Strategy, type: :model do
       end
     end
 
+    context 'trailing_sl_enabled' do
+      let(:user) { create(:user) }
+
+      it 'requires stop_loss_enabled when trailing_sl_enabled is true' do
+        strategy = build(:strategy, :custom, user: user,
+                         stop_loss_enabled: false, trailing_sl_enabled: true, trail_percentage: 1.0)
+        expect(strategy).not_to be_valid
+        expect(strategy.errors[:trailing_sl_enabled]).to include("requires Stop Loss to be enabled")
+      end
+
+      it 'requires trail_percentage when trailing_sl_enabled is true' do
+        strategy = build(:strategy, :custom, user: user,
+                         stop_loss_enabled: true, stop_loss_percentage: 2.0,
+                         trailing_sl_enabled: true, trail_percentage: nil)
+        expect(strategy).not_to be_valid
+        expect(strategy.errors[:trail_percentage]).to include("can't be blank")
+      end
+
+      it 'rejects trail_percentage below 0.5' do
+        strategy = build(:strategy, :custom, user: user,
+                         stop_loss_enabled: true, stop_loss_percentage: 2.0,
+                         trailing_sl_enabled: true, trail_percentage: 0.4)
+        expect(strategy).not_to be_valid
+        expect(strategy.errors[:trail_percentage]).to be_present
+      end
+
+      it 'rejects trail_percentage above 5.0' do
+        strategy = build(:strategy, :custom, user: user,
+                         stop_loss_enabled: true, stop_loss_percentage: 2.0,
+                         trailing_sl_enabled: true, trail_percentage: 5.1)
+        expect(strategy).not_to be_valid
+        expect(strategy.errors[:trail_percentage]).to be_present
+      end
+
+      it 'accepts trail_percentage at boundary values 0.5 and 5.0' do
+        [ 0.5, 5.0 ].each do |pct|
+          strategy = build(:strategy, :custom, user: user,
+                           stop_loss_enabled: true, stop_loss_percentage: 2.0,
+                           trailing_sl_enabled: true, trail_percentage: pct)
+          expect(strategy).to be_valid, "expected #{pct}% to be valid"
+        end
+      end
+
+      it 'does not require trail_percentage when trailing_sl_enabled is false' do
+        strategy = build(:strategy, :custom, user: user, trailing_sl_enabled: false, trail_percentage: nil)
+        expect(strategy).to be_valid
+      end
+    end
+
     context 'stop_loss_percentage' do
       let(:user) { create(:user) }
 
@@ -267,6 +316,42 @@ RSpec.describe Strategy, type: :model do
         strategy = build(:strategy, :custom, user: user, stop_loss_enabled: false, stop_loss_percentage: nil)
         expect(strategy).to be_valid
       end
+    end
+  end
+
+  describe '#trailing_sl_active?' do
+    let(:user) { create(:user) }
+
+    it 'returns true when live, stop_loss_enabled, and trailing_sl_enabled' do
+      strategy = build(:strategy, :custom, user: user,
+                       status: :live,
+                       stop_loss_enabled: true, stop_loss_percentage: 2.0,
+                       trailing_sl_enabled: true, trail_percentage: 1.0)
+      expect(strategy.trailing_sl_active?).to be true
+    end
+
+    it 'returns false when not live' do
+      strategy = build(:strategy, :custom, user: user,
+                       status: :simulation,
+                       stop_loss_enabled: true, stop_loss_percentage: 2.0,
+                       trailing_sl_enabled: true, trail_percentage: 1.0)
+      expect(strategy.trailing_sl_active?).to be false
+    end
+
+    it 'returns false when stop_loss_enabled is false' do
+      strategy = build(:strategy, :custom, user: user,
+                       status: :live,
+                       stop_loss_enabled: false,
+                       trailing_sl_enabled: false, trail_percentage: nil)
+      expect(strategy.trailing_sl_active?).to be false
+    end
+
+    it 'returns false when trailing_sl_enabled is false' do
+      strategy = build(:strategy, :custom, user: user,
+                       status: :live,
+                       stop_loss_enabled: true, stop_loss_percentage: 2.0,
+                       trailing_sl_enabled: false, trail_percentage: nil)
+      expect(strategy.trailing_sl_active?).to be false
     end
   end
 

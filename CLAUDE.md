@@ -132,6 +132,13 @@ Sidekiq jobs in `app/sidekiq/`:
   - `StartJob`, `StopJob`, `HealthCheckJob`, `RestartJob`
 - **Notifications/**: Notification delivery jobs
   - `Telegram::SendJob`: Sends notifications via Telegram Bot API
+- **Orders/**: Order lifecycle jobs
+  - `EntryExecutionJob`, `ExitExecutionJob`: Create and place entry/exit orders
+  - `CreateStopLossJob`: Places SL order after entry fill
+  - `AdjustExitQuantityJob`: Adjusts SL quantity as partial fills arrive; seeds trailing HWM in Redis
+  - `TrailingStopLossJob`: Moves SL trigger as price moves favourably (cron, every 1 min, 09–15 IST)
+  - `SyncFromBrokerJob`: Polls broker for all active orders (cron, every 1 min, 09–15:30 IST)
+  - `ProcessPostbackJob`, `SyncTradesJob`, `CancelParentEntryJob`, `CancelOrphanedSlJob`
 
 Cron jobs configured in `config/schedule.yml` (Sidekiq-Cron settings in `config/initializers/sidekiq-cron.rb`).
 
@@ -161,6 +168,10 @@ Cron jobs configured in `config/schedule.yml` (Sidekiq-Cron settings in `config/
 ### Redis Usage
 
 Access Redis via connection pool: `TradeEqt.redis` (defined in `config/initializers/redis_connection_pool.rb`)
+
+**Key namespaces:**
+- `ltp:{instrument_id}`: Last traded price, written by `LtpAggregator`, read by order creators and trailing SL job
+- `trailing_sl:hwm:{order_id}`: High-water mark for trailing SL (8h TTL, seeded on SL placement, updated every minute by `TrailingStopLossJob`)
 
 **Environment Variables:**
 - `REDIS_URL`: Main Redis instance (default: redis://localhost:6379/0)

@@ -101,6 +101,8 @@ class StrategiesController < ApplicationController
         :position_type,
         :stop_loss_enabled,
         :stop_loss_percentage,
+        :trailing_sl_enabled,
+        :trail_percentage,
         pre_rule_execution_attributes: [
           :id,
           instrument_ids: []

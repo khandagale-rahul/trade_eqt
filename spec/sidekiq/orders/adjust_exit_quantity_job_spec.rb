@@ -198,6 +198,39 @@ RSpec.describe Orders::AdjustExitQuantityJob, type: :job do
         }.to change(Order, :count).by(1)
       end
 
+      context "when strategy has trailing SL enabled" do
+        let(:trailing_strategy) do
+          create(:strategy, :custom, :live, :with_trailing_sl,
+                 user: user, api_configuration: api_config, position_type: :long)
+        end
+        let(:trailing_execution) { create(:strategies_execution, strategy: trailing_strategy) }
+        let(:trailing_entry_order) do
+          create(:order, :open,
+                 user: user,
+                 api_configuration: api_config,
+                 strategy: trailing_strategy,
+                 strategies_execution: trailing_execution,
+                 instrument: instrument,
+                 transaction_type: "buy",
+                 quantity: 10,
+                 filled_quantity: 5,
+                 average_price: 200.0)
+        end
+
+        it "seeds the trailing HWM in Redis after SL placement" do
+          described_class.new.perform(trailing_entry_order.id)
+
+          sl_order = trailing_entry_order.strategies_execution
+                       .exit_orders
+                       .where(stop_loss: true)
+                       .first
+          expect(sl_order).to be_present
+
+          hwm = TradeEqt.redis.get(Orders::StopLoss::PriceCalculator::HWM_KEY.(sl_order.id))
+          expect(hwm).to eq("200.0")
+        end
+      end
+
       context "when PlaceService raises PlacementError" do
         before do
           allow(Orders::PlaceService).to receive(:call)

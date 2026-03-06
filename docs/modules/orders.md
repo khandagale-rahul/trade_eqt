@@ -15,12 +15,13 @@ Automated order lifecycle management — from strategy-driven creation through b
 7. [Broker Integration (Zerodha)](#broker-integration-zerodha)
 8. [Simulation Mode](#simulation-mode)
 9. [Stop-Loss Mechanism](#stop-loss-mechanism)
-10. [Status Synchronization](#status-synchronization)
-11. [Notifications](#notifications)
-12. [Idempotency and Safety](#idempotency-and-safety)
-13. [Edge Cases and Gaps](#edge-cases-and-gaps)
-14. [Specs](#specs)
-15. [Related Modules](#related-modules)
+10. [Trailing Stop-Loss](#trailing-stop-loss)
+11. [Status Synchronization](#status-synchronization)
+12. [Notifications](#notifications)
+13. [Idempotency and Safety](#idempotency-and-safety)
+14. [Edge Cases and Gaps](#edge-cases-and-gaps)
+15. [Specs](#specs)
+16. [Related Modules](#related-modules)
 
 ---
 
@@ -206,9 +207,13 @@ CreateStopLossJob
   │   └── Order.find_or_create_by(execution, instrument, exit_txn_type, stop_loss: true)
   │       quantity: filled_quantity
   │
-  └── PlaceService.call(sl_order)
-      └── on failure: logs + Sentry, does NOT re-raise
-          (pending SL order stays in DB for retry by ScanExitRuleJob)
+  ├── PlaceService.call(sl_order)
+  │   └── on failure: logs + Sentry, does NOT re-raise
+  │       (pending SL order stays in DB for retry by ScanExitRuleJob)
+  │
+  └── if strategy.trailing_sl_active?:
+      └── seed Redis key: trailing_sl:hwm:{sl_order.id} = avg_price (TTL: 8h)
+          (done by AdjustExitQuantityJob; see Trailing Stop-Loss section)
 ```
 
 ### Phase 6: Exit Rule Match → Exit Order or SL Conversion
@@ -416,9 +421,16 @@ Creates rule-based exit orders or converts existing SL orders when exit rules fi
 - `product_type`, `user`, and `api_configuration` are copied from the entry order
 - Uses `find_or_create_by` for idempotency
 
+### Orders::StopLoss::PriceCalculator (`app/services/orders/stop_loss/price_calculator.rb`)
+
+Shared module included by both `StopLossOrderCreator` and `TrailingStopLossJob`. Provides two methods:
+
+- `round_to_tick(price, tick_size:, long:)` — floors to nearest tick for long positions, ceils for short. Falls back to 2-decimal rounding if `tick_size` is nil or zero.
+- `calculate_sl_limit_price(trigger_price, tick_size:, long:)` — computes the limit leg of an `sl` order: `trigger × 0.995` (SELL) or `trigger × 1.005` (BUY), rounded to tick.
+
 ### Orders::StopLossOrderCreator (`app/services/orders/stop_loss_order_creator.rb`)
 
-Creates a stop-loss exit order after an entry order completes.
+Creates a stop-loss exit order after an entry order completes. Includes `Orders::StopLoss::PriceCalculator`.
 
 **SL level calculation** (the price/trigger anchor):
 - Long: `average_price × (1 − stop_loss_percentage / 100)`, floored to tick size
@@ -518,11 +530,13 @@ All order jobs run on the `order_processing` Sidekiq queue.
 | `Orders::CreateStopLossJob` | order_processing | **false** | none | Creates and places SL order after entry fill |
 | `Orders::ProcessPostbackJob` | order_processing | 3 | none | Processes broker postback data |
 | `Orders::SyncTradesJob` | order_processing | 3 | none | Syncs trade records from broker |
-| `Orders::AdjustExitQuantityJob` | order_processing | 3 | none | Adjusts SL order quantity as entry fills arrive; reschedules itself (2s delay, max 20 retries) if SL is in `placed` state |
+| `Orders::AdjustExitQuantityJob` | order_processing | 3 | none | Adjusts SL order quantity as entry fills arrive; seeds trailing HWM in Redis if trailing SL is active; reschedules itself (2s delay, max 20 retries) if SL is in `placed` state |
 | `Orders::CancelParentEntryJob` | order_processing | 3 | none | Cancels parent entry order when exit completes (partially filled entries) |
+| `Orders::TrailingStopLossJob` | order_processing | default | until_executed (global) | Trails SL trigger prices as LTP makes new highs/lows (cron) |
 | `Orders::SyncFromBrokerJob` | order_processing | default | until_executed (global) | Polls broker for all active orders (cron) |
 
 **Cron schedule** (from `config/schedule.yml`):
+- `TrailingStopLossJob`: every minute, 09:00–15:00 IST — moves SL trigger as price moves favourably
 - `SyncFromBrokerJob`: every minute, 09:00–15:30 IST — polls broker for missed postbacks
 
 ---
@@ -629,6 +643,79 @@ If `CreateStopLossJob` fails to place the SL order (broker rejection, network er
 
 ---
 
+## Trailing Stop-Loss
+
+An optional add-on to the fixed stop-loss that moves the SL trigger as price moves favourably, locking in profits. It never moves against the position.
+
+### Configuration (Strategy)
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `trailing_sl_enabled` | boolean | Enables trailing (requires `stop_loss_enabled: true`) |
+| `trail_percentage` | decimal (5,2) | Distance kept between the high-water mark and the SL level (0.5–5.0%) |
+
+Both fields are set on the strategy form. `trailing_sl_active?` returns true only when `live? && stop_loss_enabled? && trailing_sl_enabled?`.
+
+### High-Water Mark (HWM)
+
+The trailing SL is anchored to the best price seen since entry:
+
+- **Long**: HWM = highest LTP since entry. SL = `HWM × (1 − trail_pct / 100)`.
+- **Short**: HWM = lowest LTP since entry. SL = `HWM × (1 + trail_pct / 100)`.
+
+The HWM is stored in Redis (not the database — it is ephemeral intraday data):
+
+```
+Key:  trailing_sl:hwm:{order_id}
+TTL:  8 hours
+Unit: float string (e.g. "205.5")
+```
+
+**Seeding**: When a new SL order is placed by `AdjustExitQuantityJob`, if `strategy.trailing_sl_active?` is true, the HWM is initialised to `entry_order.average_price`. This ensures the SL starts trailing from the fill price immediately.
+
+**Recovery**: If Redis restarts or the key expires, the job re-seeds from `entry_order.average_price` on the next run. The SL will not move backward — the re-seeded level will only ever be ≤ the last trailed level for longs (≥ for shorts), so the recovery is conservative but safe.
+
+### TrailingStopLossJob
+
+Runs every minute (09:00–15:00 IST). Single global instance (`until_executed` lock with empty lock args).
+
+**Algorithm per run:**
+
+```
+1. Query active SL orders (status: open | trigger_pending, stop_loss: true)
+   joined to strategies (live, trailing_sl_enabled: true, stop_loss_enabled: true)
+
+2. Batch-fetch LTPs:  mget ltp:{instrument_id} for all instruments
+3. Batch-fetch HWMs:  mget trailing_sl:hwm:{order_id} for all SL orders
+
+4. For each SL order:
+   a. Skip if no LTP in Redis
+   b. Seed HWM from entry_order.average_price if key missing
+   c. Update HWM: max(hwm, ltp) for long | min(hwm, ltp) for short
+   d. Persist updated HWM back to Redis (reset TTL to 8h)
+   e. Compute new_trigger = hwm × (1 ± trail_pct / 100), rounded to tick
+   f. Skip if new_trigger does not improve on current trigger_price
+      (long: new_trigger must be > current; short: must be < current)
+   g. ModifyService.call(order, {trigger_price: new_trigger [, price: sl_limit]})
+   h. Send Telegram notification on success
+   i. On ModifyService::ModificationError: log + Sentry, continue to next order
+```
+
+The tick-rounding delegates to `Orders::StopLoss::PriceCalculator` (same module used by `StopLossOrderCreator`).
+
+### Edge Cases
+
+| Scenario | Behaviour |
+|----------|-----------|
+| Exit rule fires mid-trail | `ConvertToMarketService` converts SL to market; trailing job skips completed/non-modifiable orders |
+| Quantity adjustment during trail | Different fields modified (quantity vs trigger_price); if a concurrent API conflict occurs, trailing retries next minute |
+| Strategy deactivated mid-trail | Query filters `status: :live`; SL stays at last trailed level on exchange |
+| Redis restart / HWM lost | Re-seeds from `entry_order.average_price`; SL never moves backward |
+| SL in `placed` status | Not included in query (only `open`/`trigger_pending`); retried next minute |
+| `exit_order_type: :sl` | Both `trigger_price` and `price` (limit leg) are updated in a single modify call |
+
+---
+
 ## Status Synchronization
 
 Orders are kept in sync with the broker through two independent channels:
@@ -658,6 +745,8 @@ Order events generate Telegram notifications (when strategy is `live` and user h
 | Order cancelled (postback) | `Order CANCELLED: BUY 10 RELIANCE. Filled: 5/10` |
 | Order open (postback) | `Order OPEN: BUY 10 RELIANCE is now live on exchange` |
 | Cancellation requested | `Order cancellation requested: BUY 10 RELIANCE` |
+| SL trailed | `Trailing SL moved up for RELIANCE: 196.0 → 202.9` |
+| SL quantity adjustment failed | `SL quantity adjustment failed for RELIANCE (...). Please verify your position.` |
 
 Notifications are **not** sent in simulation mode or draft mode.
 
@@ -724,6 +813,7 @@ The following items are areas where the current implementation may need attentio
 | EntryOrderCreator | `spec/services/orders/entry_order_creator_spec.rb` |
 | ExitOrderCreator | `spec/services/orders/exit_order_creator_spec.rb` |
 | StopLossOrderCreator | `spec/services/orders/stop_loss_order_creator_spec.rb` |
+| StopLoss::PriceCalculator | `spec/services/orders/stop_loss/price_calculator_spec.rb` |
 | ConvertToMarketService | `spec/services/orders/stop_loss/convert_to_market_service_spec.rb` |
 | PostbackHandler | `spec/services/orders/postback_handler_spec.rb` |
 | StatusMapper | `spec/services/orders/status_mapper_spec.rb` |
@@ -732,6 +822,7 @@ The following items are areas where the current implementation may need attentio
 | Simulation::FillService | `spec/services/orders/simulation/fill_service_spec.rb` |
 | ZerodhaAdapter | `spec/services/orders/adapters/zerodha_adapter_spec.rb` |
 | AdjustExitQuantityJob | `spec/sidekiq/orders/adjust_exit_quantity_job_spec.rb` |
+| TrailingStopLossJob | `spec/sidekiq/orders/trailing_stop_loss_job_spec.rb` |
 | EntryExecutionJob | `spec/sidekiq/orders/entry_execution_job_spec.rb` |
 | ExitExecutionJob | `spec/sidekiq/orders/exit_execution_job_spec.rb` |
 | CreateStopLossJob | `spec/sidekiq/orders/create_stop_loss_job_spec.rb` |

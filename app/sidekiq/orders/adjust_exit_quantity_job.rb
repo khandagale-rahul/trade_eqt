@@ -70,6 +70,7 @@ class Orders::AdjustExitQuantityJob
     return unless sl_order
 
     Orders::PlaceService.call(order: sl_order)
+    seed_trailing_hwm(sl_order, entry_order) if entry_order.strategy&.trailing_sl_active?
     job_logger.info({ message: "SL order created and placed", entry_order_id: entry_order.id, sl_order_id: sl_order.id })
   rescue Orders::PlaceService::PlacementError => e
     job_logger.error({ message: "SL placement failed — broker rejected", entry_order_id: entry_order.id, error: e.message })
@@ -98,6 +99,14 @@ class Orders::AdjustExitQuantityJob
     job_logger.warn({ message: "SL modification failed", sl_order_id: sl_order.id, error: e.message })
     Sentry.capture_exception(e) if defined?(Sentry)
     notify_sl_adjustment_failure(sl_order, e)
+  end
+
+  def seed_trailing_hwm(sl_order, entry_order)
+    avg_price = entry_order.average_price.to_f
+    key = Orders::StopLoss::PriceCalculator::HWM_KEY.(sl_order.id)
+    TradeEqt.redis.setex(key, Orders::StopLoss::PriceCalculator::HWM_TTL, avg_price.to_s)
+  rescue => e
+    job_logger.error({ message: "Failed to seed trailing HWM", sl_order_id: sl_order.id, error: e.message })
   end
 
   def notify_sl_adjustment_failure(sl_order, error)

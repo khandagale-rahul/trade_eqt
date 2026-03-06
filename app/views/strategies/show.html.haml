@@ -111,6 +111,13 @@
                   %tr
                     %th Stop Loss Percentage:
                     %td= @strategy.stop_loss_percentage
+                  %tr
+                    %th Trailing Stop Loss:
+                    %td= @strategy.trailing_sl_enabled ? "Enabled" : "Disabled"
+                  - if @strategy.trailing_sl_enabled
+                    %tr
+                      %th Trail Percentage:
+                      %td= @strategy.trail_percentage
   .card-footer
     .float-start
       = link_to edit_strategy_path(@strategy), class: "btn btn-warning me-2" do

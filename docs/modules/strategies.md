@@ -41,9 +41,11 @@ Predicate methods generated with prefix: `entry_order_type_market?`, `entry_orde
 
 **Key Methods**:
 - `instruments_to_scan` — returns instruments from screener or pre_rule, filtered by `available_for_trading`
-- `entry_transaction_type` → "buy"
-- `exit_transaction_type` → "sell"
+- `entry_transaction_type` → "buy" (long) / "sell" (short)
+- `exit_transaction_type` → "sell" (long) / "buy" (short)
 - `is_custom?` / `is_screener_based?`
+- `stop_loss_active?` — true when `live? && stop_loss_enabled?`
+- `trailing_sl_active?` — true when `live? && stop_loss_enabled? && trailing_sl_enabled?`
 
 **Validations**:
 - Screener-based: screener_id and run_screener_at required
@@ -52,6 +54,9 @@ Predicate methods generated with prefix: `entry_order_type_market?`, `entry_orde
 - Active mode + `fixed` or `margin_capped`: `quantity` required (integer, > 0)
 - Active mode + `margin_based` or `margin_capped`: `max_margin_per_order` required (> 0)
 - `max_margin_per_order`: must be > 0 when present (nullable at DB level)
+- `stop_loss_percentage`: required when `stop_loss_enabled?`; 1.0–5.0
+- `trailing_sl_enabled`: requires `stop_loss_enabled` to be true
+- `trail_percentage`: required when `trailing_sl_enabled?`; 0.5–5.0
 - Entry/exit rules validated via `Rules::Parser` + `Rules::Validator`
 - api_configuration must belong to same user
 
@@ -128,12 +133,12 @@ Predicate methods generated with prefix: `entry_order_type_market?`, `entry_orde
 - **Deploy action**: Accepts `mode` param (live/simulation), calls `go_simulation` or `go_live`
 - **Deactivate action**: Calls `deactivate!` AASM event
 - **Set prerequisites**: Loads instruments, screeners, pre_rule_execution for form display
-- **Permitted params**: name, description, entry_rule, exit_rule, pre_scan_type, screener_id, run_screener_at, api_configuration_id, entry_order_type, exit_order_type, product_type, quantity_mode, quantity, max_margin_per_order, daily_max_entries, stop_loss_enabled, stop_loss_percentage, pre_rule_execution_attributes
+- **Permitted params**: name, description, entry_rule, exit_rule, pre_scan_type, screener_id, run_screener_at, api_configuration_id, entry_order_type, exit_order_type, product_type, quantity_mode, quantity, max_margin_per_order, daily_max_entries, stop_loss_enabled, stop_loss_percentage, trailing_sl_enabled, trail_percentage, pre_rule_execution_attributes
 
 ## Views
 
 - `app/views/strategies/index.html.haml` — list with status badges and action buttons
-- `app/views/strategies/show.html.haml` — details, execution history, and stop-loss configuration (stop_loss_enabled + stop_loss_percentage, conditionally shown)
+- `app/views/strategies/show.html.haml` — details, execution history, and stop-loss configuration (stop_loss_enabled + stop_loss_percentage + trailing_sl_enabled + trail_percentage, conditionally shown)
 - `app/views/strategies/new.html.haml` / `edit.html.haml`
 - `app/views/strategies/_form.html.haml` — main form with nested cards
 - `app/views/strategies/_order_config.html.haml` — API config, order type, product type, quantity
