@@ -289,6 +289,26 @@ RSpec.describe Orders::AdjustExitQuantityJob, type: :job do
           expect(Sentry).to receive(:capture_exception)
           described_class.new.perform(entry_order.id)
         end
+
+        it "sends a notification when telegram is enabled" do
+          user.update!(telegram_notification_enabled: true, telegram_chat_id: "123456789")
+
+          expect {
+            described_class.new.perform(entry_order.id)
+          }.to change { sl_order.order_notifications.count }.by(1)
+
+          notification = sl_order.order_notifications.last
+          expect(notification.message).to include(instrument.symbol)
+          expect(notification.message).to include("verify your position")
+        end
+
+        it "does not send a notification when telegram is disabled" do
+          user.update!(telegram_notification_enabled: false)
+
+          expect {
+            described_class.new.perform(entry_order.id)
+          }.not_to change(OrderNotification, :count)
+        end
       end
     end
 
