@@ -4,6 +4,8 @@ class Instrument < ApplicationRecord
 
   has_many :historical_candles, class_name: "Instruments::HistoricalCandle", dependent: :delete_all
   has_many :orders, dependent: :restrict_with_error
+  has_many :market_indices_instruments, class_name: "MarketIndices::Instrument", dependent: :delete_all
+  has_many :market_indices, through: :market_indices_instruments, source: :market_index
 
   def self.ransackable_attributes(auth_object = nil)
     %w[name symbol]
@@ -14,6 +16,7 @@ class Instrument < ApplicationRecord
   scope :tradeable, -> { active.mis_eligible }
 
   def self.available_for_trading
-    tradeable
+    # tradeable
+    all
   end
 end

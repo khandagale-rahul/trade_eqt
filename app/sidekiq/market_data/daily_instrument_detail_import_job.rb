@@ -24,6 +24,7 @@ class MarketData::DailyInstrumentDetailImportJob
     # sync_instruments_from_bse  # BSE import disabled — NSE-only for now
     sync_instruments_from_zerodha
     sync_mis_eligibility_from_upstox
+    sync_nse_index_constituents
 
     log_job_end(start_time: start_time)
   rescue => e
@@ -74,6 +75,12 @@ class MarketData::DailyInstrumentDetailImportJob
     )
     Instruments::ImportService.new(zerodha_instrument_service).call
     job_logger.info({ message: "Zerodha sync completed" })
+  end
+
+  def sync_nse_index_constituents
+    job_logger.info({ message: "Syncing NSE index constituents" })
+    Instruments::Imports::DataProvider::NseIndexImporterService.call
+    job_logger.info({ message: "NSE index constituents sync completed" })
   end
 
   def sync_mis_eligibility_from_upstox
