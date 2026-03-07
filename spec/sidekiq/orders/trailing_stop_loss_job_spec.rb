@@ -191,16 +191,84 @@ RSpec.describe Orders::TrailingStopLossJob, type: :job do
       end
     end
 
-    context "when strategy is not live" do
+    context "when strategy is inactive" do
       before do
-        strategy.update!(status: :inactive)
+        strategy.update_columns(status: :inactive)
         set_ltp(instrument.id, 210.0)
         set_hwm(sl_order.id, 200.0)
       end
 
-      it "skips orders for non-live strategies" do
+      it "skips orders for inactive strategies" do
         expect(Orders::ModifyService).not_to receive(:call)
         described_class.new.perform
+      end
+    end
+
+    context "when strategy is simulation with trailing SL" do
+      # Deactivate the outer live sl_order so only simulation one is processed
+      before { sl_order.update!(status: "completed") }
+
+      let(:sim_strategy) do
+        create(:strategy, :custom, :simulation, :with_trailing_sl,
+               user: user,
+               api_configuration: api_config,
+               position_type: :long,
+               trail_percentage: 1.0)
+      end
+      let(:sim_execution) { create(:strategies_execution, strategy: sim_strategy) }
+      let(:sim_entry_order) do
+        create(:order, :open,
+               user: user,
+               api_configuration: api_config,
+               strategy: sim_strategy,
+               strategies_execution: sim_execution,
+               instrument: instrument,
+               transaction_type: "buy",
+               quantity: 5,
+               filled_quantity: 5,
+               average_price: 200.0)
+      end
+      let!(:sim_sl_order) do
+        create(:order,
+               user: user,
+               api_configuration: api_config,
+               strategy: sim_strategy,
+               strategies_execution: sim_execution,
+               instrument: instrument,
+               transaction_type: "sell",
+               order_type: "sl_m",
+               trigger_price: 196.0,
+               stop_loss: true,
+               status: "trigger_pending",
+               quantity: 5,
+               filled_quantity: 0,
+               parent_order: sim_entry_order)
+      end
+
+      after do
+        TradeEqt.redis.del("ltp:#{instrument.id}")
+        TradeEqt.redis.del(Orders::StopLoss::PriceCalculator::HWM_KEY.(sim_sl_order.id))
+      end
+
+      before do
+        set_ltp(instrument.id, 210.0)
+        set_hwm(sim_sl_order.id, 200.0)
+      end
+
+      it "does not call ModifyService (no broker)" do
+        expect(Orders::ModifyService).not_to receive(:call)
+        described_class.new.perform
+      end
+
+      it "updates trigger_price locally in the DB" do
+        # new_trigger = 210 * (1 - 1/100) = 207.9
+        described_class.new.perform
+        expect(sim_sl_order.reload.trigger_price).to eq(207.9)
+      end
+
+      it "updates the HWM in Redis" do
+        described_class.new.perform
+        expect(get_hwm(sim_sl_order.id)).to eq(210.0)
       end
     end
 

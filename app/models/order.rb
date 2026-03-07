@@ -106,7 +106,7 @@ class Order < ApplicationRecord
 
   def cancel_parent_entry_if_exit_completed
     return unless parent_order&.status&.in?(%w[placed open trigger_pending])
-    return unless strategy&.live?
+    return unless strategy&.active_mode?
 
     Orders::CancelParentEntryJob.perform_async(id)
   end

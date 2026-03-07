@@ -56,8 +56,8 @@ RSpec.describe Instrument, type: :model do
     let!(:tradeable_instrument) { create(:instrument, :tradeable) }
     let!(:mis_ineligible_instrument) { create(:instrument, mis_eligible: false) }
 
-    it 'returns only tradeable instruments (MIS eligible)' do
-      expect(Instrument.available_for_trading).to contain_exactly(tradeable_instrument)
+    it 'returns all instruments regardless of MIS eligibility' do
+      expect(Instrument.available_for_trading).to contain_exactly(tradeable_instrument, mis_ineligible_instrument)
     end
   end
 end

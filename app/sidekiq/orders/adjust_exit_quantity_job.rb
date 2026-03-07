@@ -69,9 +69,15 @@ class Orders::AdjustExitQuantityJob
     sl_order = Orders::StopLossOrderCreator.call(entry_order: entry_order)
     return unless sl_order
 
-    Orders::PlaceService.call(order: sl_order)
+    if entry_order.strategy&.simulation?
+      sl_order.update!(status: "trigger_pending", status_changed_at: Time.current)
+      job_logger.info({ message: "SL order created (simulation, trigger_pending)", entry_order_id: entry_order.id, sl_order_id: sl_order.id })
+    else
+      Orders::PlaceService.call(order: sl_order)
+      job_logger.info({ message: "SL order created and placed", entry_order_id: entry_order.id, sl_order_id: sl_order.id })
+    end
+
     seed_trailing_hwm(sl_order, entry_order) if entry_order.strategy&.trailing_sl_active?
-    job_logger.info({ message: "SL order created and placed", entry_order_id: entry_order.id, sl_order_id: sl_order.id })
   rescue Orders::PlaceService::PlacementError => e
     job_logger.error({ message: "SL placement failed — broker rejected", entry_order_id: entry_order.id, error: e.message })
     Sentry.capture_exception(e) if defined?(Sentry)
@@ -80,6 +86,12 @@ class Orders::AdjustExitQuantityJob
   def adjust_sl_quantity(sl_order, entry_order, placed_retry_count = 0)
     new_quantity = entry_order.filled_quantity
     return if sl_order.quantity == new_quantity
+
+    if entry_order.strategy&.simulation?
+      sl_order.update!(quantity: new_quantity)
+      job_logger.info({ message: "SL quantity updated locally (simulation)", sl_order_id: sl_order.id, quantity: new_quantity })
+      return
+    end
 
     if sl_order.pending?
       sl_order.update!(quantity: new_quantity)

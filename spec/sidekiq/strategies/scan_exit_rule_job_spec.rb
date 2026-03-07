@@ -413,7 +413,7 @@ RSpec.describe Strategies::ScanExitRuleJob, type: :job do
         end
       end
 
-      context 'when strategy is simulation (not live)' do
+      context 'when strategy is simulation' do
         let(:strategy) do
           create(:strategy, :custom, :simulation,
                  user: user,
@@ -421,8 +421,7 @@ RSpec.describe Strategies::ScanExitRuleJob, type: :job do
                  stop_loss_enabled: true,
                  stop_loss_percentage: 2.0)
         end
-
-        before do
+        let!(:pending_sim_sl_order) do
           create(:order,
                  user: user, api_configuration: api_config,
                  strategy: strategy, strategies_execution: execution,
@@ -432,10 +431,10 @@ RSpec.describe Strategies::ScanExitRuleJob, type: :job do
                  status: "pending")
         end
 
-        it 'does not attempt SL recovery' do
+        it 'skips SL recovery entirely (simulation SLs start as trigger_pending, not pending)' do
           expect(Orders::PlaceService).not_to receive(:call)
-
           described_class.new.perform(execution.id)
+          expect(pending_sim_sl_order.reload.status).to eq("pending")
         end
       end
     end

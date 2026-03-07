@@ -31,6 +31,7 @@ RSpec.describe MarketData::DailyInstrumentDetailImportJob, type: :job do
     context 'when market is open' do
       before do
         allow(TradingDay).to receive(:open?).and_return(true)
+        allow(Instruments::Imports::DataProvider::NseIndexImporterService).to receive(:call)
       end
 
       it 'calls NSE import service' do
@@ -97,6 +98,8 @@ RSpec.describe MarketData::DailyInstrumentDetailImportJob, type: :job do
         allow(Instruments::Imports::DataProvider::UpstoxMisService).to receive(:new).and_return(upstox_service)
         allow(Instruments::ImportService).to receive(:new).with(upstox_service).and_return(upstox_import_service)
         allow(upstox_import_service).to receive(:call)
+
+        allow(Instruments::Imports::DataProvider::NseIndexImporterService).to receive(:call)
       end
 
       it 'syncs instruments from Zerodha' do
@@ -136,6 +139,8 @@ RSpec.describe MarketData::DailyInstrumentDetailImportJob, type: :job do
         allow(Instruments::Imports::DataProvider::UpstoxMisService).to receive(:new).and_return(upstox_service)
         allow(Instruments::ImportService).to receive(:new).with(upstox_service).and_return(upstox_import_service)
         allow(upstox_import_service).to receive(:call)
+
+        allow(Instruments::Imports::DataProvider::NseIndexImporterService).to receive(:call)
       end
 
       it 'does not sync instruments from Zerodha' do

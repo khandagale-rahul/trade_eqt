@@ -306,8 +306,8 @@ SyncTradesJob (triggered after filled_quantity increases)
 
 **After-Commit Callbacks** (on update, when status changes):
 1. `record_status_change` — creates `Orders::StatusHistory` with from/to status, timestamp
-2. `schedule_sl_adjustment_if_filled` — if entry order has fills on a live strategy with SL enabled, enqueues `AdjustExitQuantityJob`
-3. `cancel_parent_entry_if_exit_completed` — if exit order just completed on a live strategy and parent entry is still active, enqueues `CancelParentEntryJob` to cancel the remaining pending quantity on the entry order
+2. `schedule_sl_adjustment_if_filled` — if entry order has fills and `strategy.stop_loss_active?` (live or simulation with SL enabled), enqueues `AdjustExitQuantityJob`
+3. `cancel_parent_entry_if_exit_completed` — if exit order just completed and `strategy.active_mode?` (live or simulation) and parent entry is still active, enqueues `CancelParentEntryJob` to cancel the remaining pending quantity on the entry order
 
 **Key Methods**:
 - `entry_order?` — `parent_order_id.nil?`
@@ -501,7 +501,7 @@ Instantly fills orders in simulation mode using LTP prices.
 
 **Price source**: Redis (`ltp:{instrument_id}`) with fallback to Zerodha Quote LTP API.
 
-**Behavior**: marks all orders as `completed` with `average_price = LTP`, `filled_quantity = quantity`. After-commit callbacks fire but stop-loss creation is gated behind `strategy.live?`, so no SL orders are placed in simulation.
+**Behavior**: marks all orders as `completed` with `average_price = LTP`, `filled_quantity = quantity`. After-commit callbacks fire — including `schedule_sl_adjustment_if_filled`, which enqueues `AdjustExitQuantityJob` if `strategy.stop_loss_active?`. For simulation, `AdjustExitQuantityJob` creates the SL order and sets it to `trigger_pending` (no broker call).
 
 ### Orders::Adapters::ZerodhaAdapter (`app/services/orders/adapters/zerodha_adapter.rb`)
 
@@ -531,13 +531,15 @@ All order jobs run on the `order_processing` Sidekiq queue.
 | `Orders::ProcessPostbackJob` | order_processing | 3 | none | Processes broker postback data |
 | `Orders::SyncTradesJob` | order_processing | 3 | none | Syncs trade records from broker |
 | `Orders::AdjustExitQuantityJob` | order_processing | 3 | none | Adjusts SL order quantity as entry fills arrive; seeds trailing HWM in Redis if trailing SL is active; reschedules itself (2s delay, max 20 retries) if SL is in `placed` state |
-| `Orders::CancelParentEntryJob` | order_processing | 3 | none | Cancels parent entry order when exit completes (partially filled entries) |
-| `Orders::TrailingStopLossJob` | order_processing | default | until_executed (global) | Trails SL trigger prices as LTP makes new highs/lows (cron) |
+| `Orders::CancelParentEntryJob` | order_processing | 3 | none | Cancels parent entry order when exit completes (partially filled entries); no-op for simulation orders |
+| `Orders::TrailingStopLossJob` | order_processing | default | until_executed (global) | Trails SL trigger prices as LTP makes new highs/lows for both live and simulation (cron) |
 | `Orders::SyncFromBrokerJob` | order_processing | default | until_executed (global) | Polls broker for all active orders (cron) |
+| `Orders::Simulation::CheckSlTriggersJob` | order_processing | default | until_executed (global) | Simulation-only: checks LTP against SL trigger prices and fills SL orders locally (cron) |
 
 **Cron schedule** (from `config/schedule.yml`):
 - `TrailingStopLossJob`: every minute, 09:00–15:00 IST — moves SL trigger as price moves favourably
 - `SyncFromBrokerJob`: every minute, 09:00–15:30 IST — polls broker for missed postbacks
+- `Simulation::CheckSlTriggersJob`: every minute, 09:00–15:00 IST — triggers simulation SL orders locally when LTP crosses the trigger price
 
 ---
 
@@ -588,15 +590,19 @@ Tags are assigned by `PlaceService` immediately before the broker API call (`ass
 
 ## Simulation Mode
 
-When a strategy is in `simulation` status, orders follow a simplified path:
+When a strategy is in `simulation` status, orders follow a parallel path to live but with no broker API calls at any stage:
 
-1. Order records are created in the database (same as live)
-2. Instead of calling the broker, `Simulation::FillService` is invoked
-3. All orders are immediately marked `completed` with `average_price = LTP`
-4. Stop-loss orders are **not** created (gated by `strategy.live?`)
-5. No broker communication occurs — no postbacks, no trade syncing
+1. Entry/exit order records are created in the database (same as live)
+2. Instead of calling the broker, `Simulation::FillService` fills them immediately: `status: completed`, `average_price = LTP`
+3. Stop-loss orders **are** created (gated by `strategy.stop_loss_active?`, which includes simulation)
+4. SL orders are set to `trigger_pending` directly — `PlaceService` is never called
+5. `Simulation::CheckSlTriggersJob` (cron, every minute) monitors `trigger_pending` SL orders and fills them locally when LTP crosses the trigger price
+6. Trailing SL also works for simulation — `TrailingStopLossJob` updates `trigger_price` locally via `sl_order.update!` instead of `ModifyService`
+7. No broker communication occurs at any point — no postbacks, no trade syncing
 
-**LTP resolution order**: Redis cache (`ltp:{instrument_id}`) → Zerodha Quote LTP API fallback
+**LTP resolution order (simulation fills)**: Redis cache (`ltp:{instrument_id}`) → Zerodha Quote LTP API fallback
+
+**SL trigger evaluation**: LTP read from Redis (`ltp:{instrument_id}`). Long positions trigger when `ltp <= trigger_price`; short positions when `ltp >= trigger_price`. If LTP is missing from Redis, the SL is skipped that cycle.
 
 ---
 
@@ -608,7 +614,7 @@ When a strategy is in `simulation` status, orders follow a simplified path:
 Entry order completes
   │
   ├── after_commit: schedule_stop_loss_if_entry_completed
-  │   └── guard: entry_order? && completed? && strategy.live? && stop_loss_enabled?
+  │   └── guard: entry_order? && completed? && strategy.stop_loss_active? (live or simulation)
   │
   └── CreateStopLossJob
       ├── guard: no active exit order already exists
@@ -618,10 +624,12 @@ Entry order completes
       │   ├── set price/trigger based on strategy.exit_order_type (market/limit/sl_m/sl)
       │   └── create SL order (stop_loss: true, parent_order: entry_order)
       │
-      └── PlaceService.call(sl_order)
-          ├── success: order is TRIGGER PENDING (sl_m/sl) or OPEN (limit) on exchange
-          └── failure: order stays "pending" in DB
-                       → recovered by ScanExitRuleJob.recover_pending_sl_orders
+      ├── Live: PlaceService.call(sl_order)
+      │   ├── success: order is TRIGGER PENDING (sl_m/sl) or OPEN (limit) on exchange
+      │   └── failure: order stays "pending" in DB
+      │                → recovered by ScanExitRuleJob.recover_pending_sl_orders
+      └── Simulation: sl_order.update!(status: "trigger_pending")
+          → monitored by Simulation::CheckSlTriggersJob
 ```
 
 ### SL-to-Market Conversion
@@ -630,16 +638,22 @@ When exit rules match an instrument that already has an active SL order, the sys
 
 ```
 ExitOrderCreator detects active SL order
-  └── ConvertToMarketService(quantity: entry_order.filled_quantity)
-      ├── if on exchange: modify order at broker
-      │   (order_type → MARKET, trigger_price: 0[, quantity if changed])
-      └── update local: order_type: :market, trigger_price: nil[, quantity if changed]
-          (stop_loss flag is NOT cleared — order retains its SL identity)
+  ├── Live → ConvertToMarketService(quantity: entry_order.filled_quantity)
+  │   ├── cancel parent entry if still active
+  │   ├── if on exchange: modify order at broker
+  │   │   (order_type → MARKET, trigger_price: 0[, quantity if changed])
+  │   └── update local: order_type: :market, trigger_price: nil[, quantity if changed]
+  │       (stop_loss flag is NOT cleared — order retains its SL identity)
+  │
+  └── Simulation → fill SL locally (no broker call)
+      ├── LTP read from Redis (ltp:{instrument_id}); falls back to entry avg_price if missing
+      └── sl_order.update!(status: "completed", order_type: :market,
+                           average_price: ltp, filled_quantity: entry.filled_quantity)
 ```
 
 ### Recovery
 
-If `CreateStopLossJob` fails to place the SL order (broker rejection, network error), the order remains `pending` in the database. On each run, `ScanExitRuleJob` calls `recover_pending_sl_orders` which retries `PlaceService.call` on all pending SL orders for that execution.
+If `CreateStopLossJob` fails to place the SL order (broker rejection, network error), the order remains `pending` in the database. On each run, `ScanExitRuleJob` calls `recover_pending_sl_orders` which retries `PlaceService.call` on all pending SL orders for that execution (live only — simulation SL orders are created with `trigger_pending` status directly and never enter `pending`, so recovery is a no-op for simulation).
 
 ---
 
@@ -654,7 +668,7 @@ An optional add-on to the fixed stop-loss that moves the SL trigger as price mov
 | `trailing_sl_enabled` | boolean | Enables trailing (requires `stop_loss_enabled: true`) |
 | `trail_percentage` | decimal (5,2) | Distance kept between the high-water mark and the SL level (0.5–5.0%) |
 
-Both fields are set on the strategy form. `trailing_sl_active?` returns true only when `live? && stop_loss_enabled? && trailing_sl_enabled?`.
+Both fields are set on the strategy form. `trailing_sl_active?` returns true when `active_mode? && stop_loss_enabled? && trailing_sl_enabled?` — i.e., for both live and simulation strategies.
 
 ### High-Water Mark (HWM)
 
@@ -683,7 +697,7 @@ Runs every minute (09:00–15:00 IST). Single global instance (`until_executed` 
 
 ```
 1. Query active SL orders (status: open | trigger_pending, stop_loss: true)
-   joined to strategies (live, trailing_sl_enabled: true, stop_loss_enabled: true)
+   joined to strategies (live OR simulation, trailing_sl_enabled: true, stop_loss_enabled: true)
 
 2. Batch-fetch LTPs:  mget ltp:{instrument_id} for all instruments
 3. Batch-fetch HWMs:  mget trailing_sl:hwm:{order_id} for all SL orders
@@ -696,9 +710,10 @@ Runs every minute (09:00–15:00 IST). Single global instance (`until_executed` 
    e. Compute new_trigger = hwm × (1 ± trail_pct / 100), rounded to tick
    f. Skip if new_trigger does not improve on current trigger_price
       (long: new_trigger must be > current; short: must be < current)
-   g. ModifyService.call(order, {trigger_price: new_trigger [, price: sl_limit]})
+   g. Live:       ModifyService.call(order, {trigger_price: new_trigger [, price: sl_limit]})
+      Simulation: sl_order.update!(trigger_price: new_trigger [, price: sl_limit])
    h. Send Telegram notification on success
-   i. On ModifyService::ModificationError: log + Sentry, continue to next order
+   i. On ModifyService::ModificationError (live): log + Sentry, continue to next order
 ```
 
 The tick-rounding delegates to `Orders::StopLoss::PriceCalculator` (same module used by `StopLossOrderCreator`).
@@ -709,7 +724,7 @@ The tick-rounding delegates to `Orders::StopLoss::PriceCalculator` (same module 
 |----------|-----------|
 | Exit rule fires mid-trail | `ConvertToMarketService` converts SL to market; trailing job skips completed/non-modifiable orders |
 | Quantity adjustment during trail | Different fields modified (quantity vs trigger_price); if a concurrent API conflict occurs, trailing retries next minute |
-| Strategy deactivated mid-trail | Query filters `status: :live`; SL stays at last trailed level on exchange |
+| Strategy deactivated mid-trail | Query filters `status: [:live, :simulation]`; SL stays at last trailed level (on exchange for live, in DB for simulation) |
 | Redis restart / HWM lost | Re-seeds from `entry_order.average_price`; SL never moves backward |
 | SL in `placed` status | Not included in query (only `open`/`trigger_pending`); retried next minute |
 | `exit_order_type: :sl` | Both `trigger_price` and `price` (limit leg) are updated in a single modify call |
@@ -734,7 +749,7 @@ Both paths produce identical outcomes — same status updates, same trade sync t
 
 ## Notifications
 
-Order events generate Telegram notifications (when strategy is `live` and user has Telegram enabled):
+Order events generate Telegram notifications (when strategy is `live` or `simulation` and user has Telegram enabled):
 
 | Event | Message Format |
 |-------|----------------|
@@ -747,8 +762,9 @@ Order events generate Telegram notifications (when strategy is `live` and user h
 | Cancellation requested | `Order cancellation requested: BUY 10 RELIANCE` |
 | SL trailed | `Trailing SL moved up for RELIANCE: 196.0 → 202.9` |
 | SL quantity adjustment failed | `SL quantity adjustment failed for RELIANCE (...). Please verify your position.` |
+| Simulation SL triggered | `Simulation SL triggered for RELIANCE at 195.0 (trigger: 196.0)` |
 
-Notifications are **not** sent in simulation mode or draft mode.
+Notifications are **not** sent in draft mode. Simulation mode sends notifications for SL trigger events (via `CheckSlTriggersJob`) and SL trail moves (via `TrailingStopLossJob`).
 
 ---
 
@@ -830,6 +846,7 @@ The following items are areas where the current implementation may need attentio
 | SyncTradesJob | `spec/sidekiq/orders/sync_trades_job_spec.rb` |
 | CancelParentEntryJob | `spec/sidekiq/orders/cancel_parent_entry_job_spec.rb` |
 | CancelOrphanedSlJob | `spec/sidekiq/orders/cancel_orphaned_sl_job_spec.rb` |
+| Simulation::CheckSlTriggersJob | `spec/sidekiq/orders/simulation/check_sl_triggers_job_spec.rb` |
 | SyncFromBrokerJob | `spec/sidekiq/orders/sync_from_broker_job_spec.rb` |
 | PostbackController | `spec/requests/zerodha/postback_controller_spec.rb` |
 

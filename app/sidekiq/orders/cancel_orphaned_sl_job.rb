@@ -30,7 +30,7 @@ class Orders::CancelOrphanedSlJob
   def cancel_sl_order(sl_order, entry_order)
     symbol = sl_order.instrument.symbol
 
-    if sl_order.pending?
+    if sl_order.pending? || sl_order.strategy&.simulation?
       sl_order.update!(status: "cancelled", status_changed_at: Time.current)
     else
       Orders::CancelService.call(order: sl_order)

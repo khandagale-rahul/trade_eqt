@@ -47,7 +47,7 @@ class Orders::TrailingStopLossJob
     Order
       .where(stop_loss: true, status: %w[open trigger_pending])
       .joins(:strategy)
-      .merge(Strategy.where(status: :live, trailing_sl_enabled: true, stop_loss_enabled: true))
+      .merge(Strategy.where(status: [ :live, :simulation ], trailing_sl_enabled: true, stop_loss_enabled: true))
       .includes(:strategy, :instrument, :parent_order)
   end
 
@@ -109,9 +109,14 @@ class Orders::TrailingStopLossJob
     end
 
     modify_params = build_modify_params(sl_order, new_trigger, tick_size: tick_size, long: long)
-    Orders::ModifyService.call(order: sl_order, params: modify_params)
 
-    # Persist HWM only after broker confirms the move
+    if strategy.simulation?
+      sl_order.update!(modify_params)
+    else
+      Orders::ModifyService.call(order: sl_order, params: modify_params)
+    end
+
+    # Persist HWM after the move is confirmed
     TradeEqt.redis.setex(Orders::StopLoss::PriceCalculator::HWM_KEY.(sl_order.id),
                          Orders::StopLoss::PriceCalculator::HWM_TTL, new_hwm.to_s)
 

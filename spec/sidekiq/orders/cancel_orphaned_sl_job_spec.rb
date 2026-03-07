@@ -119,9 +119,18 @@ RSpec.describe Orders::CancelOrphanedSlJob, type: :job do
                stop_loss_percentage: 2.0)
       end
 
-      it "does not cancel any SL orders" do
+      it "cancels SL orders locally without calling CancelService" do
         expect(Orders::CancelService).not_to receive(:call)
         described_class.new.perform(entry_order.id)
+        expect(sl_order.reload.status).to eq("cancelled")
+      end
+
+      it "sends a notification when telegram is enabled" do
+        user.update!(telegram_notification_enabled: true, telegram_chat_id: "123456789")
+
+        expect {
+          described_class.new.perform(entry_order.id)
+        }.to change { sl_order.order_notifications.count }.by(1)
       end
     end
 
