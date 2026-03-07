@@ -100,16 +100,45 @@ RSpec.describe Orders::AdjustExitQuantityJob, type: :job do
       end
     end
 
-    context "when strategy is not live" do
+    context "when strategy is inactive (stop_loss_active? is false)" do
+      let(:inactive_strategy) do
+        create(:strategy, :custom, :live,
+               user: user,
+               api_configuration: api_config,
+               stop_loss_enabled: true,
+               stop_loss_percentage: 2.0).tap { |s| s.update_columns(status: :inactive) }
+      end
+      let(:inactive_execution) { create(:strategies_execution, strategy: inactive_strategy) }
+      let(:inactive_order) do
+        create(:order, :open,
+               user: user,
+               api_configuration: api_config,
+               strategy: inactive_strategy,
+               strategies_execution: inactive_execution,
+               instrument: instrument,
+               transaction_type: "buy",
+               quantity: 10,
+               filled_quantity: 5,
+               average_price: 200.0)
+      end
+
+      it "skips processing" do
+        expect(Orders::StopLossOrderCreator).not_to receive(:call)
+        described_class.new.perform(inactive_order.id)
+      end
+    end
+
+    context "when strategy is simulation with stop_loss enabled" do
       let(:sim_strategy) do
         create(:strategy, :custom, :simulation,
                user: user,
                api_configuration: api_config,
+               position_type: :long,
                stop_loss_enabled: true,
                stop_loss_percentage: 2.0)
       end
       let(:sim_execution) { create(:strategies_execution, strategy: sim_strategy) }
-      let(:sim_order) do
+      let(:sim_entry_order) do
         create(:order, :open,
                user: user,
                api_configuration: api_config,
@@ -122,9 +151,62 @@ RSpec.describe Orders::AdjustExitQuantityJob, type: :job do
                average_price: 200.0)
       end
 
-      it "skips processing" do
-        expect(Orders::StopLossOrderCreator).not_to receive(:call)
-        described_class.new.perform(sim_order.id)
+      it "creates an SL order without calling PlaceService" do
+        expect(Orders::PlaceService).not_to receive(:call)
+        described_class.new.perform(sim_entry_order.id)
+      end
+
+      it "sets SL order status to trigger_pending" do
+        described_class.new.perform(sim_entry_order.id)
+
+        sl_order = sim_entry_order.strategies_execution
+                     .exit_orders.where(stop_loss: true).first
+        expect(sl_order).to be_present
+        expect(sl_order.status).to eq("trigger_pending")
+      end
+
+      context "when simulation strategy has trailing SL enabled" do
+        let(:sim_strategy) do
+          create(:strategy, :custom, :simulation, :with_trailing_sl,
+                 user: user, api_configuration: api_config, position_type: :long)
+        end
+
+        it "seeds the trailing HWM in Redis after SL creation" do
+          described_class.new.perform(sim_entry_order.id)
+
+          sl_order = sim_entry_order.strategies_execution
+                       .exit_orders.where(stop_loss: true).first
+          expect(sl_order).to be_present
+
+          hwm = TradeEqt.redis.get(Orders::StopLoss::PriceCalculator::HWM_KEY.(sl_order.id))
+          expect(hwm).to eq("200.0")
+        end
+      end
+
+      context "when an active SL order exists in trigger_pending state (simulation)" do
+        let!(:sim_sl_order) do
+          create(:order,
+                 user: user,
+                 api_configuration: api_config,
+                 strategy: sim_strategy,
+                 strategies_execution: sim_execution,
+                 instrument: instrument,
+                 transaction_type: "sell",
+                 order_type: "sl_m",
+                 trigger_price: 196.0,
+                 stop_loss: true,
+                 status: "trigger_pending",
+                 quantity: 5,
+                 filled_quantity: 0,
+                 parent_order: sim_entry_order)
+        end
+
+        it "updates SL quantity locally without calling ModifyService" do
+          sim_entry_order.update!(filled_quantity: 8)
+          expect(Orders::ModifyService).not_to receive(:call)
+          described_class.new.perform(sim_entry_order.id)
+          expect(sim_sl_order.reload.quantity).to eq(8)
+        end
       end
     end
 

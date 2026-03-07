@@ -90,12 +90,15 @@ class Strategy < ApplicationRecord
     simulation? || live?
   end
 
+  # True when SL logic should run — both live and simulation modes.
+  # Live executes SL via broker API; simulation manages state locally.
   def stop_loss_active?
-    live? && stop_loss_enabled?
+    active_mode? && stop_loss_enabled?
   end
 
+  # True when trailing SL logic should run — both live and simulation modes.
   def trailing_sl_active?
-    live? && stop_loss_enabled? && trailing_sl_enabled?
+    active_mode? && stop_loss_enabled? && trailing_sl_enabled?
   end
 
   def entry_transaction_type

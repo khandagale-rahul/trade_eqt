@@ -89,11 +89,33 @@ module Orders
       nil
     end
 
+    # Called when the exit rule fires while an active SL order is open.
+    # Live: cancels any still-active entry leg, then asks the broker to convert the
+    #       SL to a market order (ConvertToMarketService handles the API call).
+    # Simulation: fills the SL locally at current LTP (falls back to entry avg_price
+    #             if LTP is unavailable). No broker calls are made.
     def convert_sl_to_market(sl_order, entry_order)
-      cancel_entry_order_if_active(entry_order)
-      entry_order.reload
-
-      Orders::StopLoss::ConvertToMarketService.call(order: sl_order, quantity: entry_order.filled_quantity)
+      if @strategy.simulation?
+        # Read LTP directly from Redis — not from @ltps, which is only prefetched
+        # when the new exit order itself requires a price (market-type exits don't).
+        # Entry cancellation is skipped: simulation entry orders are fully filled
+        # before the exit rule can fire, so there is never an active entry to cancel.
+        raw_ltp = TradeEqt.redis.get("ltp:#{entry_order.instrument_id}")&.to_f
+        ltp = (raw_ltp && raw_ltp > 0) ? raw_ltp : entry_order.average_price.to_f
+        sl_order.update!(
+          status: "completed",
+          order_type: :market,
+          trigger_price: nil,
+          quantity: entry_order.filled_quantity,
+          average_price: ltp,
+          filled_quantity: entry_order.filled_quantity,
+          status_changed_at: Time.current
+        )
+      else
+        cancel_entry_order_if_active(entry_order)
+        entry_order.reload
+        Orders::StopLoss::ConvertToMarketService.call(order: sl_order, quantity: entry_order.filled_quantity)
+      end
     rescue => e
       Sentry.capture_exception(e) if defined?(Sentry)
       logger.error("[ExitOrderCreator] SL conversion failed for order #{sl_order.id}: #{e.message}")
@@ -101,7 +123,7 @@ module Orders
     end
 
     def notify_sl_conversion_failure(sl_order, error)
-      return unless sl_order.strategy&.live?
+      return unless sl_order.strategy&.active_mode?
       return unless sl_order.user.telegram_notification_enabled?
 
       symbol = sl_order.instrument.symbol

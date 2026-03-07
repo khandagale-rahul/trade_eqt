@@ -10,6 +10,7 @@ class Orders::CancelParentEntryJob
     entry_order = exit_order.parent_order
 
     return unless entry_order
+    return if entry_order.strategy&.simulation?
     return unless entry_order.status.in?(%w[placed open trigger_pending])
     return unless entry_order.filled_quantity < entry_order.quantity
 

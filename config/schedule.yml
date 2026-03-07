@@ -41,6 +41,11 @@ Orders::SyncFromBrokerJob:
   class: Orders::SyncFromBrokerJob
   queue: order_processing
 
+Orders::Simulation::CheckSlTriggersJob:
+  cron: "*/1 9-15 * * *"
+  class: Orders::Simulation::CheckSlTriggersJob
+  queue: order_processing
+
 # Maintenance Jobs
 trim_tick_stream:
   namespace: maintenance

@@ -44,8 +44,8 @@ Predicate methods generated with prefix: `entry_order_type_market?`, `entry_orde
 - `entry_transaction_type` → "buy" (long) / "sell" (short)
 - `exit_transaction_type` → "sell" (long) / "buy" (short)
 - `is_custom?` / `is_screener_based?`
-- `stop_loss_active?` — true when `live? && stop_loss_enabled?`
-- `trailing_sl_active?` — true when `live? && stop_loss_enabled? && trailing_sl_enabled?`
+- `stop_loss_active?` — true when `active_mode? && stop_loss_enabled?` (both live and simulation)
+- `trailing_sl_active?` — true when `active_mode? && stop_loss_enabled? && trailing_sl_enabled?` (both live and simulation)
 
 **Validations**:
 - Screener-based: screener_id and run_screener_at required
@@ -141,7 +141,7 @@ Populated by `Instruments::Imports::DataProvider::NseIndexImporterService`, whic
   - **Instrument selection is conditional on strategy mode**:
     - `active_mode?` (simulation/live): uses `execution.instruments_pending_exit` — only instruments with a completed entry order and no active rule-based exit order (SL orders do not block)
     - Draft mode: uses `execution.entered_instruments` (rule-based, no orders exist)
-  - **SL recovery**: calls `recover_pending_sl_orders(execution)` before scanning (live mode only) to retry any pending SL orders that failed to place
+  - **SL recovery**: calls `recover_pending_sl_orders(execution)` before scanning when `active_mode?`. For simulation this is a no-op (simulation SL orders are created with `trigger_pending` status directly, never `pending`). For live, retries `PlaceService.call` on any pending SL orders that failed initial placement
 
 ## Controller
 

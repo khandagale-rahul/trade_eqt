@@ -319,6 +319,40 @@ RSpec.describe Strategy, type: :model do
     end
   end
 
+  describe '#stop_loss_active?' do
+    let(:user) { create(:user) }
+
+    it 'returns true when live and stop_loss_enabled' do
+      strategy = build(:strategy, :custom, user: user,
+                       status: :live, stop_loss_enabled: true, stop_loss_percentage: 2.0)
+      expect(strategy.stop_loss_active?).to be true
+    end
+
+    it 'returns true when simulation and stop_loss_enabled' do
+      strategy = build(:strategy, :custom, user: user,
+                       status: :simulation, stop_loss_enabled: true, stop_loss_percentage: 2.0)
+      expect(strategy.stop_loss_active?).to be true
+    end
+
+    it 'returns false when draft' do
+      strategy = build(:strategy, :custom, user: user,
+                       status: :draft, stop_loss_enabled: true, stop_loss_percentage: 2.0)
+      expect(strategy.stop_loss_active?).to be false
+    end
+
+    it 'returns false when inactive' do
+      strategy = build(:strategy, :custom, user: user,
+                       status: :inactive, stop_loss_enabled: true, stop_loss_percentage: 2.0)
+      expect(strategy.stop_loss_active?).to be false
+    end
+
+    it 'returns false when stop_loss_enabled is false' do
+      strategy = build(:strategy, :custom, user: user,
+                       status: :live, stop_loss_enabled: false)
+      expect(strategy.stop_loss_active?).to be false
+    end
+  end
+
   describe '#trailing_sl_active?' do
     let(:user) { create(:user) }
 
@@ -330,9 +364,25 @@ RSpec.describe Strategy, type: :model do
       expect(strategy.trailing_sl_active?).to be true
     end
 
-    it 'returns false when not live' do
+    it 'returns true when simulation, stop_loss_enabled, and trailing_sl_enabled' do
       strategy = build(:strategy, :custom, user: user,
                        status: :simulation,
+                       stop_loss_enabled: true, stop_loss_percentage: 2.0,
+                       trailing_sl_enabled: true, trail_percentage: 1.0)
+      expect(strategy.trailing_sl_active?).to be true
+    end
+
+    it 'returns false when draft' do
+      strategy = build(:strategy, :custom, user: user,
+                       status: :draft,
+                       stop_loss_enabled: true, stop_loss_percentage: 2.0,
+                       trailing_sl_enabled: true, trail_percentage: 1.0)
+      expect(strategy.trailing_sl_active?).to be false
+    end
+
+    it 'returns false when inactive' do
+      strategy = build(:strategy, :custom, user: user,
+                       status: :inactive,
                        stop_loss_enabled: true, stop_loss_percentage: 2.0,
                        trailing_sl_enabled: true, trail_percentage: 1.0)
       expect(strategy.trailing_sl_active?).to be false

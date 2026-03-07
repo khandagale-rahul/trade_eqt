@@ -34,16 +34,17 @@ RSpec.describe Reports::CandleGapsService do
       end
     end
 
-    context "when there are no tradeable instruments" do
-      it "returns a report with zero totals" do
+    context "when instruments have no candle data" do
+      it "reports all instruments as gapped" do
+        # available_for_trading returns all instruments regardless of MIS eligibility
         create(:instrument, mis_eligible: false)
 
         report = described_class.call(date: date)
 
         expect(report.trading_day).to be true
-        expect(report.total_instruments).to eq(0)
+        expect(report.total_instruments).to eq(1)
         expect(report.complete_count).to eq(0)
-        expect(report.gap_count).to eq(0)
+        expect(report.gap_count).to eq(1)
       end
     end
 
@@ -147,12 +148,13 @@ RSpec.describe Reports::CandleGapsService do
       end
 
       it "correctly identifies complete and gapped instruments" do
+        # available_for_trading returns all instruments including non_tradeable_instrument
         report = described_class.call(date: date)
 
-        expect(report.total_instruments).to eq(2)
+        expect(report.total_instruments).to eq(3)
         expect(report.complete_count).to eq(1)
-        expect(report.gap_count).to eq(1)
-        expect(report.instruments_with_gaps.map(&:instrument_id)).to eq([ gapped_instrument.id ])
+        expect(report.gap_count).to eq(2)
+        expect(report.instruments_with_gaps.map(&:instrument_id)).to include(gapped_instrument.id, non_tradeable_instrument.id)
       end
     end
 

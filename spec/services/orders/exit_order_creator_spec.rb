@@ -332,7 +332,7 @@ RSpec.describe Orders::ExitOrderCreator do
       end
     end
 
-    context "when an active SL order exists for the instrument" do
+    context "when an active SL order exists for the instrument (simulation strategy)" do
       let!(:sl_order) do
         create(:order, :placed,
                user: user,
@@ -347,9 +347,10 @@ RSpec.describe Orders::ExitOrderCreator do
                parent_order: entry_order)
       end
 
-      it "does not create a new order" do
-        allow(Orders::StopLoss::ConvertToMarketService).to receive(:call)
+      before { TradeEqt.redis.set("ltp:#{instrument.id}", "195.0") }
+      after  { TradeEqt.redis.del("ltp:#{instrument.id}") }
 
+      it "does not create a new order" do
         expect {
           described_class.call(
             execution: execution,
@@ -360,10 +361,34 @@ RSpec.describe Orders::ExitOrderCreator do
         }.not_to change(Order, :count)
       end
 
-      it "converts the SL order to market" do
-        expect(Orders::StopLoss::ConvertToMarketService).to receive(:call)
-          .with(order: sl_order, quantity: entry_order.filled_quantity)
+      it "fills the SL order locally (status completed, order_type market)" do
+        described_class.call(
+          execution: execution,
+          strategy: strategy,
+          rule_execution_id: rule_execution.id,
+          instrument_ids: [ instrument.id ]
+        )
 
+        sl_order.reload
+        expect(sl_order.status).to eq("completed")
+        expect(sl_order.order_type).to eq("market")
+        expect(sl_order.trigger_price).to be_nil
+        expect(sl_order.filled_quantity).to eq(entry_order.filled_quantity)
+        expect(sl_order.average_price).to eq(195.0)
+      end
+
+      it "does not call ConvertToMarketService (no broker for simulation)" do
+        expect(Orders::StopLoss::ConvertToMarketService).not_to receive(:call)
+        described_class.call(
+          execution: execution,
+          strategy: strategy,
+          rule_execution_id: rule_execution.id,
+          instrument_ids: [ instrument.id ]
+        )
+      end
+
+      it "does not call CancelService on the entry order" do
+        expect(Orders::CancelService).not_to receive(:call)
         described_class.call(
           execution: execution,
           strategy: strategy,
@@ -373,8 +398,6 @@ RSpec.describe Orders::ExitOrderCreator do
       end
 
       it "returns an empty array (no new orders)" do
-        allow(Orders::StopLoss::ConvertToMarketService).to receive(:call)
-
         result = described_class.call(
           execution: execution,
           strategy: strategy,
@@ -385,69 +408,113 @@ RSpec.describe Orders::ExitOrderCreator do
         expect(result).to be_empty
       end
 
+      context "when LTP is unavailable — falls back to entry avg_price" do
+        before { TradeEqt.redis.del("ltp:#{instrument.id}") }
+
+        it "fills SL at entry average_price" do
+          described_class.call(
+            execution: execution,
+            strategy: strategy,
+            rule_execution_id: rule_execution.id,
+            instrument_ids: [ instrument.id ]
+          )
+
+          expect(sl_order.reload.average_price).to eq(entry_order.average_price.to_f)
+        end
+      end
+    end
+
+    context "when an active SL order exists for the instrument (live strategy)" do
+      let(:live_strategy) do
+        create(:strategy, :custom, :live,
+               user: user,
+               api_configuration: api_config,
+               exit_order_type: :market,
+               daily_max_entry: 10)
+      end
+      let(:live_execution) { Strategies::Execution.create!(strategy: live_strategy, initiated_at: Time.current) }
+      let!(:live_entry_order) do
+        create(:order, :completed,
+               user: user,
+               instrument: instrument,
+               api_configuration: api_config,
+               strategy: live_strategy,
+               strategies_execution: live_execution,
+               transaction_type: "buy",
+               quantity: 10,
+               filled_quantity: 10)
+      end
+      let!(:live_rule_execution) do
+        live_execution.exit_rule_executions.create!(
+          executed_raw_rule: live_strategy.exit_rule,
+          execution_time_in_seconds: 0.5
+        )
+      end
+      let!(:live_sl_order) do
+        create(:order, :placed,
+               user: user,
+               instrument: instrument,
+               api_configuration: api_config,
+               strategy: live_strategy,
+               strategies_execution: live_execution,
+               transaction_type: "sell",
+               order_type: "sl_m",
+               trigger_price: 196.0,
+               stop_loss: true,
+               parent_order: live_entry_order)
+      end
+
+      before do
+        RuleExecutions::Instrument.create!(rule_execution: live_rule_execution, instrument: instrument)
+      end
+
+      it "converts the SL order to market via ConvertToMarketService" do
+        expect(Orders::StopLoss::ConvertToMarketService).to receive(:call)
+          .with(order: live_sl_order, quantity: live_entry_order.filled_quantity)
+
+        described_class.call(
+          execution: live_execution,
+          strategy: live_strategy,
+          rule_execution_id: live_rule_execution.id,
+          instrument_ids: [ instrument.id ]
+        )
+      end
+
       context "when entry order is still active (partially filled)" do
         before do
-          entry_order.update!(status: "open", filled_quantity: 5, quantity: 10)
+          live_entry_order.update!(status: "open", filled_quantity: 5, quantity: 10)
         end
 
         it "cancels the entry order before converting SL to market" do
-          expect(Orders::CancelService).to receive(:call).with(order: entry_order).ordered
+          expect(Orders::CancelService).to receive(:call).with(order: live_entry_order).ordered
           expect(Orders::StopLoss::ConvertToMarketService).to receive(:call)
-            .with(order: sl_order, quantity: 5).ordered
+            .with(order: live_sl_order, quantity: 5).ordered
 
           described_class.call(
-            execution: execution,
-            strategy: strategy,
-            rule_execution_id: rule_execution.id,
+            execution: live_execution,
+            strategy: live_strategy,
+            rule_execution_id: live_rule_execution.id,
             instrument_ids: [ instrument.id ]
           )
         end
-      end
 
-      context "when entry order is already completed" do
-        it "does not cancel the entry order" do
-          expect(Orders::CancelService).not_to receive(:call)
-          allow(Orders::StopLoss::ConvertToMarketService).to receive(:call)
-
-          described_class.call(
-            execution: execution,
-            strategy: strategy,
-            rule_execution_id: rule_execution.id,
-            instrument_ids: [ instrument.id ]
-          )
-        end
-      end
-
-      context "when entry cancellation fails" do
-        before do
-          entry_order.update!(status: "open", filled_quantity: 5, quantity: 10)
-        end
-
-        it "still converts the SL order to market" do
+        it "still converts the SL order to market when entry cancellation fails" do
           allow(Orders::CancelService).to receive(:call)
             .and_raise(Orders::CancelService::CancellationError, "broker error")
 
           expect(Orders::StopLoss::ConvertToMarketService).to receive(:call)
-            .with(order: sl_order, quantity: 5)
+            .with(order: live_sl_order, quantity: 5)
 
           described_class.call(
-            execution: execution,
-            strategy: strategy,
-            rule_execution_id: rule_execution.id,
+            execution: live_execution,
+            strategy: live_strategy,
+            rule_execution_id: live_rule_execution.id,
             instrument_ids: [ instrument.id ]
           )
         end
       end
 
       context "when SL conversion fails" do
-        let(:strategy) do
-          create(:strategy, :custom, :live,
-                 user: user,
-                 api_configuration: api_config,
-                 exit_order_type: :market,
-                 daily_max_entry: 10)
-        end
-
         before do
           allow(Orders::StopLoss::ConvertToMarketService).to receive(:call)
             .and_raise(RuntimeError, "order already executed")
@@ -456,25 +523,25 @@ RSpec.describe Orders::ExitOrderCreator do
         it "does not raise" do
           expect {
             described_class.call(
-              execution: execution,
-              strategy: strategy,
-              rule_execution_id: rule_execution.id,
+              execution: live_execution,
+              strategy: live_strategy,
+              rule_execution_id: live_rule_execution.id,
               instrument_ids: [ instrument.id ]
             )
           }.not_to raise_error
         end
 
-        it "creates an OrderNotification on the SL order" do
+        it "creates an OrderNotification on the SL order when telegram is enabled" do
           user.update!(telegram_notification_enabled: true, telegram_chat_id: "123456789")
 
           expect {
             described_class.call(
-              execution: execution,
-              strategy: strategy,
-              rule_execution_id: rule_execution.id,
+              execution: live_execution,
+              strategy: live_strategy,
+              rule_execution_id: live_rule_execution.id,
               instrument_ids: [ instrument.id ]
             )
-          }.to change { sl_order.order_notifications.count }.by(1)
+          }.to change { live_sl_order.order_notifications.count }.by(1)
         end
 
         it "does not create notification when telegram is disabled" do
@@ -482,9 +549,9 @@ RSpec.describe Orders::ExitOrderCreator do
 
           expect {
             described_class.call(
-              execution: execution,
-              strategy: strategy,
-              rule_execution_id: rule_execution.id,
+              execution: live_execution,
+              strategy: live_strategy,
+              rule_execution_id: live_rule_execution.id,
               instrument_ids: [ instrument.id ]
             )
           }.not_to change(OrderNotification, :count)
@@ -496,9 +563,9 @@ RSpec.describe Orders::ExitOrderCreator do
 
           expect {
             described_class.call(
-              execution: execution,
-              strategy: strategy,
-              rule_execution_id: rule_execution.id,
+              execution: live_execution,
+              strategy: live_strategy,
+              rule_execution_id: live_rule_execution.id,
               instrument_ids: [ instrument.id ]
             )
           }.not_to raise_error

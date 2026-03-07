@@ -18,7 +18,7 @@ class Strategies::ScanExitRuleJob
 
     job_logger.info({ message: "Loaded strategy", strategy_id: strategy.id, strategy_name: strategy.name })
 
-    recover_pending_sl_orders(execution) if strategy.live?
+    recover_pending_sl_orders(execution) if strategy.active_mode?
 
     instrument_ids_to_scan = if strategy.active_mode?
                                 execution.instruments_pending_exit.distinct.ids
@@ -86,6 +86,10 @@ class Strategies::ScanExitRuleJob
   private
 
   def recover_pending_sl_orders(execution)
+    # Simulation SL orders are created with trigger_pending (never pending),
+    # so recovery only applies to live strategies.
+    return if execution.strategy.simulation?
+
     pending_sl_orders = execution.exit_orders.where(stop_loss: true, status: "pending")
     return if pending_sl_orders.none?
 
