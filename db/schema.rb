@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_03_06_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_03_06_171318) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -62,6 +62,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_06_100000) do
     t.bigint "volume", default: 0
     t.index ["instrument_id", "interval", "timestamp"], name: "idx_hist_candles_instrument_interval_time", unique: true
     t.index ["instrument_id"], name: "index_instruments_historical_candles_on_instrument_id"
+  end
+
+  create_table "market_indices", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.integer "exchange", null: false
+    t.string "title", null: false
+    t.datetime "updated_at", null: false
+    t.index ["title", "exchange"], name: "index_market_indices_on_title_and_exchange", unique: true
+  end
+
+  create_table "market_indices_instruments", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.bigint "instrument_id", null: false
+    t.bigint "market_index_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["instrument_id"], name: "index_market_indices_instruments_on_instrument_id"
+    t.index ["market_index_id", "instrument_id"], name: "idx_on_market_index_id_instrument_id_cfd4a639d5", unique: true
+    t.index ["market_index_id"], name: "index_market_indices_instruments_on_market_index_id"
   end
 
   create_table "notifications", force: :cascade do |t|
@@ -280,6 +298,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_06_100000) do
 
   add_foreign_key "api_configurations", "users"
   add_foreign_key "instruments_historical_candles", "instruments"
+  add_foreign_key "market_indices_instruments", "instruments"
+  add_foreign_key "market_indices_instruments", "market_indices"
   add_foreign_key "order_status_histories", "orders"
   add_foreign_key "orders", "api_configurations"
   add_foreign_key "orders", "instruments"

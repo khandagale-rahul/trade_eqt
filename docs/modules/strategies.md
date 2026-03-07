@@ -92,6 +92,24 @@ Predicate methods generated with prefix: `entry_order_type_market?`, `entry_orde
 - `has_one :order` — one order per rule-instrument match
 - Table prefix: `rule_executions_` (via namespace module)
 
+### MarketIndex (`app/models/market_index.rb`)
+
+Groups instruments by market index (e.g. "Nifty 50", "Nifty 500") for filtering in the instrument picker.
+
+- **Enums**: `exchange` — `nse: 1, bse: 2`
+- **Associations**: `has_many :market_indices_instruments`, `has_many :instruments, through: :market_indices_instruments`
+- **Validations**: `title` presence
+- **Unique index**: `(title, exchange)`
+
+### MarketIndices::Instrument (`app/models/market_indices/instrument.rb`)
+
+Join table between `MarketIndex` and `Instrument`.
+
+- `belongs_to :market_index`, `belongs_to :instrument`
+- Unique DB constraint on `(market_index_id, instrument_id)`
+
+Populated by `Instruments::Imports::DataProvider::NseIndexImporterService`, which fetches CSV constituent lists from niftyindices.com and upserts memberships.
+
 ## Background Jobs
 
 ### ScheduleExecutionJob (`app/sidekiq/strategies/schedule_execution_job.rb`)
@@ -132,7 +150,7 @@ Predicate methods generated with prefix: `entry_order_type_market?`, `entry_orde
 - **Actions**: index, show, new, edit, create, update, destroy, deploy, deactivate
 - **Deploy action**: Accepts `mode` param (live/simulation), calls `go_simulation` or `go_live`
 - **Deactivate action**: Calls `deactivate!` AASM event
-- **Set prerequisites**: Loads instruments, screeners, pre_rule_execution for form display
+- **Set prerequisites**: Loads `@market_indices`, `@screeners`, `@pre_rule_execution`, `@instruments_json` (all instruments with their index memberships as JSON), and `@selected_instrument_ids` for form display
 - **Permitted params**: name, description, entry_rule, exit_rule, pre_scan_type, screener_id, run_screener_at, api_configuration_id, entry_order_type, exit_order_type, product_type, quantity_mode, quantity, max_margin_per_order, daily_max_entries, stop_loss_enabled, stop_loss_percentage, trailing_sl_enabled, trail_percentage, pre_rule_execution_attributes
 
 ## Views
@@ -142,7 +160,7 @@ Predicate methods generated with prefix: `entry_order_type_market?`, `entry_orde
 - `app/views/strategies/new.html.haml` / `edit.html.haml`
 - `app/views/strategies/_form.html.haml` — main form with nested cards
 - `app/views/strategies/_order_config.html.haml` — API config, order type, product type, quantity
-- `app/views/strategies/_instruments_selection.html.haml` — multi-select with Select2
+- `app/views/strategies/_instruments_selection.html.haml` — dual-panel instrument picker (Stimulus `instrument-picker` controller) with index filter checkboxes and search
 - `app/views/strategies/_status_selection.html.haml` — radio buttons for states
 - `app/views/strategies/_status.html.haml` — badge display
 

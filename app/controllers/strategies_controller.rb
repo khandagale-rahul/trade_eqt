@@ -75,9 +75,14 @@ class StrategiesController < ApplicationController
     end
 
     def set_prerequisites
-      @instruments = Instrument.available_for_trading.order(:name)
       @screeners = current_user.screeners.order(:name)
       @pre_rule_execution = @strategy.pre_rule_execution || @strategy.build_pre_rule_execution
+      @market_indices = MarketIndex.order(:title)
+      instruments = Instrument.available_for_trading.order(:name).includes(:market_indices_instruments)
+      @instruments_json = instruments.map { |i|
+        { id: i.id, name: i.name, index_ids: i.market_indices_instruments.map(&:market_index_id) }
+      }.to_json
+      @selected_instrument_ids = @pre_rule_execution.instrument_ids
     end
 
     def strategy_params

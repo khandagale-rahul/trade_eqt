@@ -34,6 +34,8 @@ module TradeEqt
     }
 
     config.generators do |g|
+      g.orm :active_record
+
       g.test_framework :rspec,
                        fixtures: true,
                        view_specs: false,
