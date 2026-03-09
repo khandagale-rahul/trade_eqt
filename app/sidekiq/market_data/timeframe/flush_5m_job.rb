@@ -90,9 +90,7 @@ class MarketData::Timeframe::Flush5mJob
     ]
     threads.each(&:join)
 
-    if current_time.min % 5 == 0
-      Strategies::ScheduleExecutionJob.perform_async
-    end
+    Strategies::ScheduleExecutionJob.perform_async
 
     if current_time.min == 0
       MarketData::SyncHistoricalCandleJob.perform_in(1.minutes, { from_timestamp: Time.zone.now.change(hour: 9, min: 15).to_s }.stringify_keys)
