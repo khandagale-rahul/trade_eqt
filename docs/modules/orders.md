@@ -269,6 +269,8 @@ SyncTradesJob (triggered after filled_quantity increases)
 
 ### Order (`app/models/order.rb`)
 
+Audited with `paper_trail` — all changes are versioned.
+
 **Associations**:
 - `belongs_to :user`
 - `belongs_to :instrument`
@@ -532,6 +534,7 @@ All order jobs run on the `order_processing` Sidekiq queue.
 | `Orders::SyncTradesJob` | order_processing | 3 | none | Syncs trade records from broker |
 | `Orders::AdjustExitQuantityJob` | order_processing | 3 | none | Adjusts SL order quantity as entry fills arrive; seeds trailing HWM in Redis if trailing SL is active; reschedules itself (2s delay, max 20 retries) if SL is in `placed` state |
 | `Orders::CancelParentEntryJob` | order_processing | 3 | none | Cancels parent entry order when exit completes (partially filled entries); no-op for simulation orders |
+| `Orders::CancelOrphanedSlJob` | order_processing | 3 | none | Cancels SL orders that have become orphaned (entry order cancelled/rejected with no position to protect) |
 | `Orders::TrailingStopLossJob` | order_processing | default | until_executed (global) | Trails SL trigger prices as LTP makes new highs/lows for both live and simulation (cron) |
 | `Orders::SyncFromBrokerJob` | order_processing | default | until_executed (global) | Polls broker for all active orders (cron) |
 | `Orders::Simulation::CheckSlTriggersJob` | order_processing | default | until_executed (global) | Simulation-only: checks LTP against SL trigger prices and fills SL orders locally (cron) |

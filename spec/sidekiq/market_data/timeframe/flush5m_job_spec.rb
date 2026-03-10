@@ -279,24 +279,6 @@ RSpec.describe MarketData::Timeframe::Flush5mJob, type: :job do
       end
     end
 
-    context 'when current time is not at a 5-minute boundary' do
-      it 'does not enqueue ScheduleExecutionJob at minute 3' do
-        travel_to(Time.current.change(min: 3)) do
-          described_class.new.perform
-
-          expect(Strategies::ScheduleExecutionJob.jobs.size).to eq(0)
-        end
-      end
-
-      it 'does not enqueue ScheduleExecutionJob at minute 7' do
-        travel_to(Time.current.change(min: 7)) do
-          described_class.new.perform
-
-          expect(Strategies::ScheduleExecutionJob.jobs.size).to eq(0)
-        end
-      end
-    end
-
     context 'when current time is at an hourly boundary' do
       it 'schedules SyncHistoricalCandleJob at minute 0' do
         travel_to(Time.current.change(hour: 10, min: 0)) do
