@@ -19,7 +19,7 @@
         %tr
           %th Rules
           %td
-            %pre.mb-0{data: { controller: "rule-viewer" }}= format_rule(@screener.raw_rules)
+            %pre.mb-0= format_rule(@screener.raw_rules)
             - conditions = humanize_rule(@screener.raw_rules)
             - if conditions.any?
               .mt-2= render "shared/rule_conditions", nodes: conditions, label: "Conditions (all must match):"

@@ -108,39 +108,3 @@ dialog.modal-dialog .modal-footer {
   background-color: #f0f2f4
 }
 
-/* CodeMirror rule editor */
-.rule-editor-container {
-  border-radius: 0.375rem;
-  overflow: hidden;
-  font-size: 13px;
-}
-
-.rule-editor-container .cm-editor {
-  min-height: 140px;
-  border-radius: 0.375rem;
-}
-
-.rule-editor-container .cm-editor.cm-focused {
-  outline: none;
-  box-shadow: 0 0 0 0.2rem rgba(82, 139, 255, 0.35);
-}
-
-.rule-editor-container .cm-scroller {
-  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', 'Consolas', monospace;
-  line-height: 1.6;
-}
-
-.rule-editor-container .cm-content {
-  padding: 8px 0;
-}
-
-/* Read-only rule viewer */
-.rule-viewer-container .cm-editor {
-  cursor: default;
-  min-height: unset;
-}
-
-.rule-viewer-container .cm-content {
-  cursor: default;
-  user-select: text;
-}
