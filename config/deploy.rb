@@ -31,9 +31,9 @@ append :linked_dirs, "log", "tmp/pids", "tmp/cache", "tmp/sockets", "public/syst
 
 # Default value for default_env is {}
 set :default_env, {
-  path: "/usr/share/rvm/gems/ruby-3.4.5/bin:/usr/share/rvm/gems/ruby-3.4.5@global/bin:/usr/share/rvm/rubies/ruby-3.4.5/bin:$PATH",
-  gem_home: "/usr/share/rvm/gems/ruby-3.4.5",
-  gem_path: "/usr/share/rvm/gems/ruby-3.4.5:/usr/share/rvm/gems/ruby-3.4.5@global"
+  path: "/usr/share/rvm/gems/ruby-4.0.1/bin:/usr/share/rvm/gems/ruby-4.0.1@global/bin:/usr/share/rvm/rubies/ruby-4.0.1/bin:$PATH",
+  gem_home: "/usr/share/rvm/gems/ruby-4.0.1",
+  gem_path: "/usr/share/rvm/gems/ruby-4.0.1:/usr/share/rvm/gems/ruby-4.0.1@global"
 }
 
 # Default value for local_user is ENV['USER']
@@ -48,7 +48,7 @@ set :keep_releases, 10
 # RVM settings
 set :rvm_type, :system
 set :rvm_custom_path, "/usr/share/rvm"  # Custom RVM installation path
-set :rvm_ruby_version, "3.4.5"
+set :rvm_ruby_version, "4.0.1"
 
 # =============================================================================
 # Service definitions per role
@@ -178,5 +178,5 @@ end
 after "deploy:publishing", "deploy:migrate_all"
 after "deploy:publishing", "deploy:restart_puma"
 
-# after "deploy:publishing", "deploy:restart_trading_services"
-# after "deploy:publishing", "deploy:restart_market_data_services"
+after "deploy:publishing", "deploy:restart_trading_services"
+after "deploy:publishing", "deploy:restart_market_data_services"
