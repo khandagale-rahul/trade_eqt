@@ -1,4 +1,9 @@
 /* Dark mode overrides for custom hardcoded colors */
+dialog.modal-dialog {
+  background-color: var(--bs-body-bg);
+  color: var(--bs-body-color);
+}
+
 dialog.modal-dialog .modal-header {
   border-bottom-color: var(--bs-border-color);
 }
