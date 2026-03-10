@@ -19,7 +19,7 @@
   .row
     .col-md-6.mb-3
       = form.label :rules, class: "form-label"
-      = form.text_area :raw_rules, class: 'form-control', rows: 6, data: { controller: "rule-formatter" }
+      = form.text_area :raw_rules, class: 'form-control', rows: 6
   %div
     = form.submit class: "btn btn-primary"
     = link_to "Cancel", screener.persisted? ? screener_path(screener) : screeners_path, class: "btn btn-secondary ms-2"
