@@ -22,8 +22,12 @@ export default class extends Controller {
     this.element.insertAdjacentElement("afterend", container)
     this.container = container
 
-    const initialDoc = formatRule(this.element.value)
-    this.element.value = initialDoc
+    this.buildEditor()
+  }
+
+  buildEditor(doc) {
+    const initialDoc = doc !== undefined ? doc : formatRule(this.element.value)
+    if (doc === undefined) this.element.value = initialDoc
 
     this.view = new EditorView({
       doc: initialDoc,
@@ -54,7 +58,7 @@ export default class extends Controller {
           }
         })
       ],
-      parent: container
+      parent: this.container
     })
   }
 
@@ -69,4 +73,5 @@ export default class extends Controller {
     }
     this.element.style.display = ""
   }
+
 }
