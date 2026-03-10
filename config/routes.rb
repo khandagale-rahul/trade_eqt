@@ -39,6 +39,9 @@ Rails.application.routes.draw do
     end
   end
   resources :strategies do
+    collection do
+      post :validate_rule
+    end
     member do
       patch :deploy
       patch :deactivate

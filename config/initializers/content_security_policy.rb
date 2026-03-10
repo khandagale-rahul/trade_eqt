@@ -11,6 +11,7 @@ Rails.application.configure do
     policy.img_src     :self, :https, :data
     policy.object_src  :none
     policy.script_src  :self, :https
+    policy.worker_src  :self, :blob
     policy.style_src   :self, :https, :unsafe_inline
     policy.frame_ancestors :none
     policy.base_uri    :self

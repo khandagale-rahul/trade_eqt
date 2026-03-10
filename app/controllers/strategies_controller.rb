@@ -69,6 +69,19 @@ class StrategiesController < ApplicationController
     redirect_to strategies_path
   end
 
+  def validate_rule
+    rule_text = params[:rule].to_s.strip
+    return render json: { valid: true } if rule_text.blank?
+
+    ast = TradingEngine::Rules::Parser.parse(rule_text)
+    TradingEngine::Rules::Validator.call(ast)
+    render json: { valid: true }
+  rescue TradingEngine::Rules::ValidationError => e
+    render json: { valid: false, error: e.message }, status: :unprocessable_entity
+  rescue => e
+    render json: { valid: false, error: "Syntax error in rule" }, status: :unprocessable_entity
+  end
+
   private
     def set_strategies
       @strategies = current_user.strategies

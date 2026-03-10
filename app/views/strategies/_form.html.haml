@@ -7,7 +7,7 @@
           %li= error.full_message
 
   .card
-    .card-body
+    .card-body.bg-body-secondary
       .card.card-primary.card-outline.mb-4
         .card-body
           .row
@@ -40,20 +40,23 @@
             .col-md-6
               .form-group
                 = form.label :entry_rule, class: "form-label required"
-                = form.text_area :entry_rule, class: "form-control", rows: 6, placeholder: "Enter strategy entry rule"
+                %div{"data-controller" => "monaco-editor", "data-monaco-editor-validation-url-value" => validate_rule_strategies_path}
+                  = form.text_area :entry_rule, class: "d-none", "data-monaco-editor-target" => "textarea"
+                  .monaco-container{"data-monaco-editor-target" => "editor"}
             .col-md-6
               .form-group
                 = form.label :exit_rule, class: "form-label required"
-                = form.text_area :exit_rule, class: "form-control", rows: 6, placeholder: "Enter strategy exit rule"
+                %div{"data-controller" => "monaco-editor", "data-monaco-editor-validation-url-value" => validate_rule_strategies_path}
+                  = form.text_area :exit_rule, class: "d-none", "data-monaco-editor-target" => "textarea"
+                  .monaco-container{"data-monaco-editor-target" => "editor"}
 
-      .card.card-success.card-outline.mb-4
+      .card.card-success.card-outline
         .card-header
           .card-title
             Instrument Selection
         .card-body
           = render "instruments_selection", strategy: strategy, form: form
-      .mb-3
-        = render "order_config", strategy: strategy, form: form
-    .card-footer
-      = form.submit :submit, class: "btn btn-primary"
-      = link_to "Cancel", strategies_path, class: "btn btn-secondary ml-2"
+      = render "order_config", strategy: strategy, form: form
+    .card-footer.p-2
+      = form.submit :submit, class: "btn btn-primary me-1"
+      = link_to "Cancel", strategies_path, class: "btn btn-secondary"

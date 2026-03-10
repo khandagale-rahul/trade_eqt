@@ -6,17 +6,19 @@
     -# = pre_rule_form.label :instrument_ids, "Instruments", class: 'form-label required'
     .row.g-2
       .col-2
-        .mb-2
-          %small.text-muted
-            Filter by Index:
-        - if @market_indices.any?
-          .d-flex.flex-wrap.gap-2.mt-3.filter-index-list
-            - @market_indices.each do |index|
-              .form-check.form-check-inline
-                %input.form-check-input{type: "checkbox", id: "index_#{index.id}",
-                                        "data-action": "change->instrument-picker#toggleIndex",
-                                        "data-index-id": index.id}
-                %label.form-check-label{for: "index_#{index.id}"}= index.title
+        .card
+          .card-header
+            %small.text-muted
+              Filter by Index:
+          .card-body
+            .d-flex.flex-wrap.gap-2.mt-2.filter-index-list
+              - if @market_indices.any?
+                - @market_indices.each do |index|
+                  .form-check.form-check-inline
+                    %input.form-check-input{type: "checkbox", id: "index_#{index.id}",
+                                            "data-action": "change->instrument-picker#toggleIndex",
+                                            "data-index-id": index.id}
+                    %label.form-check-label{for: "index_#{index.id}"}= index.title
       .col-5
         .card
           .card-header.d-flex.justify-content-between.align-items-center
@@ -47,7 +49,7 @@
 
 :css
   .filter-index-list {
-    height: 370px;
+    height: 315px;
     overflow-y: auto;
   }
 

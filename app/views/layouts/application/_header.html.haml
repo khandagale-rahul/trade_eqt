@@ -5,9 +5,14 @@
         %a.nav-link{"data-lte-toggle" => "sidebar", href: "#", role: "button"}
           %i.bi.bi-list
     %ul.navbar-nav.ms-auto
-      %li.nav-item
-        %a.nav-link{"href" => "#", "data-action" => "click->theme#toggle", "title" => "Toggle theme"}
-          %i{"data-theme-target" => "icon", "class" => "bi bi-sun-fill"}
+      %li.nav-item.d-flex.align-items-center
+        .theme-toggle{"data-action" => "click->theme#toggle", "title" => "Toggle theme", "role" => "button"}
+          .theme-toggle-track
+            %span.theme-icon-sun
+              %i.bi.bi-sun-fill
+            %span.theme-icon-moon
+              %i.bi.bi-moon-fill
+            .theme-toggle-thumb
       %li.nav-item
         %a.nav-link{"data-lte-toggle" => "fullscreen", href: "#"}
           %i.bi.bi-arrows-fullscreen{"data-lte-icon" => "maximize"}

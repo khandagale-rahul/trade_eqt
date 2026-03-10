@@ -34,3 +34,7 @@ dialog.modal-dialog .modal-footer {
 .filter-box {
   background-color: var(--bs-secondary-bg);
 }
+/*
+[data-bs-theme=dark] .card-body {
+  background-color: var(--bs-secondary-color);
+} */
