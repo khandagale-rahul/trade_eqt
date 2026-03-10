@@ -32,7 +32,7 @@
 
 ## Server Prerequisites
 
-### 1. Install Ruby 3.4.5 via RVM (system-wide)
+### 1. Install Ruby 4.0.1 via RVM (system-wide)
 Following  instructions from https://github.com/rvm/ubuntu_rvm
 ```bash
 sudo apt-get install software-properties-common
@@ -43,8 +43,8 @@ sudo apt-get install rvm
 sudo usermod -a -G rvm $USER
 
 # Reload shell or login again, then:
-rvm install 3.4.5
-rvm use 3.4.5 --default
+rvm install 4.0.1
+rvm use 4.0.1 --default
 gem install bundler
 ```
 

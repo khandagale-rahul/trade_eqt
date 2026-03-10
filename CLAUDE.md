@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 TradeEqt is a Rails-based equity trading strategy execution platform that integrates with the Zerodha broker API. It enables users to create screeners, define trading strategies with entry/exit rules, and execute them automatically based on real-time market data.
 
 **Tech Stack:**
-- Ruby 3.4.5
+- Ruby 4.0.1
 - Rails 8.1.2
 - PostgreSQL
 - Redis (caching, Sidekiq, WebSocket coordination, Redis Streams)
