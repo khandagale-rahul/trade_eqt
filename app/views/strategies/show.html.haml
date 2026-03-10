@@ -2,33 +2,19 @@
 
 - content_for :title, "Strategy - #{@strategy.name}"
 
-.card
-  .card-header
-    .card-title
+.card{"data-controller": "collapsible"}
+  .card-header{"data-action": "click->collapsible#toggle", style: "cursor: pointer;"}
+    .card-title.d-inline
       = @strategy.name
-    .float-end
+    .float-end.d-flex.align-items-center.gap-2
       = render 'status', strategy: @strategy
-  .card-body
+      %i.fas.fa-chevron-down{"data-collapsible-target": "icon"}
+  .card-body{"data-collapsible-target": "content"}
     %table.table.table-bordered
       %tbody
         %tr
           %th Long/Short
           %td= @strategy.position_type&.humanize
-        %tr
-          %th Entry Rule
-          %td
-            %pre.bg-light.p-2.rounded.mb-0= format_rule(@strategy.entry_rule)
-            - conditions = humanize_rule(@strategy.entry_rule)
-            - if conditions.any?
-              .mt-2= render "shared/rule_conditions", nodes: conditions, label: "Entry Conditions (all must match):"
-        %tr
-          %th Exit Rule
-          %td
-            %pre.bg-light.p-2.rounded.mb-0= format_rule(@strategy.exit_rule)
-            - conditions = humanize_rule(@strategy.exit_rule)
-            - if conditions.any?
-              .mt-2= render "shared/rule_conditions", nodes: conditions, label: "Exit Conditions (all must match):"
-        %tr
           %th
             Instrument Filter
           %td
@@ -74,10 +60,23 @@
                     %td= @strategy.run_screener_at.strftime('%I:%M %p')
 
         %tr
+          %th Entry Rule
+          %td
+            %pre.mb-0{data: { controller: "rule-viewer" }}= format_rule(@strategy.entry_rule)
+            - conditions = humanize_rule(@strategy.entry_rule)
+            - if conditions.any?
+              .mt-2= render "shared/rule_conditions", nodes: conditions, label: "Entry Conditions (all must match):"
+          %th Exit Rule
+          %td
+            %pre.mb-0{data: { controller: "rule-viewer" }}= format_rule(@strategy.exit_rule)
+            - conditions = humanize_rule(@strategy.exit_rule)
+            - if conditions.any?
+              .mt-2= render "shared/rule_conditions", nodes: conditions, label: "Exit Conditions (all must match):"
+
+        %tr
           %th Description
           %td= (simple_format(@strategy.description) rescue nil)
-        %tr
-          %th Order Configuration
+          %th Order Setting
           %td
             %table.table.table-sm.table-bordered.table-striped.mb-0{style: "max-width: 500px"}
               %tbody
@@ -118,7 +117,7 @@
                     %tr
                       %th Trail Percentage:
                       %td= @strategy.trail_percentage
-  .card-footer
+  .card-footer{"data-collapsible-target": "content"}
     .float-start
       = link_to edit_strategy_path(@strategy), class: "btn btn-warning me-2" do
         %i.fas.fa-edit.me-1
@@ -131,118 +130,15 @@
         %i.fas.fa-trash.me-1
         Delete
 
-.card.mt-5
-  .card-header
-    %h3
-      Today's execution
-    %h5
-      - if @strategy.todays_execution
-        %strong started at:
-        = @strategy.todays_execution.initiated_at.strftime("%d-%b-%Y, %I:%M %p")
-  .card-body
-    - if @strategy.todays_execution
-      .row
-        .col-6
-          %h5.mb-3 Entry Rule Executions
-          - if @strategy.todays_execution.entry_rule_executions.any?
-            .table-responsive{style: "max-height: 400px; overflow-y: auto;"}
-              %table.table.table-sm.table-bordered.table-striped.table-hover
-                %thead.table-light
-                  %tr
-                    %th No.
-                    %th Execution Created At
-                    %th Execution Duration
-                    %th Instruments
-                %tbody
-                  - @strategy.todays_execution.entry_rule_executions.order(id: :desc).each_with_index do |execution, index|
-                    %tr
-                      %td= index + 1
-                      %td= execution.created_at.strftime("%I:%M:%S %p")
-                      %td= human_duration(execution.execution_time_in_seconds)
-                      %td
-                        - if execution.instruments.any?
-                          %div{"data-controller": "modal"}
-                            %button.btn.btn-sm.btn-outline-primary{"data-action": "modal#open"}
-                              %i.fas.fa-list.me-1
-                              Show
-                              %span.badge.bg-secondary.ms-1= execution.instruments.count
-                            %dialog.modal-dialog{"data-modal-target": "dialog", "data-action": "click->modal#clickOutside"}
-                              .modal-content
-                                .modal-header
-                                  %h5.modal-title
-                                    Entry Instruments
-                                    %span.badge.bg-primary.ms-2= execution.instruments.count
-                                  %button.btn-close{"data-action": "modal#close", "aria-label": "Close"}
-                                .modal-body
-                                  .table-responsive
-                                    %table.table.table-sm.table-bordered.table-striped.table-hover
-                                      %thead.table-light
-                                        %tr
-                                          %th No.
-                                          %th Symbol
-                                          %th Name
-                                      %tbody
-                                        - execution.instruments.each_with_index do |instrument, i|
-                                          %tr
-                                            %td= i + 1
-                                            %td= instrument.symbol
-                                            %td= instrument.name
-                                .modal-footer
-                                  %button.btn.btn-secondary{"data-action": "modal#close"} Close
-                        - else
-                          %span.text-muted No instruments
-          - else
-            %p.text-muted No entry rule executions yet
-        .col-6
-          %h5.mb-3 Exit Rule Executions
-          - if @strategy.todays_execution.exit_rule_executions.any?
-            .table-responsive{style: "max-height: 400px; overflow-y: auto;"}
-              %table.table.table-sm.table-bordered.table-striped.table-hover
-                %thead.table-light
-                  %tr
-                    %th No.
-                    %th Execution Created At
-                    %th Execution Time
-                    %th Instruments
-                %tbody
-                  - @strategy.todays_execution.exit_rule_executions.order(id: :desc).each_with_index do |execution, index|
-                    %tr
-                      %td= index + 1
-                      %td= execution.created_at.strftime("%I:%M:%S %p")
-                      %td= human_duration(execution.execution_time_in_seconds)
-                      %td
-                        - if execution.instruments.any?
-                          %div{"data-controller": "modal"}
-                            %button.btn.btn-sm.btn-outline-danger{"data-action": "modal#open"}
-                              %i.fas.fa-list.me-1
-                              Show
-                              %span.badge.bg-secondary.ms-1= execution.instruments.count
-                            %dialog.modal-dialog{"data-modal-target": "dialog", "data-action": "click->modal#clickOutside"}
-                              .modal-content
-                                .modal-header
-                                  %h5.modal-title
-                                    Exit Instruments
-                                    %span.badge.bg-danger.ms-2= execution.instruments.count
-                                  %button.btn-close{"data-action": "modal#close", "aria-label": "Close"}
-                                .modal-body
-                                  .table-responsive
-                                    %table.table.table-sm.table-bordered.table-striped.table-hover
-                                      %thead.table-light
-                                        %tr
-                                          %th No.
-                                          %th Symbol
-                                          %th Name
-                                      %tbody
-                                        - execution.instruments.each_with_index do |instrument, i|
-                                          %tr
-                                            %td= i + 1
-                                            %td= instrument.symbol
-                                            %td= instrument.name
-                                .modal-footer
-                                  %button.btn.btn-secondary{"data-action": "modal#close"} Close
-                        - else
-                          %span.text-muted No instruments
-          - else
-            %p.text-muted No exit rule executions yet
-    - else
-      %p.text-muted No execution for today
+.card.mt-5{"data-controller": "collapsible"}
+  .card-header{"data-action": "click->collapsible#toggle", style: "cursor: pointer;"}
+    .d-flex.justify-content-between.align-items-center
+      %div
+        %h3.mb-0 Today's execution
+        %h5.mb-0
+          - if @strategy.todays_execution
+            %strong started at:
+            = @strategy.todays_execution.initiated_at.strftime("%d-%b-%Y, %I:%M %p")
+      %i.fas.fa-chevron-down{"data-collapsible-target": "icon"}
+  .card-body{"data-collapsible-target": "content"}
+    = render 'todays_execution', strategy: @strategy

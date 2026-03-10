@@ -42,6 +42,7 @@ Rails.application.routes.draw do
     member do
       patch :deploy
       patch :deactivate
+      get :todays_execution
     end
   end
   resources :orders, only: [ :index ]

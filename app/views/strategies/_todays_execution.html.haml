@@ -1,0 +1,111 @@
+%turbo-frame{id: "todays_execution_#{strategy.id}"}
+  .d-flex.justify-content-end.mb-2
+    = link_to todays_execution_strategy_path(strategy), "data-turbo-frame": "todays_execution_#{strategy.id}", class: "btn btn-sm btn-outline-secondary" do
+      %i.fas.fa-sync.me-1
+      Refresh
+  - if strategy.todays_execution
+    .row
+      .col-6
+        %h5.mb-3 Entry Rule Executions
+        - if strategy.todays_execution.entry_rule_executions.any?
+          .table-responsive{style: "max-height: 400px; overflow-y: auto;"}
+            %table.table.table-sm.table-bordered.table-striped.table-hover
+              %thead.table-light
+                %tr
+                  %th No.
+                  %th Execution Created At
+                  %th Execution Duration
+                  %th Instruments
+              %tbody
+                - strategy.todays_execution.entry_rule_executions.order(id: :desc).each_with_index do |execution, index|
+                  %tr
+                    %td= index + 1
+                    %td= execution.created_at.strftime("%I:%M:%S %p")
+                    %td= human_duration(execution.execution_time_in_seconds)
+                    %td
+                      - if execution.instruments.any?
+                        %div{"data-controller": "modal"}
+                          %button.btn.btn-sm.btn-outline-primary{"data-action": "modal#open"}
+                            %i.fas.fa-list.me-1
+                            Show
+                            %span.badge.bg-secondary.ms-1= execution.instruments.count
+                          %dialog.modal-dialog{"data-modal-target": "dialog", "data-action": "click->modal#clickOutside"}
+                            .modal-content
+                              .modal-header
+                                %h5.modal-title
+                                  Entry Instruments
+                                  %span.badge.bg-primary.ms-2= execution.instruments.count
+                                %button.btn-close{"data-action": "modal#close", "aria-label": "Close"}
+                              .modal-body
+                                .table-responsive
+                                  %table.table.table-sm.table-bordered.table-striped.table-hover
+                                    %thead.table-light
+                                      %tr
+                                        %th No.
+                                        %th Symbol
+                                        %th Name
+                                    %tbody
+                                      - execution.instruments.each_with_index do |instrument, i|
+                                        %tr
+                                          %td= i + 1
+                                          %td= instrument.symbol
+                                          %td= instrument.name
+                              .modal-footer
+                                %button.btn.btn-secondary{"data-action": "modal#close"} Close
+                      - else
+                        %span.text-muted No instruments
+        - else
+          %p.text-muted No entry rule executions yet
+      .col-6
+        %h5.mb-3 Exit Rule Executions
+        - if strategy.todays_execution.exit_rule_executions.any?
+          .table-responsive{style: "max-height: 400px; overflow-y: auto;"}
+            %table.table.table-sm.table-bordered.table-striped.table-hover
+              %thead.table-light
+                %tr
+                  %th No.
+                  %th Execution Created At
+                  %th Execution Time
+                  %th Instruments
+              %tbody
+                - strategy.todays_execution.exit_rule_executions.order(id: :desc).each_with_index do |execution, index|
+                  %tr
+                    %td= index + 1
+                    %td= execution.created_at.strftime("%I:%M:%S %p")
+                    %td= human_duration(execution.execution_time_in_seconds)
+                    %td
+                      - if execution.instruments.any?
+                        %div{"data-controller": "modal"}
+                          %button.btn.btn-sm.btn-outline-danger{"data-action": "modal#open"}
+                            %i.fas.fa-list.me-1
+                            Show
+                            %span.badge.bg-secondary.ms-1= execution.instruments.count
+                          %dialog.modal-dialog{"data-modal-target": "dialog", "data-action": "click->modal#clickOutside"}
+                            .modal-content
+                              .modal-header
+                                %h5.modal-title
+                                  Exit Instruments
+                                  %span.badge.bg-danger.ms-2= execution.instruments.count
+                                %button.btn-close{"data-action": "modal#close", "aria-label": "Close"}
+                              .modal-body
+                                .table-responsive
+                                  %table.table.table-sm.table-bordered.table-striped.table-hover
+                                    %thead.table-light
+                                      %tr
+                                        %th No.
+                                        %th Symbol
+                                        %th Name
+                                    %tbody
+                                      - execution.instruments.each_with_index do |instrument, i|
+                                        %tr
+                                          %td= i + 1
+                                          %td= instrument.symbol
+                                          %td= instrument.name
+                              .modal-footer
+                                %button.btn.btn-secondary{"data-action": "modal#close"} Close
+                      - else
+                        %span.text-muted No instruments
+        - else
+          %p.text-muted No exit rule executions yet
+  - else
+    %p.text-muted No execution for today

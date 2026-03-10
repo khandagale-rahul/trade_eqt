@@ -80,6 +80,8 @@ class Strategy < ApplicationRecord
             if: :trailing_sl_enabled?
   validate :trailing_sl_requires_stop_loss
 
+  validates :entry_rule, :exit_rule, presence: true
+
   validate :validate_entry_rule,
            :validate_exit_rule
   validate :validate_api_configuration_belongs_to_user
