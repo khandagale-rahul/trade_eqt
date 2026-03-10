@@ -62,13 +62,15 @@
         %tr
           %th Entry Rule
           %td
-            %pre.mb-0= format_rule(@strategy.entry_rule)
+            %div{"data-controller" => "monaco-editor", "data-monaco-editor-readonly-value" => "true"}
+              .monaco-container{"data-monaco-editor-target" => "editor", "data-value" => @strategy.entry_rule}
             - conditions = humanize_rule(@strategy.entry_rule)
             - if conditions.any?
               .mt-2= render "shared/rule_conditions", nodes: conditions, label: "Entry Conditions (all must match):"
           %th Exit Rule
           %td
-            %pre.mb-0= format_rule(@strategy.exit_rule)
+            %div{"data-controller" => "monaco-editor", "data-monaco-editor-readonly-value" => "true"}
+              .monaco-container{"data-monaco-editor-target" => "editor", "data-value" => @strategy.exit_rule}
             - conditions = humanize_rule(@strategy.exit_rule)
             - if conditions.any?
               .mt-2= render "shared/rule_conditions", nodes: conditions, label: "Exit Conditions (all must match):"

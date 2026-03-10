@@ -15,6 +15,58 @@
 @import url("animation.css");
 @import url("dark_theme.css");
 
+/* Theme toggle switch */
+.theme-toggle {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+}
+
+.theme-toggle-track {
+  position: relative;
+  width: 56px;
+  height: 28px;
+  border-radius: 14px;
+  background-color: #e0e0e0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 7px;
+  transition: background-color 0.3s;
+}
+
+[data-bs-theme="dark"] .theme-toggle-track {
+  background-color: #2a2a3d;
+}
+
+.theme-toggle-track .theme-icon-sun,
+.theme-toggle-track .theme-icon-moon {
+  font-size: 11px;
+  z-index: 1;
+  line-height: 1;
+  transition: color 0.3s;
+}
+
+.theme-icon-sun { color: #aaa; }
+.theme-icon-moon { color: #555; }
+
+[data-bs-theme="light"] .theme-icon-sun { color: #fff; }
+[data-bs-theme="dark"] .theme-icon-moon { color: #fff; }
+
+.theme-toggle-thumb {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background-color: #5c6bc0;
+  left: 3px;
+  transition: left 0.3s ease;
+}
+
+[data-bs-theme="dark"] .theme-toggle-thumb {
+  left: 31px;
+}
+
 .form-label {
   font-weight: bold;
 }
@@ -106,5 +158,12 @@ dialog.modal-dialog .modal-footer {
 
 .filter-box {
   background-color: #f0f2f4
+}
+
+.monaco-container {
+  height: 180px;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 0.375rem;
+  overflow: hidden;
 }
 
