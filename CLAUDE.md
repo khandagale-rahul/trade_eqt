@@ -55,14 +55,12 @@ bin/ci                           # Run full CI pipeline (setup, rubocop, importm
 
 ### Core Domain Models
 
-**Instruments**: Financial instruments (stocks, futures, options) with mappings to broker tokens and exchange details. Related tables:
-- `instruments_brokers`: Broker-specific tokens (Zerodha, etc.)
-- `instruments_exchanges`: Exchange-specific data (NSE, BSE) with lot sizes and tick sizes
+**Instruments**: Financial instruments (stocks, futures, options). One record per `(isin, exchange)`. Broker and exchange data are stored directly on the `instruments` table (`zerodha_token`, `exchange_token`, `lot_size`, `tick_size`, `exchange`). Related table:
 - `instruments_historical_candles`: OHLCV data at various intervals
 
 **Screeners**: User-defined filters to identify instruments based on technical/fundamental criteria. Contains `raw_rules` field with custom DSL.
 
-**Strategies**: Trading strategies with entry/exit rules. Uses AASM state machine (draft → deployed → inactive). Two modes:
+**Strategies**: Trading strategies with entry/exit rules. Uses AASM state machine (draft → simulation/live → inactive). Two modes:
 - Screener-based: Runs screener at specified time, applies entry rules to results
 - Custom: Uses pre-execution rule to identify instruments dynamically
 
@@ -139,11 +137,19 @@ Sidekiq jobs in `app/sidekiq/`:
   - `TrailingStopLossJob`: Moves SL trigger as price moves favourably (cron, every 1 min, 09–15 IST)
   - `SyncFromBrokerJob`: Polls broker for all active orders (cron, every 1 min, 09–15:30 IST)
   - `ProcessPostbackJob`, `SyncTradesJob`, `CancelParentEntryJob`, `CancelOrphanedSlJob`
+  - `Simulation::CheckSlTriggersJob`: Simulation-only cron — checks LTP against SL trigger prices and fills SL orders locally (every 1 min, 09–15 IST)
 
 Cron jobs configured in `config/schedule.yml` (Sidekiq-Cron settings in `config/initializers/sidekiq-cron.rb`).
 
-**Sidekiq Queues:**
-- `default` (10 workers): All jobs except candle sync
+**Sidekiq Queues (by instance):**
+
+Instance A (Trading Engine):
+- `default` (1 worker): General-purpose jobs
+- `order_processing` (2 workers): All `Orders::*` jobs
+- `strategy_execution` (2 workers): `Strategies::*` jobs
+
+Instance B (Market Data Engine):
+- `market_data` (5 workers): Market data processing jobs
 - `candle_sync` (1 worker): `MarketData::SyncHistoricalCandleJob` only — intentionally single-threaded due to Zerodha API rate limits
 
 **Cron Namespaces:** `default` and `maintenance`. Jobs in `config/schedule.yml` with `namespace: maintenance` (e.g., `MarketData::Maintenance::TrimTickStreamJob`, `Logs::RotateJob`) won't appear in the default Sidekiq-Cron UI tab.
@@ -167,21 +173,27 @@ Cron jobs configured in `config/schedule.yml` (Sidekiq-Cron settings in `config/
 
 ### Redis Usage
 
-Access Redis via connection pool: `TradeEqt.redis` (defined in `config/initializers/redis_connection_pool.rb`)
+Four Redis databases accessed via `TradeEqt` class methods (defined in `config/initializers/connection_pool_redis.rb`):
+
+| Method | DB | ENV var | Purpose |
+|--------|-----|---------|---------|
+| `TradeEqt.redis` | 0 | `REDIS_URL` | App caching, LTP prices, trailing HWM (pool: 10) |
+| *(Sidekiq)* | 1 | `SIDEKIQ_REDIS_URL` | Sidekiq job queue and unique locks |
+| `TradeEqt.redis_stream` | 2 | `REDIS_STREAM_URL` | Tick streams and candle aggregation (pool: 5) |
+| `TradeEqt.redis_ws` | 3 | `REDIS_WS_URL` | WebSocket coordination (pool: 3) |
+
+On Instance B: `REDIS_STREAM_URL=redis://localhost:6379/0` (local); `REDIS_URL` points to Instance A (remote).
 
 **Key namespaces:**
 - `ltp:{instrument_id}`: Last traded price, written by `LtpAggregator`, read by order creators and trailing SL job
 - `trailing_sl:hwm:{order_id}`: High-water mark for trailing SL (8h TTL, seeded on SL placement, updated every minute by `TrailingStopLossJob`)
 
-**Environment Variables:**
-- `REDIS_URL`: Main Redis instance (default: redis://localhost:6379/0)
-- `REDIS_WS_URL`: WebSocket coordination Redis (default: redis://localhost:6379/1)
-
 ### State Machines (AASM)
 
 **Strategy** model uses AASM for status workflow:
-- States: `draft` (initial), `deployed`, `inactive`
-- Events: `deploy` (draft/inactive → deployed), `deactivate` (deployed → inactive)
+- States: `draft` (initial), `simulation`, `live`, `inactive`
+- Events: `go_simulation` (draft/inactive/live → simulation), `go_live` (draft/inactive/simulation → live), `deactivate` (simulation/live → inactive)
+- `active_mode?` returns true for `simulation` or `live`
 
 **Notification** model uses AASM for delivery status:
 - States: `pending` (initial), `sent`
@@ -200,17 +212,19 @@ Logs are viewable and downloadable via the admin UI at `/admin/logs` (two tabs: 
 
 Sentry integration configured in `config/initializers/sentry.rb` for both Rails and Sidekiq.
 
-### Work In Progress
+### MongoDB
 
-- `Zerodha::PostbackController` (untracked): Receives order status postbacks from Zerodha. The `process_postback` method is a stub — order recording and notification dispatch are not yet implemented.
+`ApiLog` model uses Mongoid (not PostgreSQL). Stores incoming and outgoing API call logs with auto-expiry (error: 90 days, warn: 60 days, info: 30 days). Accessible via admin UI at `/admin/api_logs`.
 
 ## Key Conventions
 
 ### Namespaced Models
 Models use namespace modules for organization:
-- `Instruments::Broker`, `Instruments::Exchange`, `Instruments::HistoricalCandle`
+- `Instruments::HistoricalCandle`
 - `Strategies::Execution`
 - `RuleExecutions::Instrument`
+- `Orders::StatusHistory`
+- `MarketIndices::Instrument`
 
 Module files (e.g., `app/models/instruments.rb`) exist alongside namespaced directories.
 
@@ -234,13 +248,14 @@ RSpec, FactoryBot, Faker, WebMock, Capybara, shoulda-matchers, rspec-sidekiq
 
 **Required:**
 - Database: `DATABASE_URL` or standard `DB_*` variables
-- Redis: `REDIS_URL`, `REDIS_WS_URL`
+- Redis: `REDIS_URL` (db-0), `SIDEKIQ_REDIS_URL` (db-1), `REDIS_STREAM_URL` (db-2), `REDIS_WS_URL` (db-3)
 - Zerodha API: Configure via UI in `api_configurations` table
 
 **Optional:**
 - `SENTRY_DSN`: Error tracking
 - `PORT`: Web server port (default: 3000)
 - Telegram: Configured via `Rails.application.credentials.dig(:telegram, :bot_token)`
+- MongoDB: `MONGODB_URL` (for ApiLog; defaults to localhost)
 
 ## Deployment
 

@@ -6,6 +6,8 @@ Trading strategies with state management, daily execution scheduling, and entry/
 
 ### Strategy (`app/models/strategy.rb`)
 
+Audited with `paper_trail` — all changes are versioned.
+
 **AASM State Machine**:
 - States: `draft` (initial), `simulation`, `live`, `inactive`
 - Events:
@@ -18,6 +20,7 @@ Trading strategies with state management, daily execution scheduling, and entry/
 - `entry_order_type`: uses `Order.order_types` with `prefix: true` — market: 1, limit: 2, sl: 3, sl_m: 4. Default: `limit` (2).
 - `exit_order_type`: uses `Order.order_types` with `prefix: true` — same values. Default: `sl_m` (4).
 - `product_type`: intraday: 1 *(delivery: 2 not yet active)*
+- `position_type`: long: 1, short: 2. Determines `entry_transaction_type` (buy/sell) and `exit_transaction_type` (sell/buy).
 - `quantity_mode`: margin_based: 1 (default), fixed: 2, margin_capped: 3
 
 Predicate methods generated with prefix: `entry_order_type_market?`, `entry_order_type_limit?`, `entry_order_type_sl?`, `entry_order_type_sl_m?` (and same for `exit_order_type_*`).
