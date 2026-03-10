@@ -105,7 +105,12 @@ module TradingEngine
 
       def extract_if_body(stmts)
         valid = stmts.reject { |s| s[0] == :void_stmt }
-        parse_node(valid.last)
+        if valid.empty?
+          raise "if/else body must contain an expression"
+        elsif valid.length > 1
+          raise "if/else body must contain a single expression, got #{valid.length}"
+        end
+        parse_node(valid.first)
       end
 
       def set_max_candles_to_load(fn_name, args)

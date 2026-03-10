@@ -163,6 +163,12 @@ RSpec.describe TradingEngine::Rules::Parser do
         expect(elsif_node[:false_branch][:left][:fn]).to eq('ltp')
       end
 
+      it 'raises error when if body contains multiple expressions' do
+        expect {
+          described_class.parse("if ltp() > 100\n  ltp() > 50\n  ltp() > 60\nend")
+        }.to raise_error(RuntimeError, /single expression/)
+      end
+
       it 'parses condition with arithmetic in branches' do
         rule = "if ltp() > 100\n  ltp() > close('day', 1) * 1.02\nend"
         result = described_class.parse(rule)
