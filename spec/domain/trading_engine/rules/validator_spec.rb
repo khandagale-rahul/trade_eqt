@@ -165,6 +165,74 @@ RSpec.describe TradingEngine::Rules::Validator do
       end
     end
 
+    context 'with if/elsif/else' do
+      it 'validates a simple if/end expression' do
+        ast = {
+          type: :if,
+          condition: { op: '>', left: { fn: 'ltp', parameters: [] }, right: 100 },
+          true_branch: { op: '>', left: { fn: 'close', parameters: [ 'day', 1 ] }, right: 90 },
+          false_branch: nil
+        }
+
+        expect(described_class.call(ast)).to be true
+      end
+
+      it 'validates an if/else expression' do
+        ast = {
+          type: :if,
+          condition: { op: '>', left: { fn: 'ltp', parameters: [] }, right: 100 },
+          true_branch: { op: '>', left: { fn: 'close', parameters: [ 'day', 1 ] }, right: 90 },
+          false_branch: { op: '>', left: { fn: 'ltp', parameters: [] }, right: 50 }
+        }
+
+        expect(described_class.call(ast)).to be true
+      end
+
+      it 'validates nested if (elsif chain)' do
+        ast = {
+          type: :if,
+          condition: { op: '>', left: { fn: 'ltp', parameters: [] }, right: 200 },
+          true_branch: { op: '>', left: { fn: 'close', parameters: [ 'day', 1 ] }, right: 190 },
+          false_branch: {
+            type: :if,
+            condition: { op: '>', left: { fn: 'ltp', parameters: [] }, right: 100 },
+            true_branch: { op: '>', left: { fn: 'close', parameters: [ 'day', 1 ] }, right: 90 },
+            false_branch: { op: '>', left: { fn: 'ltp', parameters: [] }, right: 50 }
+          }
+        }
+
+        expect(described_class.call(ast)).to be true
+      end
+
+      it 'raises error when condition uses unsupported function' do
+        ast = {
+          type: :if,
+          condition: { op: '>', left: { fn: 'bad_fn', parameters: [] }, right: 100 },
+          true_branch: { op: '>', left: { fn: 'ltp', parameters: [] }, right: 90 },
+          false_branch: nil
+        }
+
+        expect { described_class.call(ast) }.to raise_error(
+          TradingEngine::Rules::ValidationError,
+          /Function 'bad_fn' is not supported/
+        )
+      end
+
+      it 'raises error when true_branch uses invalid interval' do
+        ast = {
+          type: :if,
+          condition: { op: '>', left: { fn: 'ltp', parameters: [] }, right: 100 },
+          true_branch: { op: '>', left: { fn: 'close', parameters: [ 'bad', 1 ] }, right: 90 },
+          false_branch: nil
+        }
+
+        expect { described_class.call(ast) }.to raise_error(
+          TradingEngine::Rules::ValidationError,
+          /Invalid interval 'bad' for close/
+        )
+      end
+    end
+
     context 'with interval validation' do
       %w[day 5minute 15minute].each do |interval|
         it "accepts '#{interval}' as a valid interval" do

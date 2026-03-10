@@ -137,6 +137,74 @@ RSpec.describe TradingEngine::Rules::Compiler do
       end
     end
 
+    context 'with if/elsif/else' do
+      it 'compiles a simple if/end to a conditional node' do
+        ast = {
+          type: :if,
+          condition: { op: '>', left: { fn: 'ltp', parameters: [] }, right: 100 },
+          true_branch: { op: '>', left: { fn: 'close', parameters: [ 'day', 1 ] }, right: 90 },
+          false_branch: nil
+        }
+
+        result = described_class.call(ast)
+
+        expect(result[:type]).to eq(:conditional)
+        expect(result[:condition][:type]).to eq(:binary)
+        expect(result[:condition][:op]).to eq('>')
+        expect(result[:true_branch][:type]).to eq(:binary)
+        expect(result[:false_branch]).to be_nil
+      end
+
+      it 'compiles if/else to conditional with false_branch' do
+        ast = {
+          type: :if,
+          condition: { op: '>', left: { fn: 'ltp', parameters: [] }, right: 100 },
+          true_branch: { op: '>', left: { fn: 'close', parameters: [ 'day', 1 ] }, right: 90 },
+          false_branch: { op: '>', left: { fn: 'ltp', parameters: [] }, right: 50 }
+        }
+
+        result = described_class.call(ast)
+
+        expect(result[:type]).to eq(:conditional)
+        expect(result[:false_branch][:type]).to eq(:binary)
+        expect(result[:false_branch][:op]).to eq('>')
+      end
+
+      it 'compiles nested if (elsif chain) as nested conditionals' do
+        ast = {
+          type: :if,
+          condition: { op: '>', left: { fn: 'ltp', parameters: [] }, right: 200 },
+          true_branch: { op: '>', left: { fn: 'close', parameters: [ 'day', 1 ] }, right: 190 },
+          false_branch: {
+            type: :if,
+            condition: { op: '>', left: { fn: 'ltp', parameters: [] }, right: 100 },
+            true_branch: { op: '>', left: { fn: 'close', parameters: [ 'day', 1 ] }, right: 90 },
+            false_branch: { op: '>', left: { fn: 'ltp', parameters: [] }, right: 50 }
+          }
+        }
+
+        result = described_class.call(ast)
+
+        expect(result[:type]).to eq(:conditional)
+        expect(result[:false_branch][:type]).to eq(:conditional)
+        expect(result[:false_branch][:false_branch][:type]).to eq(:binary)
+      end
+
+      it 'tracks dependencies from all branches' do
+        ast = {
+          type: :if,
+          condition: { op: '>', left: { fn: 'ltp', parameters: [] }, right: 100 },
+          true_branch: { op: '>', left: { fn: 'close', parameters: [ 'day', 1 ] }, right: 90 },
+          false_branch: { op: '>', left: { fn: 'open', parameters: [ 'day', 2 ] }, right: 80 }
+        }
+
+        result = described_class.call(ast)
+
+        expect(result[:dependencies]).to include([ 'close', 'day' ] => 1)
+        expect(result[:dependencies]).to include([ 'open', 'day' ] => 2)
+      end
+    end
+
     context 'with dependency minimum of 1' do
       it 'ensures minimum dependency offset of 1' do
         ast = {

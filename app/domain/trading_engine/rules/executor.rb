@@ -39,6 +39,14 @@ module TradingEngine
         return node if node.is_a?(Integer) || node.is_a?(Float)
 
         case node[:type]
+        when :conditional
+          if eval_node(node[:condition])
+            eval_node(node[:true_branch])
+          elsif node[:false_branch]
+            eval_node(node[:false_branch])
+          else
+            false
+          end
         when :binary
           op = node[:op]
           operator_fn = OPERATOR_MAP[op]

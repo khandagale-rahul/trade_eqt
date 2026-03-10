@@ -103,6 +103,57 @@ RSpec.describe TradingEngine::Rules::Humanizer do
       end
     end
 
+    context 'with if/elsif/else' do
+      it 'humanizes a simple if/end as a conditional hash' do
+        result = humanize("if ltp() > 100\n  ltp() > 50\nend")
+
+        expect(result).to eq([
+          { if: "LTP is greater than 100", then: "LTP is greater than 50" }
+        ])
+      end
+
+      it 'humanizes if/else/end with an else key' do
+        result = humanize("if ltp() > 100\n  ltp() > 90\nelse\n  ltp() < 50\nend")
+
+        expect(result).to eq([
+          {
+            if: "LTP is greater than 100",
+            then: "LTP is greater than 90",
+            else: "LTP is less than 50"
+          }
+        ])
+      end
+
+      it 'humanizes if/elsif/else as nested conditional hashes' do
+        rule = "if ltp() > 200\n  ltp() > 190\nelsif ltp() > 100\n  ltp() > 90\nelse\n  ltp() > 50\nend"
+        result = humanize(rule)
+
+        expect(result).to eq([
+          {
+            if: "LTP is greater than 200",
+            then: "LTP is greater than 190",
+            else: {
+              if: "LTP is greater than 100",
+              then: "LTP is greater than 90",
+              else: "LTP is greater than 50"
+            }
+          }
+        ])
+      end
+
+      it 'humanizes arithmetic in the condition and branches' do
+        rule = "if ltp() > close('day', 1) * 1.02\n  ltp() > close('day', 1) * 1.05\nend"
+        result = humanize(rule)
+
+        expect(result).to eq([
+          {
+            if: "LTP is greater than Previous Day Close × 1.02",
+            then: "LTP is greater than Previous Day Close × 1.05"
+          }
+        ])
+      end
+    end
+
     context 'with blank or invalid input via humanize_rule helper' do
       let(:helper) { Class.new { include RulesHelper }.new }
 

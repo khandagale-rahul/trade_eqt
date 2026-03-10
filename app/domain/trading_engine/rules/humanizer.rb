@@ -64,7 +64,9 @@ module TradingEngine
       def humanize_expr(node)
         return node.to_s unless node.is_a?(Hash)
 
-        if node[:fn]
+        if node[:type] == :if
+          humanize_conditional(node)
+        elsif node[:fn]
           humanize_indicator(node)
         elsif COMPARISON_OPS[node[:op]]
           "#{humanize_expr(node[:left])} #{COMPARISON_OPS[node[:op]]} #{humanize_expr(node[:right])}"
@@ -73,6 +75,12 @@ module TradingEngine
         else
           node.inspect
         end
+      end
+
+      def humanize_conditional(node)
+        result = { if: humanize_expr(node[:condition]), then: humanize_expr(node[:true_branch]) }
+        result[:else] = humanize_expr(node[:false_branch]) if node[:false_branch]
+        result
       end
 
       def humanize_indicator(node)
