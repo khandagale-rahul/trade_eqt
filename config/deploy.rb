@@ -48,7 +48,7 @@ set :keep_releases, 10
 # RVM settings
 set :rvm_type, :system
 set :rvm_custom_path, "/usr/share/rvm"  # Custom RVM installation path
-set :rvm_ruby_version, "4.0.1"
+set :rvm_ruby_version, "ruby-4.0.1"
 
 # =============================================================================
 # Service definitions per role
