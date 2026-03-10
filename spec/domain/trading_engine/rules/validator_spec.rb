@@ -218,6 +218,34 @@ RSpec.describe TradingEngine::Rules::Validator do
         )
       end
 
+      it 'raises error when condition is arithmetic rather than boolean' do
+        ast = {
+          type: :if,
+          condition: { op: '+', left: { fn: 'ltp', parameters: [] }, right: 100 },
+          true_branch: { op: '>', left: { fn: 'ltp', parameters: [] }, right: 90 },
+          false_branch: nil
+        }
+
+        expect { described_class.call(ast) }.to raise_error(
+          TradingEngine::Rules::ValidationError,
+          /if condition must be a comparison or logical expression/
+        )
+      end
+
+      it 'raises error when condition is a plain function (not a comparison)' do
+        ast = {
+          type: :if,
+          condition: { fn: 'ltp', parameters: [] },
+          true_branch: { op: '>', left: { fn: 'ltp', parameters: [] }, right: 90 },
+          false_branch: nil
+        }
+
+        expect { described_class.call(ast) }.to raise_error(
+          TradingEngine::Rules::ValidationError,
+          /if condition must be a comparison or logical expression/
+        )
+      end
+
       it 'raises error when true_branch uses invalid interval' do
         ast = {
           type: :if,

@@ -289,6 +289,37 @@ current_time() > parse_time(9, 30)       # After 9:30 AM
 
 **Allowed intervals:** `day`, `5min`, `15min`, `30min`, `hour`
 
+### if/elsif/else
+
+Rules support conditional branching. The result of whichever branch is taken becomes the rule's result. If the condition is false and there is no `else`, the rule evaluates to `false` (instrument not selected).
+
+```ruby
+# Simple if — only checks the inner rule when condition is met
+if ltp() > close('day', 1)
+  ltp() > close('day', 1) * 1.02
+end
+
+# if/else — one branch always fires
+if ltp() > close('day', 1)
+  ltp() > close('day', 1) * 1.02
+else
+  ltp() < close('day', 1) * 0.98
+end
+
+# if/elsif/else — multiple conditions checked in sequence
+if close('day', 0) > 200
+  close('day', 0) > close('day', 1) * 1.05
+elsif close('day', 0) > 100
+  close('day', 0) > close('day', 1) * 1.02
+else
+  close('day', 0) > close('day', 1)
+end
+```
+
+**Constraints:**
+- Each branch body must contain exactly **one** expression. Multiple expressions in a branch raise a parse error.
+- The `if`/`elsif` condition must be a comparison or logical expression (`<`, `>`, `<=`, `>=`, `==`, `!=`, `&&`, `||`). Arithmetic expressions (e.g. `ltp() + 100`) are not valid conditions and will fail validation.
+
 **Adding new indicators:** Create a class in `app/domain/trading_engine/technical_indicators/` inheriting from `TradingEngine::TechnicalIndicators::Base` with a `value(*args)` method. It will be auto-discovered by `TradingEngine::TechnicalIndicators::Registry`.
 
 **Note on candle data:** The `CandleLoader` requires at least `(max_offset + 1)` candles per instrument. When using offset 0 in rules like `close('day', 0)`, the system still loads a minimum of 2 candles to ensure data availability.

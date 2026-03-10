@@ -2,6 +2,7 @@ module TradingEngine
   module Rules
     class Validator
       ALLOWED_OPERATORS = %w[< > <= >= == != && || * / + - %].freeze
+      BOOLEAN_OPERATORS = %w[< > <= >= == != && ||].freeze
       ALLOWED_FUNCTIONS = TradingEngine::TechnicalIndicators::Registry.names
       ALLOWED_INTERVALS = %w[day 5minute 15minute].freeze
 
@@ -73,9 +74,17 @@ module TradingEngine
       # Conditional validation
       # --------------------
       def validate_conditional(node)
-        validate_operand(node[:condition])
+        validate_condition(node[:condition])
         validate_operand(node[:true_branch])
         validate_operand(node[:false_branch]) if node[:false_branch]
+      end
+
+      def validate_condition(node)
+        unless node.is_a?(Hash) && node.key?(:op) && BOOLEAN_OPERATORS.include?(node[:op])
+          raise error("if condition must be a comparison or logical expression (e.g. ltp() > 100)")
+        end
+
+        validate_binary(node)
       end
 
       # --------------------
