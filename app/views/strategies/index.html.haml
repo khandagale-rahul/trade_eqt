@@ -20,6 +20,7 @@
                   %th Name
                   %th Description
                   %th Status
+                  %th Today's Execution
                   %th{style: "width: 350px;"} Actions
               %tbody
                 - @strategies.each do |strategy|
@@ -29,6 +30,21 @@
                       = strategy.description.present? ? truncate(strategy.description, length: 100) : "-"
                     %td
                       = render 'status', strategy: strategy
+                    %td
+                      %div{"data-controller": "modal", "data-modal-frame-url-value": todays_execution_strategy_path(strategy)}
+                        %button.btn.btn-sm.btn-outline-info{"data-action": "modal#open", type: "button"}
+                          %i.fas.fa-chart-line.me-1
+                          View
+                        %dialog.modal-dialog.modal-xl{"data-modal-target": "dialog", "data-action": "click->modal#clickOutside"}
+                          .modal-content
+                            .modal-header
+                              %h5.modal-title= "#{strategy.name} — Today's Execution"
+                              %button.btn-close{"data-action": "modal#close", "aria-label": "Close", type: "button"}
+                            .modal-body
+                              %turbo-frame{id: "todays_execution_#{strategy.id}", "data-modal-target": "frame"}
+                                .text-center.py-4
+                                  .spinner-border.text-secondary{role: "status"}
+                                    %span.visually-hidden Loading...
                     %td
                       .d-flex.gap-1
                         - if strategy.may_go_simulation?

@@ -1,12 +1,16 @@
 class StrategiesController < ApplicationController
   require_non_admin
   before_action :set_strategies
-  before_action :set_strategy, only: %i[ show edit update destroy deploy deactivate ]
+  before_action :set_strategy, only: %i[ show edit update destroy deploy deactivate todays_execution ]
 
   def index
   end
 
   def show
+  end
+
+  def todays_execution
+    render layout: false
   end
 
   def new
