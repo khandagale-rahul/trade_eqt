@@ -125,5 +125,52 @@ RSpec.describe TradingEngine::Rules::Parser do
         expect { described_class.parse("class Foo; end") }.to raise_error(RuntimeError, /Unsupported AST node/)
       end
     end
+
+    context 'with if/elsif/else' do
+      it 'parses a simple if/end' do
+        result = described_class.parse("if ltp() > 100\n  close('day', 1) > 90\nend")
+
+        expect(result[:type]).to eq(:if)
+        expect(result[:condition][:op]).to eq('>')
+        expect(result[:condition][:left][:fn]).to eq('ltp')
+        expect(result[:true_branch][:op]).to eq('>')
+        expect(result[:true_branch][:left][:fn]).to eq('close')
+        expect(result[:false_branch]).to be_nil
+      end
+
+      it 'parses if/else/end' do
+        result = described_class.parse("if ltp() > 100\n  close('day', 1) > 90\nelse\n  ltp() > 50\nend")
+
+        expect(result[:type]).to eq(:if)
+        expect(result[:condition][:op]).to eq('>')
+        expect(result[:true_branch][:left][:fn]).to eq('close')
+        expect(result[:false_branch][:op]).to eq('>')
+        expect(result[:false_branch][:left][:fn]).to eq('ltp')
+      end
+
+      it 'parses if/elsif/else/end as nested :if nodes' do
+        rule = "if ltp() > 200\n  close('day', 1) > 190\nelsif ltp() > 100\n  close('day', 1) > 90\nelse\n  ltp() > 50\nend"
+        result = described_class.parse(rule)
+
+        expect(result[:type]).to eq(:if)
+        expect(result[:condition][:left][:fn]).to eq('ltp')
+        expect(result[:true_branch][:left][:fn]).to eq('close')
+
+        elsif_node = result[:false_branch]
+        expect(elsif_node[:type]).to eq(:if)
+        expect(elsif_node[:condition][:left][:fn]).to eq('ltp')
+        expect(elsif_node[:true_branch][:left][:fn]).to eq('close')
+        expect(elsif_node[:false_branch][:left][:fn]).to eq('ltp')
+      end
+
+      it 'parses condition with arithmetic in branches' do
+        rule = "if ltp() > 100\n  ltp() > close('day', 1) * 1.02\nend"
+        result = described_class.parse(rule)
+
+        expect(result[:type]).to eq(:if)
+        expect(result[:true_branch][:right][:op]).to eq('*')
+        expect(result[:true_branch][:right][:right]).to eq(1.02)
+      end
+    end
   end
 end

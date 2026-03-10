@@ -392,6 +392,68 @@ RSpec.describe TradingEngine::Rules::Executor do
       end
     end
 
+    context 'with if/elsif/else (conditional nodes)' do
+      let(:close_indicator) { { type: :indicator, name: 'close', parameters: [ 'day', 0 ], key: [ 'close', 'day', 0 ] } }
+
+      it 'evaluates true_branch when condition is true' do
+        plan = {
+          type: :conditional,
+          condition: { type: :binary, op: '>', left: close_indicator, right: 100 },
+          true_branch: { type: :binary, op: '>', left: close_indicator, right: 50 },
+          false_branch: { type: :binary, op: '>', left: close_indicator, right: 200 },
+          dependencies: {}
+        }
+
+        result = described_class.call(plan: plan, instrument_id: instrument.id, data: data)
+        expect(result).to be true  # close=110 > 100 → true branch: 110 > 50 = true
+      end
+
+      it 'evaluates false_branch when condition is false' do
+        plan = {
+          type: :conditional,
+          condition: { type: :binary, op: '>', left: close_indicator, right: 200 },
+          true_branch: { type: :binary, op: '>', left: close_indicator, right: 50 },
+          false_branch: { type: :binary, op: '<', left: close_indicator, right: 50 },
+          dependencies: {}
+        }
+
+        result = described_class.call(plan: plan, instrument_id: instrument.id, data: data)
+        expect(result).to be false  # close=110 > 200 → false; false branch: 110 < 50 = false
+      end
+
+      it 'returns false when condition is false and no false_branch' do
+        plan = {
+          type: :conditional,
+          condition: { type: :binary, op: '>', left: close_indicator, right: 200 },
+          true_branch: { type: :binary, op: '>', left: close_indicator, right: 50 },
+          false_branch: nil,
+          dependencies: {}
+        }
+
+        result = described_class.call(plan: plan, instrument_id: instrument.id, data: data)
+        expect(result).to be false
+      end
+
+      it 'evaluates nested conditionals (elsif chain) correctly' do
+        # close = 110 > 100 but not > 200, so second branch is taken
+        plan = {
+          type: :conditional,
+          condition: { type: :binary, op: '>', left: close_indicator, right: 200 },
+          true_branch: { type: :binary, op: '==', left: close_indicator, right: 1 },
+          false_branch: {
+            type: :conditional,
+            condition: { type: :binary, op: '>', left: close_indicator, right: 100 },
+            true_branch: { type: :binary, op: '>', left: close_indicator, right: 50 },
+            false_branch: { type: :binary, op: '==', left: close_indicator, right: 1 }
+          },
+          dependencies: {}
+        }
+
+        result = described_class.call(plan: plan, instrument_id: instrument.id, data: data)
+        expect(result).to be true  # reaches second branch: close=110 > 50 = true
+      end
+    end
+
     context 'with invalid operators' do
       it 'raises SecurityError for unknown operators' do
         plan = {

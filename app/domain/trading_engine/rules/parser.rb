@@ -38,6 +38,12 @@ module TradingEngine
           parse_string(node)
         when :paren
           parse_node(node[1][0])
+        when :if, :elsif
+          parse_if(node)
+        when :else
+          parse_else(node)
+        when :void_stmt
+          nil
         else
           raise "Unsupported AST node: #{node[0]}"
         end
@@ -79,6 +85,27 @@ module TradingEngine
 
       def parse_string(node)
         node[1][1][1]
+      end
+
+      def parse_if(node)
+        _, condition, body_stmts, else_clause = node
+
+        {
+          type: :if,
+          condition: parse_node(condition),
+          true_branch: extract_if_body(body_stmts),
+          false_branch: else_clause ? parse_node(else_clause) : nil
+        }
+      end
+
+      def parse_else(node)
+        _, stmts = node
+        extract_if_body(stmts)
+      end
+
+      def extract_if_body(stmts)
+        valid = stmts.reject { |s| s[0] == :void_stmt }
+        parse_node(valid.last)
       end
 
       def set_max_candles_to_load(fn_name, args)

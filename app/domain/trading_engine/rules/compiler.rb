@@ -23,6 +23,13 @@ module TradingEngine
       def compile_node(node)
         if node.is_a?(Integer) || node.is_a?(Float)
           node
+        elsif node[:type] == :if
+          {
+            type: :conditional,
+            condition: compile_node(node[:condition]),
+            true_branch: compile_node(node[:true_branch]),
+            false_branch: node[:false_branch] ? compile_node(node[:false_branch]) : nil
+          }
         elsif node[:op]
           {
             type: :binary,

@@ -24,11 +24,15 @@ module TradingEngine
       # Root must be boolean
       # --------------------
       def validate_root!
-        unless @ast.is_a?(Hash) && @ast.key?(:op)
+        unless @ast.is_a?(Hash) && (@ast.key?(:op) || @ast[:type] == :if)
           raise error("Rule must be a comparison expression (e.g. close('day',1) < open('day',1))")
         end
 
-        validate_binary(@ast)
+        if @ast[:type] == :if
+          validate_conditional(@ast)
+        else
+          validate_binary(@ast)
+        end
       end
 
       # --------------------
@@ -51,7 +55,9 @@ module TradingEngine
       def validate_operand(node)
         case node
         when Hash
-          if node.key?(:op)
+          if node[:type] == :if
+            validate_conditional(node)
+          elsif node.key?(:op)
             validate_binary(node)
           else
             validate_function(node)
@@ -61,6 +67,15 @@ module TradingEngine
         else
           raise error("Invalid operand: #{node.inspect}")
         end
+      end
+
+      # --------------------
+      # Conditional validation
+      # --------------------
+      def validate_conditional(node)
+        validate_operand(node[:condition])
+        validate_operand(node[:true_branch])
+        validate_operand(node[:false_branch]) if node[:false_branch]
       end
 
       # --------------------
