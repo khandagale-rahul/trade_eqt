@@ -1,0 +1,31 @@
+/* Dark mode overrides for custom hardcoded colors */
+dialog.modal-dialog .modal-header {
+  border-bottom-color: var(--bs-border-color);
+}
+
+dialog.modal-dialog .modal-footer {
+  border-top-color: var(--bs-border-color);
+}
+
+.page-tabs {
+  border-bottom-color: var(--bs-border-color);
+}
+
+.page-tab {
+  color: var(--bs-secondary-color);
+}
+
+.page-tab:hover {
+  color: var(--bs-body-color);
+  border-color: var(--bs-border-color) var(--bs-border-color) var(--bs-body-bg);
+}
+
+.page-tab.active {
+  color: var(--bs-body-color);
+  background-color: var(--bs-body-bg);
+  border-color: var(--bs-border-color) var(--bs-border-color) var(--bs-body-bg);
+}
+
+.filter-box {
+  background-color: var(--bs-secondary-bg);
+}

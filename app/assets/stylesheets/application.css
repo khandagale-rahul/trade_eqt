@@ -13,6 +13,7 @@
 @import url("adminlte.css");
 @import url("overlayscrollbars.min.css");
 @import url("animation.css");
+@import url("dark_theme.css");
 
 .form-label {
   font-weight: bold;

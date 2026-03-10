@@ -13,6 +13,10 @@ module ApplicationHelper
     end
   end
 
+  def current_theme
+    cookies[:theme].presence || "auto"
+  end
+
   def human_duration(seconds, precision: 2)
     return "0 ms" if seconds.nil? || seconds.zero?
 

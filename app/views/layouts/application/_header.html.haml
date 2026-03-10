@@ -6,6 +6,9 @@
           %i.bi.bi-list
     %ul.navbar-nav.ms-auto
       %li.nav-item
+        %a.nav-link{"href" => "#", "data-action" => "click->theme#toggle", "title" => "Toggle theme"}
+          %i{"data-theme-target" => "icon", "class" => "bi bi-sun-fill"}
+      %li.nav-item
         %a.nav-link{"data-lte-toggle" => "fullscreen", href: "#"}
           %i.bi.bi-arrows-fullscreen{"data-lte-icon" => "maximize"}
           %i.bi.bi-fullscreen-exit{"data-lte-icon" => "minimize", style: "display: none"}
