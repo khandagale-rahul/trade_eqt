@@ -378,7 +378,7 @@ Modifies an open order on the exchange.
 
 ### Orders::EntryOrderCreator (`app/services/orders/entry_order_creator.rb`)
 
-Creates entry orders for matched instruments.
+Creates entry orders for matched instruments. Includes `Orders::StopLoss::PriceCalculator`.
 
 **Key behaviors**:
 - Acquires pessimistic lock on the execution record
@@ -401,7 +401,7 @@ Creates entry orders for matched instruments.
 
 ### Orders::ExitOrderCreator (`app/services/orders/exit_order_creator.rb`)
 
-Creates rule-based exit orders or converts existing SL orders when exit rules fire.
+Creates rule-based exit orders or converts existing SL orders when exit rules fire. Includes `Orders::StopLoss::PriceCalculator`.
 
 **Key behaviors**:
 - Acquires pessimistic lock on the execution record
@@ -414,21 +414,22 @@ Creates rule-based exit orders or converts existing SL orders when exit rules fi
   | Type | Long exit (SELL) | Short exit (BUY) |
   |------|-----------------|-----------------|
   | `market` | — | — |
-  | `limit` | `price = ltp × 0.999` | `price = ltp × 1.001` |
-  | `sl_m` | `trigger = ltp × 0.999` | `trigger = ltp × 1.001` |
-  | `sl` | `trigger = ltp × 0.999`; `price = trigger × 0.995` | `trigger = ltp × 1.001`; `price = trigger × 1.005` |
+  | `limit` | `price = ltp × 0.999`, rounded down to tick | `price = ltp × 1.001`, rounded up to tick |
+  | `sl_m` | `trigger = ltp × 0.999`, rounded down to tick | `trigger = ltp × 1.001`, rounded up to tick |
+  | `sl` | `trigger = ltp × 0.999` (down); `price = trigger × 0.995` (down) | `trigger = ltp × 1.001` (up); `price = trigger × 1.005` (up) |
 
-  All values rounded to 2 decimal places (no tick-size rounding on rule exits).
+  All values rounded to the instrument's tick size via `PriceCalculator`. Falls back to 2-decimal rounding if `tick_size` is nil or zero.
 
 - `product_type`, `user`, and `api_configuration` are copied from the entry order
 - Uses `find_or_create_by` for idempotency
 
 ### Orders::StopLoss::PriceCalculator (`app/services/orders/stop_loss/price_calculator.rb`)
 
-Shared module included by both `StopLossOrderCreator` and `TrailingStopLossJob`. Provides two methods:
+Shared module included by `EntryOrderCreator`, `ExitOrderCreator`, `StopLossOrderCreator`, and `TrailingStopLossJob`. Provides three methods:
 
-- `round_to_tick(price, tick_size:, long:)` — floors to nearest tick for long positions, ceils for short. Falls back to 2-decimal rounding if `tick_size` is nil or zero.
-- `calculate_sl_limit_price(trigger_price, tick_size:, long:)` — computes the limit leg of an `sl` order: `trigger × 0.995` (SELL) or `trigger × 1.005` (BUY), rounded to tick.
+- `round_to_tick(price, tick_size:, long:)` — floors to nearest tick for long positions, ceils for short. Falls back to 2-decimal rounding if `tick_size` is nil or zero. Uses `BigDecimal` arithmetic internally to avoid floating-point precision errors (e.g. `299.7 / 0.05` in Float gives `5993.999...`).
+- `round_trigger_to_tick(price, tick_size:, long:)` — inverts the direction (ceil for long, floor for short), used when rounding trigger prices where the favourable direction is opposite to limit prices.
+- `calculate_sl_limit_price(trigger_price, tick_size:, long:)` — computes the limit leg of an `sl` order: `trigger × 0.995` (SELL) or `trigger × 1.005` (BUY), rounded to tick via `round_to_tick`.
 
 ### Orders::StopLossOrderCreator (`app/services/orders/stop_loss_order_creator.rb`)
 

@@ -51,17 +51,17 @@ RSpec.describe Orders::TrailingStopLossJob, type: :job do
   end
 
   def set_hwm(order_id, price)
-    TradeEqt.redis.setex(Orders::StopLoss::PriceCalculator::HWM_KEY.(order_id),
-                         Orders::StopLoss::PriceCalculator::HWM_TTL, price.to_s)
+    TradeEqt.redis.setex(Orders::StopLoss::Hwm::KEY.(order_id),
+                         Orders::StopLoss::Hwm::TTL, price.to_s)
   end
 
   def get_hwm(order_id)
-    TradeEqt.redis.get(Orders::StopLoss::PriceCalculator::HWM_KEY.(order_id))&.to_f
+    TradeEqt.redis.get(Orders::StopLoss::Hwm::KEY.(order_id))&.to_f
   end
 
   after do
     TradeEqt.redis.del("ltp:#{instrument.id}")
-    TradeEqt.redis.del(Orders::StopLoss::PriceCalculator::HWM_KEY.(sl_order.id))
+    TradeEqt.redis.del(Orders::StopLoss::Hwm::KEY.(sl_order.id))
   end
 
   describe "#perform" do
@@ -247,7 +247,7 @@ RSpec.describe Orders::TrailingStopLossJob, type: :job do
 
       after do
         TradeEqt.redis.del("ltp:#{instrument.id}")
-        TradeEqt.redis.del(Orders::StopLoss::PriceCalculator::HWM_KEY.(sim_sl_order.id))
+        TradeEqt.redis.del(Orders::StopLoss::Hwm::KEY.(sim_sl_order.id))
       end
 
       before do
@@ -360,7 +360,7 @@ RSpec.describe Orders::TrailingStopLossJob, type: :job do
 
       after do
         TradeEqt.redis.del("ltp:#{instrument.id}")
-        TradeEqt.redis.del(Orders::StopLoss::PriceCalculator::HWM_KEY.(short_sl_order.id))
+        TradeEqt.redis.del(Orders::StopLoss::Hwm::KEY.(short_sl_order.id))
       end
 
       context "when LTP makes a new low (short position)" do
@@ -376,9 +376,9 @@ RSpec.describe Orders::TrailingStopLossJob, type: :job do
         end
 
         it "calls ModifyService with trigger trailed downward" do
-          # 195 * 1.01 = 196.9499... (float) → floor to nearest 0.05 = 196.9
+          # 195 * 1.01 = 196.95 → already on tick boundary → floor to nearest 0.05 = 196.95
           expect(Orders::ModifyService).to receive(:call)
-            .with(order: short_sl_order, params: { trigger_price: 196.9 })
+            .with(order: short_sl_order, params: { trigger_price: 196.95 })
           described_class.new.perform
         end
       end

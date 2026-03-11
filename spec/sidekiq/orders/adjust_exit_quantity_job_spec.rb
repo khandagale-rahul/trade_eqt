@@ -178,7 +178,7 @@ RSpec.describe Orders::AdjustExitQuantityJob, type: :job do
                        .exit_orders.where(stop_loss: true).first
           expect(sl_order).to be_present
 
-          hwm = TradeEqt.redis.get(Orders::StopLoss::PriceCalculator::HWM_KEY.(sl_order.id))
+          hwm = TradeEqt.redis.get(Orders::StopLoss::Hwm::KEY.(sl_order.id))
           expect(hwm).to eq("200.0")
         end
       end
@@ -308,7 +308,7 @@ RSpec.describe Orders::AdjustExitQuantityJob, type: :job do
                        .first
           expect(sl_order).to be_present
 
-          hwm = TradeEqt.redis.get(Orders::StopLoss::PriceCalculator::HWM_KEY.(sl_order.id))
+          hwm = TradeEqt.redis.get(Orders::StopLoss::Hwm::KEY.(sl_order.id))
           expect(hwm).to eq("200.0")
         end
       end
