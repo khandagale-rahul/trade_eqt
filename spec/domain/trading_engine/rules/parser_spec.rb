@@ -178,5 +178,153 @@ RSpec.describe TradingEngine::Rules::Parser do
         expect(result[:true_branch][:right][:right]).to eq(1.02)
       end
     end
+
+    context 'with variable assignments' do
+      it 'substitutes a variable storing an indicator call' do
+        result = described_class.parse("prev_close = close('day', 1)\nprev_close > 100")
+
+        expect(result[:op]).to eq('>')
+        expect(result[:left][:fn]).to eq('close')
+        expect(result[:left][:parameters]).to eq([ 'day', 1 ])
+        expect(result[:right]).to eq(100)
+      end
+
+      it 'substitutes a variable storing an arithmetic expression' do
+        result = described_class.parse("threshold = close('day', 1) * 1.02\nltp() > threshold")
+
+        expect(result[:op]).to eq('>')
+        expect(result[:left][:fn]).to eq('ltp')
+        expect(result[:right][:op]).to eq('*')
+        expect(result[:right][:left][:fn]).to eq('close')
+        expect(result[:right][:right]).to eq(1.02)
+      end
+
+      it 'substitutes a variable storing a literal' do
+        result = described_class.parse("target = 100\nclose('day', 1) > target")
+
+        expect(result[:op]).to eq('>')
+        expect(result[:right]).to eq(100)
+      end
+
+      it 'substitutes multiple variables' do
+        result = described_class.parse("pc = close('day', 1)\npo = open('day', 1)\npc > po")
+
+        expect(result[:op]).to eq('>')
+        expect(result[:left][:fn]).to eq('close')
+        expect(result[:right][:fn]).to eq('open')
+      end
+
+      it 'substitutes a variable used on both sides of a logical expression' do
+        result = described_class.parse("pc = close('day', 1)\npc > 100 && pc < 200")
+
+        expect(result[:op]).to eq('&&')
+        expect(result[:left][:left][:fn]).to eq('close')
+        expect(result[:right][:left][:fn]).to eq('close')
+        # Deep clone — the two subtrees must be separate objects
+        expect(result[:left][:left]).not_to be(result[:right][:left])
+      end
+
+      it 'substitutes a variable used inside an if condition and branch' do
+        rule = "pc = close('day', 1)\nif ltp() > pc\n  ltp() > pc * 1.02\nend"
+        result = described_class.parse(rule)
+
+        expect(result[:type]).to eq(:if)
+        expect(result[:condition][:right][:fn]).to eq('close')
+        expect(result[:true_branch][:right][:left][:fn]).to eq('close')
+      end
+
+      it 'raises an error when a variable is reassigned' do
+        expect {
+          described_class.parse("x = close('day', 1)\nx = close('day', 2)\nx > 100")
+        }.to raise_error(RuntimeError, /already assigned and cannot be reassigned/)
+      end
+
+      it 'raises an error for an undefined variable reference' do
+        expect {
+          described_class.parse("prev_close > 100")
+        }.to raise_error(RuntimeError, /Undefined variable: 'prev_close'/)
+      end
+
+      it 'raises an error when the variable name conflicts with an indicator name' do
+        expect {
+          described_class.parse("close = 100\nclose > 50")
+        }.to raise_error(RuntimeError, /conflicts with a built-in indicator/)
+      end
+
+      it 'raises an error when the rule has invalid syntax (e.g. assigning to a keyword)' do
+        # Ruby keywords cannot be used as variable names; Ripper returns nil for invalid syntax
+        expect {
+          described_class.parse("if = close('day', 1)\nif > 100")
+        }.to raise_error(RuntimeError, /Invalid rule syntax/)
+      end
+
+      it 'raises an error when the rule ends with an assignment' do
+        expect {
+          described_class.parse("pc = close('day', 1)")
+        }.to raise_error(RuntimeError, /must end with a boolean expression/)
+      end
+
+      it 'raises an error when the rule has multiple top-level expressions' do
+        expect {
+          described_class.parse("close('day', 1) > 100\nclose('day', 0) > open('day', 0)")
+        }.to raise_error(RuntimeError, /single expression/)
+      end
+
+      it 'raises an error for assignment inside an expression' do
+        expect {
+          described_class.parse("(x = close('day', 1)) > 100")
+        }.to raise_error(RuntimeError, /not allowed inside expressions/)
+      end
+
+      it 'allows assignment inside an if branch' do
+        rule = "if ltp() > close('day', 1)\n  threshold = close('day', 1) * 1.02\n  ltp() > threshold\nend"
+        result = described_class.parse(rule)
+
+        expect(result[:type]).to eq(:if)
+        expect(result[:true_branch][:op]).to eq('>')
+        expect(result[:true_branch][:left][:fn]).to eq('ltp')
+        expect(result[:true_branch][:right][:op]).to eq('*')
+        expect(result[:true_branch][:right][:left][:fn]).to eq('close')
+      end
+
+      it 'allows assignment inside an else branch' do
+        rule = "if ltp() > close('day', 1)\n  ltp() > 100\nelse\n  floor = close('day', 1) * 0.98\n  ltp() < floor\nend"
+        result = described_class.parse(rule)
+
+        expect(result[:false_branch][:op]).to eq('<')
+        expect(result[:false_branch][:right][:op]).to eq('*')
+        expect(result[:false_branch][:right][:left][:fn]).to eq('close')
+      end
+
+      it 'raises an error when an if body ends with an assignment' do
+        expect {
+          described_class.parse("if ltp() > 100\n  threshold = close('day', 1)\nend")
+        }.to raise_error(RuntimeError, /must end with a boolean expression, not an assignment/)
+      end
+
+      it 'raises an error when referencing a variable assigned in the true-branch from the false-branch' do
+        rule = "if ltp() > close('day', 1)\n  x = close('day', 1) * 1.02\n  ltp() > x\nelse\n  ltp() < x\nend"
+        expect {
+          described_class.parse(rule)
+        }.to raise_error(RuntimeError, /Undefined variable: 'x'/)
+      end
+
+      it 'allows the same variable name to be assigned independently in each branch' do
+        rule = "if ltp() > close('day', 1)\n  threshold = close('day', 1) * 1.02\n  ltp() > threshold\nelse\n  threshold = close('day', 1) * 0.98\n  ltp() < threshold\nend"
+        result = described_class.parse(rule)
+
+        expect(result[:true_branch][:right][:right]).to eq(1.02)
+        expect(result[:false_branch][:right][:right]).to eq(0.98)
+      end
+
+      it 'allows top-level variables to be referenced inside branches' do
+        rule = "pc = close('day', 1)\nif ltp() > pc\n  ltp() > pc * 1.02\nelse\n  ltp() < pc * 0.98\nend"
+        result = described_class.parse(rule)
+
+        expect(result[:condition][:right][:fn]).to eq('close')
+        expect(result[:true_branch][:right][:left][:fn]).to eq('close')
+        expect(result[:false_branch][:right][:left][:fn]).to eq('close')
+      end
+    end
   end
 end

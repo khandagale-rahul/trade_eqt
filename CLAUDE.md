@@ -320,6 +320,17 @@ end
 - Each branch body must contain exactly **one** expression. Multiple expressions in a branch raise a parse error.
 - The `if`/`elsif` condition must be a comparison or logical expression (`<`, `>`, `<=`, `>=`, `==`, `!=`, `&&`, `||`). Arithmetic expressions (e.g. `ltp() + 100`) are not valid conditions and will fail validation.
 
+### Variable assignments
+
+Variables can be assigned at the top level to avoid repeating indicator calls:
+
+```ruby
+prev_close = close('day', 1)
+prev_close > 100 && prev_close < 200
+```
+
+**Constraints:** assignments allowed at top level and inside if/elsif/else branches; not inside arbitrary expressions (e.g. `(x = ...) > 100`); each block must end with a boolean expression; variables must be defined before use; names cannot conflict with indicator names or Ruby keywords.
+
 **Adding new indicators:** Create a class in `app/domain/trading_engine/technical_indicators/` inheriting from `TradingEngine::TechnicalIndicators::Base` with a `value(*args)` method. It will be auto-discovered by `TradingEngine::TechnicalIndicators::Registry`.
 
 **Note on candle data:** The `CandleLoader` requires at least `(max_offset + 1)` candles per instrument. When using offset 0 in rules like `close('day', 0)`, the system still loads a minimum of 2 candles to ensure data availability.

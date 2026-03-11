@@ -44,6 +44,76 @@ close('day', 0) > 100 || close('day', 0) < 50
 
 **Allowed intervals**: `day`, `5min`, `15min`, `30min`, `hour`
 
+### Variable assignments
+
+Variables can be assigned at the top level to avoid repeating indicator calls. They are resolved and substituted during parsing — the rest of the pipeline (Validator, Compiler, Executor) sees only ordinary AST nodes and requires no changes.
+
+```ruby
+# Assign an indicator result
+prev_close = close('day', 1)
+prev_close > 100
+
+# Use in arithmetic
+threshold = close('day', 1) * 1.02
+ltp() > threshold
+
+# Use on both sides
+pc = close('day', 1)
+pc > 100 && pc < 200
+
+# Multiple variables
+pc = close('day', 1)
+po = open('day', 1)
+pc > po
+
+# Top-level variable visible inside branches
+prev_close = close('day', 1)
+if ltp() > prev_close
+  ltp() > prev_close * 1.02
+else
+  ltp() < prev_close * 0.98
+end
+```
+
+**Constraints:**
+- Assignments are allowed at the **top level** and inside **`if`/`elsif`/`else` branches** — not inside arbitrary expressions (e.g. `(x = ...) > 100`)
+- Each block (top level or branch) must **end with a boolean expression**, not an assignment
+- The top level must contain exactly **one** non-assignment expression — multiple expressions raise a parse error
+- Variables must be **defined before use** — undefined references raise a parse error at parse time
+- Variable names cannot conflict with **indicator names** (e.g. `close`, `ltp`) or **Ruby keywords** (e.g. `if`, `end`)
+
+**Scoping rules:**
+- Top-level variables are visible inside all branches
+- Branch-assigned variables are **scoped to their branch** — not visible in sibling branches or after the `if` block
+- The **same variable name can be assigned independently** in sibling branches (true-branch and false-branch are separate scopes)
+- A top-level variable **cannot be reassigned** inside a branch — doing so raises a parse error
+
+```ruby
+# VALID — same name in sibling branches (independent scopes)
+if close('day', 0) > 200
+  threshold = close('day', 1) * 1.05
+  close('day', 0) > threshold
+else
+  threshold = close('day', 1) * 1.02   # OK — different scope from above
+  close('day', 0) > threshold
+end
+
+# INVALID — x is assigned in true-branch, not visible in false-branch
+if ltp() > close('day', 1)
+  x = close('day', 1) * 1.02
+  ltp() > x
+else
+  ltp() < x        # ERROR: Undefined variable 'x'
+end
+
+# INVALID — cannot reassign a top-level variable inside a branch
+prev_close = close('day', 1)
+if ltp() > prev_close
+  prev_close = close('5min', 1)   # ERROR: already assigned and cannot be reassigned
+  ltp() > prev_close
+end
+```
+
 ### Conditional branching (if/elsif/else)
 
 Rules support `if`/`elsif`/`else` blocks. The result of the taken branch becomes the rule's result. If the condition is false and there is no `else`, the rule evaluates to `false` (instrument not selected).
@@ -69,62 +139,76 @@ elsif close('day', 0) > 100
 else
   close('day', 0) > close('day', 1)
 end
+
+# assignments inside a branch — avoids repeating indicator calls
+if ltp() > close('day', 1)
+  threshold = close('day', 1) * 1.02
+  ltp() > threshold
+end
 ```
 
 **Constraints:**
-- Each branch body must contain exactly **one** expression — multiple expressions in a branch raise a parse error
+- Each branch body must end with exactly **one** boolean expression — multiple non-assignment expressions in a branch raise a parse error
 - The condition must be a comparison or logical expression (`<`, `>`, `<=`, `>=`, `==`, `!=`, `&&`, `||`) — arithmetic expressions (e.g. `ltp() + 100`) fail validation
+- Branch variables are scoped to their branch — see [Variable assignments](#variable-assignments) for full scoping rules
 
 ## Services
 
-### Rules::Parser (`app/services/rules/parser.rb`)
+### Rules::Parser (`app/domain/trading_engine/rules/parser.rb`)
 - **Entry**: `.parse(expression)` (class method)
 - Uses Ruby's `Ripper` for AST generation from S-expressions
+- Processes all top-level statements; `:assign` nodes are resolved and substituted inline — variable references (`var_ref`/`vcall`) are replaced with deep clones of the stored subtree
 - Recursively traverses tree, producing nested hashes:
   - Binary ops: `{ op: '>', left: {...}, right: {...} }`
   - Functions: `{ fn: 'close', parameters: ['day', 1] }`
   - Conditionals: `{ type: :if, condition: {...}, true_branch: {...}, false_branch: {...} | nil }`
   - Literals: raw Numeric values
 - `elsif` nodes share the same structure as `if` and are nested as the `false_branch` of the parent
-- Each branch body must contain exactly one expression — raises `RuntimeError` if multiple expressions are found
-- Tracks `@max_candles_to_load` for each indicator function
+- Top level must have exactly one non-assignment expression — raises `RuntimeError` if multiple are found
+- Each branch body must contain exactly one non-assignment expression — raises `RuntimeError` if multiple are found
+- **Branch scoping**: `@variables` and `@assigned_names` are snapshot-and-restored around each branch body — branch assignments don't leak into sibling branches or back to the top level; top-level variables are visible in all branches
+- Tracks `@max_candles_to_load` for each indicator function (tracked at assignment time, so candle requirements from branch variables are always registered regardless of which branch runs)
+- Raises `RuntimeError` for: invalid syntax (`Ripper` returns nil), undefined variable reference, variable name conflicts with indicator or Ruby keyword, reassignment within the same scope, assignment inside an expression, rule or branch ending with an assignment, multiple non-assignment expressions at top level or in a branch
 
-### Rules::Validator (`app/services/rules/validator.rb`)
+### Rules::Validator (`app/domain/trading_engine/rules/validator.rb`)
 - **Entry**: `.call(ast)` (returns true or raises `Rules::ValidationError`)
 - Validates:
   - Root must be a boolean expression (comparison/logical operator) or a conditional (`type: :if`)
-  - Operators must be in whitelist
+  - Operators must be in whitelist: `< > <= >= == != && || * / + - %`
   - Function names must exist in `TechnicalIndicators::Registry.names`
-  - Argument count must match method parameter range
-  - Intervals must be in allowed list
-  - Conditional condition must use a boolean operator (`< > <= >= == != && ||`) — arithmetic conditions are rejected
+  - Argument count must match the indicator's `value` method parameter range (required..total)
+  - Intervals must be in allowed list: `day`, `5minute`, `15minute`
+  - Conditional condition must use a boolean operator (`< > <= >= == != && ||`) — arithmetic conditions (e.g. `ltp() + 100`) are rejected
   - All branches (condition, true_branch, false_branch) are validated recursively
 - Raises `Rules::ValidationError` on any failure
 
-### Rules::Compiler (`app/services/rules/compiler.rb`)
+### Rules::Compiler (`app/domain/trading_engine/rules/compiler.rb`)
 - **Entry**: `.call(ast)` (class method)
-- Transforms AST into execution plan with `:type` (binary/indicator/conditional)
+- Transforms AST into an execution plan; each node gets an explicit `:type`:
+  - `{ type: :binary, op: '>', left: {...}, right: {...} }`
+  - `{ type: :indicator, name: 'close', parameters: ['day', 1], key: ['close', 'day', 1] }`
   - `{ type: :conditional, condition: {...}, true_branch: {...}, false_branch: {...} | nil }`
-- Extracts dependencies: `{ [fn_name, interval] => max_offset }`
-  - Traverses all branches of conditionals so dependencies from every branch are collected
-  - Used by `CandleLoader` to know what data to load
-  - Default dependency if no params: `["close", "day"] => 1`
+  - Literals remain as raw `Integer`/`Float`
+- Top-level compiled node gets a `:dependencies` key attached: `{ ['close', 'day'] => 2 }`
+- Dependency extraction: `{ [fn_name, interval] => max_offset }` — only tracked for `open`, `high`, `low`, `close`; indicators with no params (e.g. `ltp`) register a default `["close", "day"] => 1`
+- Traverses **all** branches of conditionals so candle requirements from every branch are collected upfront
 
-### Rules::Executor (`app/services/rules/executor.rb`)
+### Rules::Executor (`app/domain/trading_engine/rules/executor.rb`)
 - **Entry**: `.call(plan:, instrument_id:, data:)` (class method)
-- Walks compiled plan tree recursively
-- Uses `OPERATOR_MAP` with safe lambda mappings (no eval)
-- **Short-circuit evaluation**: `&&` returns false early, `||` returns true early
-- **Conditional evaluation**: evaluates `condition`; takes `true_branch` if truthy, `false_branch` if present, otherwise returns `false`
+- Walks compiled plan tree recursively via `eval_node`
+- Uses `OPERATOR_MAP` — a frozen hash of safe lambdas, one per operator (no `eval`)
+- **Short-circuit evaluation**: `&&` returns `false` immediately if left side is falsy; `||` returns `true` immediately if left side is truthy — right side is never evaluated in those cases
+- **Conditional evaluation**: evaluates `condition`; takes `true_branch` if truthy, `false_branch` if present and condition is falsy, otherwise returns `false`
+- **Nil-safety**: if either operand resolves to `nil`, the binary expression returns `false` (prevents comparison errors on missing data)
 - Only the taken branch is evaluated (the other branch is never executed)
-- Resolves indicators via `TechnicalIndicators::Registry.class_for()`
-- Uses indicator_cache in context for performance
-- Raises `SecurityError` on invalid operator or unknown indicator
+- Resolves indicators via `TechnicalIndicators::Registry.class_for(name)` — raises `SecurityError` for unknown names
+- Per-instrument `indicator_cache` in `@context` prevents redundant indicator calls within a single evaluation
+- Operator errors (e.g. type mismatch) are caught, reported to Sentry, and return `false` rather than raising
 
-### Rules::ValidationError (`app/services/rules/validation_error.rb`)
+### Rules::ValidationError (`app/domain/trading_engine/rules/validation_error.rb`)
 - Custom exception: `Rules::ValidationError < StandardError`
 
-### RuleEvaluationService (`app/services/rule_evaluation_service.rb`)
+### Rules::Evaluation (`app/domain/trading_engine/rules/evaluation.rb`)
 - **Entry**: `.call` (instance method, returns Array of matched instrument IDs)
 - **Orchestrator** — ties the full pipeline together:
   1. Parse → Validate → Compile
@@ -133,7 +217,7 @@ end
   4. Return array of matching instrument IDs
 - Catches per-instrument errors and reports to Sentry
 
-## Technical Indicators (`app/services/technical_indicators/`)
+## Technical Indicators (`app/domain/trading_engine/technical_indicators/`)
 
 ### Base Class (`base.rb`)
 - Constructor: `initialize(instrument_id:, data:, context: {})`
@@ -145,7 +229,7 @@ end
   - `cache_fetch(key)` — memoizes with `instrument_id:key` to prevent cross-instrument pollution
 
 ### Registry (`registry.rb`)
-- **Auto-discovers** indicator classes by scanning `app/services/technical_indicators/` directory
+- **Auto-discovers** indicator classes by scanning `app/domain/trading_engine/technical_indicators/` directory
 - `.names` — returns list of indicator names (excludes base.rb, registry.rb)
 - `.class_for(name)` — looks up class with namespace safety via `const_get`
 - `.include?(name)` / `.reload!`
@@ -165,7 +249,7 @@ end
 **Note**: `current_time` and `parse_time` do NOT inherit from Base — they don't need instrument data.
 
 ### Adding New Indicators
-1. Create a class in `app/services/technical_indicators/` inheriting from `Base`
+1. Create a class in `app/domain/trading_engine/technical_indicators/` inheriting from `TradingEngine::TechnicalIndicators::Base`
 2. Implement `value(*args)` method
 3. It will be auto-discovered by the Registry (no registration needed)
 
@@ -179,17 +263,17 @@ end
 | Executor | `spec/domain/trading_engine/rules/executor_spec.rb` |
 | Humanizer | `spec/domain/trading_engine/rules/humanizer_spec.rb` |
 | ValidationError | `spec/domain/trading_engine/rules/validation_error_spec.rb` |
-| Evaluation (integration) | `spec/domain/trading_engine/rules/evaluation_spec.rb` |
-| Base indicator | `spec/services/technical_indicators/base_spec.rb` |
-| Registry | `spec/services/technical_indicators/registry_spec.rb` |
-| Close | `spec/services/technical_indicators/close_spec.rb` |
-| Open | `spec/services/technical_indicators/open_spec.rb` |
-| High | `spec/services/technical_indicators/high_spec.rb` |
-| Low | `spec/services/technical_indicators/low_spec.rb` |
-| LTP | `spec/services/technical_indicators/ltp_spec.rb` |
-| CurrentTime | `spec/services/technical_indicators/current_time_spec.rb` |
-| ParseTime | `spec/services/technical_indicators/parse_time_spec.rb` |
-| CandleLoader | `spec/services/market_data/candle_loader_service_spec.rb` |
+| Evaluation | `spec/domain/trading_engine/rules/evaluation_spec.rb` |
+| Base indicator | `spec/domain/trading_engine/technical_indicators/base_spec.rb` |
+| Registry | `spec/domain/trading_engine/technical_indicators/registry_spec.rb` |
+| Close | `spec/domain/trading_engine/technical_indicators/close_spec.rb` |
+| Open | `spec/domain/trading_engine/technical_indicators/open_spec.rb` |
+| High | `spec/domain/trading_engine/technical_indicators/high_spec.rb` |
+| Low | `spec/domain/trading_engine/technical_indicators/low_spec.rb` |
+| LTP | `spec/domain/trading_engine/technical_indicators/ltp_spec.rb` |
+| CurrentTime | `spec/domain/trading_engine/technical_indicators/current_time_spec.rb` |
+| ParseTime | `spec/domain/trading_engine/technical_indicators/parse_time_spec.rb` |
+| CandleLoader | `spec/domain/trading_engine/candle_loader_spec.rb` |
 
 ## Key Patterns
 
