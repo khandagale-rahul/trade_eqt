@@ -16,7 +16,7 @@ RSpec.describe Orders::ExitOrderCreator do
            daily_max_entry: 10)
   end
   let(:execution) { Strategies::Execution.create!(strategy: strategy, initiated_at: Time.current) }
-  let(:instrument) { create(:instrument, :tradeable) }
+  let(:instrument) { create(:instrument, :tradeable, tick_size: 0.05) }
   let(:rule_execution) do
     execution.exit_rule_executions.create!(
       executed_raw_rule: strategy.exit_rule,
@@ -256,7 +256,7 @@ RSpec.describe Orders::ExitOrderCreator do
       it "sets trigger and price for short exit (BUY)" do
         strategy.update!(position_type: :short)
         entry_order.update!(transaction_type: "sell")
-        # trigger = 300.0 * 1.001 = 300.3; price = 300.3 * 1.005 = 301.8015 → 301.8
+        # trigger = 300.0 * 1.001 = 300.3; price = 300.3 * 1.005 = 301.8015 → ceil to 0.05 = 301.85
         orders = described_class.call(
           execution: execution,
           strategy: strategy,
@@ -265,7 +265,7 @@ RSpec.describe Orders::ExitOrderCreator do
         )
 
         expect(orders.first.trigger_price).to eq(300.3)
-        expect(orders.first.price).to eq(301.8)
+        expect(orders.first.price).to eq(301.85)
       end
     end
 
@@ -316,6 +316,34 @@ RSpec.describe Orders::ExitOrderCreator do
         )
 
         expect(orders.first.price).to eq(300.3)
+      end
+
+      it "rounds long exit price down to tick size" do
+        TradeEqt.redis.set("ltp:#{instrument.id}", "300.1")
+        # 300.1 * 0.999 = 299.7999 → floor to nearest 0.05 = 299.75
+        orders = described_class.call(
+          execution: execution,
+          strategy: strategy,
+          rule_execution_id: rule_execution.id,
+          instrument_ids: [ instrument.id ]
+        )
+
+        expect(orders.first.price).to eq(299.75)
+      end
+
+      it "rounds short exit price up to tick size" do
+        strategy.update!(position_type: :short)
+        entry_order.update!(transaction_type: "sell")
+        TradeEqt.redis.set("ltp:#{instrument.id}", "300.1")
+        # 300.1 * 1.001 = 300.4001 → ceil to nearest 0.05 = 300.45
+        orders = described_class.call(
+          execution: execution,
+          strategy: strategy,
+          rule_execution_id: rule_execution.id,
+          instrument_ids: [ instrument.id ]
+        )
+
+        expect(orders.first.price).to eq(300.45)
       end
 
       it "skips order when LTP is unavailable" do

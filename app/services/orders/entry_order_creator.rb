@@ -1,6 +1,7 @@
 module Orders
   class EntryOrderCreator
     include Loggable
+    include Orders::StopLoss::PriceCalculator
 
     def self.call(execution:, strategy:, rule_execution_id:, instrument_ids:)
       new(execution, strategy, rule_execution_id, instrument_ids).call
@@ -148,33 +149,17 @@ module Orders
 
     def calculate_entry_trigger_price(ltp, tick_size)
       raw = @strategy.long? ? ltp * 1.001 : ltp * 0.999
-      round_to_tick(raw, tick_size, @strategy.long? ? :up : :down)
+      round_trigger_to_tick(raw, tick_size: tick_size, long: @strategy.long?)
     end
 
     def calculate_sl_entry_price(trigger, tick_size)
       raw = @strategy.long? ? trigger * 1.001 : trigger * 0.999
-      round_to_tick(raw, tick_size, @strategy.long? ? :up : :down)
+      round_trigger_to_tick(raw, tick_size: tick_size, long: @strategy.long?)
     end
 
     def calculate_entry_limit_price(ltp, tick_size)
-      raw = if @strategy.long?
-        ltp * 1.001
-      else
-        ltp * 0.999
-      end
-      direction = @strategy.long? ? :down : :up
-      round_to_tick(raw, tick_size, direction)
-    end
-
-    def round_to_tick(price, tick_size, direction = :nearest)
-      return price.round(2) unless tick_size&.positive?
-
-      tick_f = tick_size.to_f
-      case direction
-      when :down then ((price / tick_f).floor * tick_f).round(2)
-      when :up   then ((price / tick_f).ceil * tick_f).round(2)
-      else            price.round(2)
-      end
+      raw = @strategy.long? ? ltp * 1.001 : ltp * 0.999
+      round_to_tick(raw, tick_size: tick_size, long: @strategy.long?)
     end
 
     def log_skip(instrument, ltp, max_margin)

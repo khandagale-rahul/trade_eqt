@@ -115,8 +115,8 @@ class Orders::AdjustExitQuantityJob
 
   def seed_trailing_hwm(sl_order, entry_order)
     avg_price = entry_order.average_price.to_f
-    key = Orders::StopLoss::PriceCalculator::HWM_KEY.(sl_order.id)
-    TradeEqt.redis.setex(key, Orders::StopLoss::PriceCalculator::HWM_TTL, avg_price.to_s)
+    key = Orders::StopLoss::Hwm::KEY.(sl_order.id)
+    TradeEqt.redis.setex(key, Orders::StopLoss::Hwm::TTL, avg_price.to_s)
   rescue => e
     job_logger.error({ message: "Failed to seed trailing HWM", sl_order_id: sl_order.id, error: e.message })
   end

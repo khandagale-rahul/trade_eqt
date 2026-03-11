@@ -1,22 +1,17 @@
 module Orders
   module StopLoss
     module PriceCalculator
-      HWM_KEY = ->(order_id) { "trailing_sl:hwm:#{order_id}" }
-      HWM_TTL = 8.hours.to_i
-
       # Rounds a raw price to the instrument's tick size, in the direction
       # that keeps the SL conservative (floor for longs, ceil for shorts).
+      # Uses BigDecimal arithmetic to avoid floating-point precision issues.
       def round_to_tick(price, tick_size:, long:)
         return price.round(2) unless tick_size&.positive?
 
-        tick_f = tick_size.to_f
-        rounded = if long
-          (price / tick_f).floor * tick_f
-        else
-          (price / tick_f).ceil * tick_f
-        end
-
-        rounded.round(2)
+        tick_d = BigDecimal(tick_size.to_s)
+        price_d = BigDecimal(price.to_s)
+        ticks = price_d / tick_d
+        rounded_ticks = long ? ticks.floor : ticks.ceil
+        (rounded_ticks * tick_d).to_f.round(2)
       end
 
       # Rounds a trailing trigger price toward the most favorable valid tick.
@@ -34,14 +29,7 @@ module Orders
           trigger_price * 1.005  # BUY SL: price above trigger
         end
 
-        return raw.round(2) unless tick_size&.positive?
-
-        tick_f = tick_size.to_f
-        if long
-          ((raw / tick_f).floor * tick_f).round(2)
-        else
-          ((raw / tick_f).ceil * tick_f).round(2)
-        end
+        round_to_tick(raw, tick_size: tick_size, long: long)
       end
     end
   end

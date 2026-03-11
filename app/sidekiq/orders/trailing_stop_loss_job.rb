@@ -60,7 +60,7 @@ class Orders::TrailingStopLossJob
 
   def fetch_hwms(sl_orders)
     order_ids = sl_orders.map(&:id)
-    keys = order_ids.map { |id| Orders::StopLoss::PriceCalculator::HWM_KEY.(id) }
+    keys = order_ids.map { |id| Orders::StopLoss::Hwm::KEY.(id) }
     values = TradeEqt.redis.mget(*keys)
     order_ids.zip(values).to_h
   end
@@ -129,8 +129,8 @@ class Orders::TrailingStopLossJob
     end
 
     # Persist HWM after the move is confirmed
-    TradeEqt.redis.setex(Orders::StopLoss::PriceCalculator::HWM_KEY.(sl_order.id),
-                         Orders::StopLoss::PriceCalculator::HWM_TTL, new_hwm.to_s)
+    TradeEqt.redis.setex(Orders::StopLoss::Hwm::KEY.(sl_order.id),
+                         Orders::StopLoss::Hwm::TTL, new_hwm.to_s)
 
     notify_trail(sl_order, current_trigger, new_trigger)
     job_logger.info({ message: "SL trailed", sl_order_id: sl_order.id,

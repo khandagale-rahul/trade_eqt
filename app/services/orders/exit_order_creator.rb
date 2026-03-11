@@ -1,6 +1,7 @@
 module Orders
   class ExitOrderCreator
     include Loggable
+    include Orders::StopLoss::PriceCalculator
 
     def self.call(execution:, strategy:, rule_execution_id:, instrument_ids:)
       new(execution, strategy, rule_execution_id, instrument_ids).call
@@ -73,11 +74,11 @@ module Orders
         new_order.exchange = instrument.exchange
         new_order.validity = "day"
         new_order.parent_order = entry_order
-        new_order.price = calculate_exit_limit_price(ltp, entry_order) if @strategy.exit_order_type_limit?
+        new_order.price = calculate_exit_limit_price(ltp, instrument, entry_order) if @strategy.exit_order_type_limit?
         if @strategy.exit_order_type_sl? || @strategy.exit_order_type_sl_m?
-          trigger = calculate_exit_trigger_price(ltp, entry_order)
+          trigger = calculate_exit_trigger_price(ltp, instrument, entry_order)
           new_order.trigger_price = trigger
-          new_order.price = calculate_exit_sl_price(trigger, entry_order) if @strategy.exit_order_type_sl?
+          new_order.price = calculate_exit_sl_price(trigger, instrument, entry_order) if @strategy.exit_order_type_sl?
         end
       end
 
@@ -160,16 +161,24 @@ module Orders
       @ltps&.fetch(instrument_id, nil)
     end
 
-    def calculate_exit_limit_price(ltp, entry_order)
-      entry_order.transaction_type_buy? ? (ltp * 0.999).round(2) : (ltp * 1.001).round(2)
+    def calculate_exit_limit_price(ltp, instrument, entry_order)
+      long = entry_order.transaction_type_buy?
+      raw = long ? ltp * 0.999 : ltp * 1.001
+      round_to_tick(raw, tick_size: instrument.tick_size, long: long)
     end
 
-    def calculate_exit_trigger_price(ltp, entry_order)
-      entry_order.transaction_type_buy? ? (ltp * 0.999).round(2) : (ltp * 1.001).round(2)
+    def calculate_exit_trigger_price(ltp, instrument, entry_order)
+      long = entry_order.transaction_type_buy?
+      raw = long ? ltp * 0.999 : ltp * 1.001
+      # Exit triggers sit below LTP (long) or above LTP (short), so the conservative
+      # direction matches the SL limit price direction — floor for long, ceil for short.
+      # This is the opposite of entry triggers, which use round_trigger_to_tick.
+      round_to_tick(raw, tick_size: instrument.tick_size, long: long)
     end
 
-    def calculate_exit_sl_price(trigger, entry_order)
-      entry_order.transaction_type_buy? ? (trigger * 0.995).round(2) : (trigger * 1.005).round(2)
+    def calculate_exit_sl_price(trigger, instrument, entry_order)
+      long = entry_order.transaction_type_buy?
+      calculate_sl_limit_price(trigger, tick_size: instrument.tick_size, long: long)
     end
 
     def load_instruments(instrument_ids)
