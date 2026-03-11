@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_03_06_171318) do
+ActiveRecord::Schema[8.1].define(version: 2026_03_11_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -125,6 +125,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_06_171318) do
     t.bigint "instrument_id", null: false
     t.datetime "last_updated_at"
     t.jsonb "metadata", default: {}
+    t.integer "modify_count", default: 0, null: false
     t.integer "order_type", null: false
     t.bigint "parent_order_id"
     t.integer "pending_quantity"

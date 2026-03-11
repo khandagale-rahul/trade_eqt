@@ -65,9 +65,21 @@ class Orders::TrailingStopLossJob
     order_ids.zip(values).to_h
   end
 
+  DEFAULT_MAX_MODIFICATIONS = Orders::Adapters::Base::MAX_MODIFICATIONS
+
   def trail_order(sl_order, ltp_map, hwm_map)
     strategy    = sl_order.strategy
     instrument  = sl_order.instrument
+
+    unless strategy.simulation?
+      max_modifications = adapter_max_modifications(sl_order)
+      if sl_order.modify_count >= max_modifications
+        notify_modification_limit_reached(sl_order, max_modifications)
+        job_logger.warn({ message: "Modification limit reached, skipping trail",
+                          sl_order_id: sl_order.id, modify_count: sl_order.modify_count })
+        return :skipped
+      end
+    end
     long        = strategy.long?
     trail_pct   = strategy.trail_percentage.to_f
     tick_size   = instrument.tick_size
@@ -102,7 +114,7 @@ class Orders::TrailingStopLossJob
 
     current_trigger = sl_order.trigger_price.to_f
 
-    # Only move SL in the favourable direction
+    # Only move SL in the favorable direction
     should_trail = long ? new_trigger > current_trigger : new_trigger < current_trigger
     unless should_trail
       return :skipped
@@ -155,5 +167,31 @@ class Orders::TrailingStopLossJob
     )
   rescue => e
     job_logger.error({ message: "Failed to send trail notification", sl_order_id: sl_order.id, error: e.message })
+  end
+
+  def adapter_max_modifications(sl_order)
+    api_name = sl_order.api_configuration&.api_name
+    adapter_class = case api_name
+    when "zerodha" then Orders::Adapters::ZerodhaAdapter
+    end
+    adapter_class&.const_get(:MAX_MODIFICATIONS) || DEFAULT_MAX_MODIFICATIONS
+  end
+
+  def notify_modification_limit_reached(sl_order, max_modifications)
+    limit_key = "trailing_sl:limit_notified:#{sl_order.id}"
+    return if TradeEqt.redis.get(limit_key)
+
+    TradeEqt.redis.setex(limit_key, 8.hours.to_i, "1")
+    return unless sl_order.user.telegram_notification_enabled?
+
+    symbol  = sl_order.instrument.symbol
+    message = "Trailing SL for #{symbol} has reached the modification limit (#{max_modifications}) and is no longer trailing. The SL is now static."
+
+    sl_order.order_notifications.create!(
+      recipient: sl_order.user,
+      message:   message
+    )
+  rescue => e
+    job_logger.error({ message: "Failed to send modification limit notification", sl_order_id: sl_order.id, error: e.message })
   end
 end
