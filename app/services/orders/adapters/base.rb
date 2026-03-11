@@ -1,6 +1,8 @@
 module Orders
   module Adapters
     class Base
+      MAX_MODIFICATIONS = 28
+
       def initialize(api_configuration)
         @api_config = api_configuration
       end

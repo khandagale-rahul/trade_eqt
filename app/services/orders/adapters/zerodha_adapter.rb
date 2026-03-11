@@ -3,6 +3,8 @@ module Orders
     class ZerodhaAdapter < Base
       include Loggable
 
+      MAX_MODIFICATIONS = 28
+
       PRODUCT_MAP = {
         "intraday" => "MIS",
         "delivery" => "CNC",

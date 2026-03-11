@@ -56,6 +56,12 @@ RSpec.describe Orders::ModifyService do
         expect(order.quantity).to eq(original_quantity)
         expect(order.price).to eq(110.00)
       end
+
+      it "increments modify_count on the order" do
+        expect {
+          described_class.call(order: order, params: { price: 105.00 })
+        }.to change { order.reload.modify_count }.by(1)
+      end
     end
 
     context "when modification fails on broker side" do

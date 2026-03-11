@@ -25,6 +25,7 @@ module Orders
         update_attrs = { order_type: :market, trigger_price: nil }
         update_attrs[:quantity] = @quantity if quantity_adjustment?
         @order.update!(update_attrs)
+        @order.increment!(:modify_count) if on_exchange?
         @order
       end
 

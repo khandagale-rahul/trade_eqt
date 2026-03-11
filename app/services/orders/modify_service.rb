@@ -58,6 +58,7 @@ module Orders
       updates = @params.slice(:quantity, :price, :trigger_price, :order_type, :validity, :disclosed_quantity)
       updates[:last_updated_at] = Time.current
       @order.update!(updates.compact)
+      @order.increment!(:modify_count)
     end
 
     def handle_error(error)

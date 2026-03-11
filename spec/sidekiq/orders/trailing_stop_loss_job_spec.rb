@@ -270,6 +270,20 @@ RSpec.describe Orders::TrailingStopLossJob, type: :job do
         described_class.new.perform
         expect(get_hwm(sim_sl_order.id)).to eq(210.0)
       end
+
+      context "when modify_count has reached the broker limit" do
+        before { sim_sl_order.update!(modify_count: Orders::Adapters::Base::MAX_MODIFICATIONS) }
+
+        it "still trails (modify limit does not apply to simulation)" do
+          described_class.new.perform
+          expect(sim_sl_order.reload.trigger_price).to eq(207.9)
+        end
+
+        it "does not call ModifyService" do
+          expect(Orders::ModifyService).not_to receive(:call)
+          described_class.new.perform
+        end
+      end
     end
 
     context "when trailing_sl_enabled is false" do
@@ -382,6 +396,45 @@ RSpec.describe Orders::TrailingStopLossJob, type: :job do
           expect(Orders::ModifyService).not_to receive(:call)
           described_class.new.perform
         end
+      end
+    end
+
+    context "when sl_order has reached the modification limit" do
+      before do
+        sl_order.update!(modify_count: Orders::Adapters::ZerodhaAdapter::MAX_MODIFICATIONS)
+        set_ltp(instrument.id, 210.0)
+        set_hwm(sl_order.id, 200.0)
+      end
+
+      after do
+        TradeEqt.redis.del("trailing_sl:limit_notified:#{sl_order.id}")
+      end
+
+      it "skips the order without calling ModifyService" do
+        expect(Orders::ModifyService).not_to receive(:call)
+        described_class.new.perform
+      end
+
+      it "sends a notification the first time the limit is reached" do
+        user.update!(telegram_notification_enabled: true, telegram_chat_id: "123456789")
+        expect {
+          described_class.new.perform
+        }.to change { sl_order.order_notifications.count }.by(1)
+      end
+
+      it "sends the notification only once (Redis flag prevents repeat)" do
+        user.update!(telegram_notification_enabled: true, telegram_chat_id: "123456789")
+        described_class.new.perform
+        expect {
+          described_class.new.perform
+        }.not_to change { sl_order.order_notifications.count }
+      end
+
+      it "does not send notification when Telegram is disabled" do
+        # user has telegram_notification_enabled: false (default in let)
+        expect {
+          described_class.new.perform
+        }.not_to change { sl_order.order_notifications.count }
       end
     end
 

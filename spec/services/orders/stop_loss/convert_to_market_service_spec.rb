@@ -94,6 +94,12 @@ RSpec.describe Orders::StopLoss::ConvertToMarketService do
 
         expect(result).to eq(sl_order)
       end
+
+      it "increments modify_count on the order" do
+        expect {
+          described_class.call(order: sl_order)
+        }.to change { sl_order.reload.modify_count }.by(1)
+      end
     end
 
     context "when order is on exchange (trigger_pending)" do
@@ -152,6 +158,12 @@ RSpec.describe Orders::StopLoss::ConvertToMarketService do
         sl_order.reload
         expect(sl_order.order_type).to eq("market")
         expect(sl_order.trigger_price).to be_nil
+      end
+
+      it "does not increment modify_count (no broker call made)" do
+        expect {
+          described_class.call(order: sl_order)
+        }.not_to change { sl_order.reload.modify_count }
       end
     end
 
