@@ -134,10 +134,10 @@ Sidekiq jobs in `app/sidekiq/`:
   - `EntryExecutionJob`, `ExitExecutionJob`: Create and place entry/exit orders
   - `CreateStopLossJob`: Places SL order after entry fill
   - `AdjustExitQuantityJob`: Adjusts SL quantity as partial fills arrive; seeds trailing HWM in Redis
-  - `TrailingStopLossJob`: Moves SL trigger as price moves favourably (cron, every 1 min, 09–15 IST)
-  - `SyncFromBrokerJob`: Polls broker for all active orders (cron, every 1 min, 09–15:30 IST)
+  - `TrailingStopLossJob`: Moves SL trigger as price moves favourably (cron, every 1 min, 09-15 IST)
+  - `SyncFromBrokerJob`: Polls broker for all active orders (cron, every 1 min, 09-15:30 IST)
   - `ProcessPostbackJob`, `SyncTradesJob`, `CancelParentEntryJob`, `CancelOrphanedSlJob`
-  - `Simulation::CheckSlTriggersJob`: Simulation-only cron — checks LTP against SL trigger prices and fills SL orders locally (every 1 min, 09–15 IST)
+  - `Simulation::CheckSlTriggersJob`: Simulation-only cron — checks LTP against SL trigger prices and fills SL orders locally (every 1 min, 09-15 IST)
 
 Cron jobs configured in `config/schedule.yml` (Sidekiq-Cron settings in `config/initializers/sidekiq-cron.rb`).
 

@@ -284,6 +284,53 @@ RSpec.describe Strategy, type: :model do
       end
     end
 
+    context 'trail_step_percentage' do
+      let(:user) { create(:user) }
+
+      it 'rejects trail_step_percentage below 0.1' do
+        strategy = build(:strategy, :custom, user: user,
+                         stop_loss_enabled: true, stop_loss_percentage: 2.0,
+                         trailing_sl_enabled: true, trail_percentage: 1.0,
+                         trail_step_percentage: 0.09)
+        expect(strategy).not_to be_valid
+        expect(strategy.errors[:trail_step_percentage]).to be_present
+      end
+
+      it 'rejects trail_step_percentage above 5.0' do
+        strategy = build(:strategy, :custom, user: user,
+                         stop_loss_enabled: true, stop_loss_percentage: 2.0,
+                         trailing_sl_enabled: true, trail_percentage: 1.0,
+                         trail_step_percentage: 5.1)
+        expect(strategy).not_to be_valid
+        expect(strategy.errors[:trail_step_percentage]).to be_present
+      end
+
+      it 'accepts trail_step_percentage at boundary values 0.1 and 5.0' do
+        [ 0.1, 5.0 ].each do |pct|
+          strategy = build(:strategy, :custom, user: user,
+                           stop_loss_enabled: true, stop_loss_percentage: 2.0,
+                           trailing_sl_enabled: true, trail_percentage: 1.0,
+                           trail_step_percentage: pct)
+          expect(strategy).to be_valid, "expected #{pct}% to be valid"
+        end
+      end
+
+      it 'accepts nil trail_step_percentage (optional field)' do
+        strategy = build(:strategy, :custom, user: user,
+                         stop_loss_enabled: true, stop_loss_percentage: 2.0,
+                         trailing_sl_enabled: true, trail_percentage: 1.0,
+                         trail_step_percentage: nil)
+        expect(strategy).to be_valid
+      end
+
+      it 'does not validate trail_step_percentage when trailing_sl_enabled is false' do
+        strategy = build(:strategy, :custom, user: user,
+                         trailing_sl_enabled: false,
+                         trail_step_percentage: 0.05)
+        expect(strategy).to be_valid
+      end
+    end
+
     context 'stop_loss_percentage' do
       let(:user) { create(:user) }
 

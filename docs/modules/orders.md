@@ -541,9 +541,9 @@ All order jobs run on the `order_processing` Sidekiq queue.
 | `Orders::Simulation::CheckSlTriggersJob` | order_processing | default | until_executed (global) | Simulation-only: checks LTP against SL trigger prices and fills SL orders locally (cron) |
 
 **Cron schedule** (from `config/schedule.yml`):
-- `TrailingStopLossJob`: every minute, 09:00–15:00 IST — moves SL trigger as price moves favourably
-- `SyncFromBrokerJob`: every minute, 09:00–15:30 IST — polls broker for missed postbacks
-- `Simulation::CheckSlTriggersJob`: every minute, 09:00–15:00 IST — triggers simulation SL orders locally when LTP crosses the trigger price
+- `TrailingStopLossJob`: every minute, 09:00-15:00 IST — moves SL trigger as price moves favourably
+- `SyncFromBrokerJob`: every minute, 09:00-15:30 IST — polls broker for missed postbacks
+- `Simulation::CheckSlTriggersJob`: every minute, 09:00-15:00 IST — triggers simulation SL orders locally when LTP crosses the trigger price
 
 ---
 
@@ -670,9 +670,10 @@ An optional add-on to the fixed stop-loss that moves the SL trigger as price mov
 | Field | Type | Description |
 |-------|------|-------------|
 | `trailing_sl_enabled` | boolean | Enables trailing (requires `stop_loss_enabled: true`) |
-| `trail_percentage` | decimal (5,2) | Distance kept between the high-water mark and the SL level (0.5–5.0%) |
+| `trail_percentage` | decimal (5,2) | Distance kept between the high-water mark and the SL level (0.5-5.0%) |
+| `trail_step_percentage` | decimal (5,2), nullable | Minimum HWM improvement (%) required before updating the SL (0.1-5.0%). Optional — when nil, every HWM improvement triggers an update |
 
-Both fields are set on the strategy form. `trailing_sl_active?` returns true when `active_mode? && stop_loss_enabled? && trailing_sl_enabled?` — i.e., for both live and simulation strategies.
+All three fields are set on the strategy form. `trailing_sl_active?` returns true when `active_mode? && stop_loss_enabled? && trailing_sl_enabled?` — i.e., for both live and simulation strategies.
 
 ### High-Water Mark (HWM)
 
@@ -695,7 +696,7 @@ Unit: float string (e.g. "205.5")
 
 ### TrailingStopLossJob
 
-Runs every minute (09:00–15:00 IST). Single global instance (`until_executed` lock with empty lock args).
+Runs every minute (09:00-15:00 IST). Single global instance (`until_executed` lock with empty lock args).
 
 **Algorithm per run:**
 
@@ -710,14 +711,16 @@ Runs every minute (09:00–15:00 IST). Single global instance (`until_executed` 
    a. Skip if no LTP in Redis
    b. Seed HWM from entry_order.average_price if key missing
    c. Update HWM: max(hwm, ltp) for long | min(hwm, ltp) for short
-   d. Persist updated HWM back to Redis (reset TTL to 8h)
+   d. If trail_step_percentage set: skip if |new_hwm − hwm| / hwm × 100 < trail_step_percentage
+      (throttle — HWM NOT persisted; retry next minute)
    e. Compute new_trigger = hwm × (1 ± trail_pct / 100), rounded to tick
    f. Skip if new_trigger does not improve on current trigger_price
       (long: new_trigger must be > current; short: must be < current)
    g. Live:       ModifyService.call(order, {trigger_price: new_trigger [, price: sl_limit]})
       Simulation: sl_order.update!(trigger_price: new_trigger [, price: sl_limit])
-   h. Send Telegram notification on success
-   i. On ModifyService::ModificationError (live): log + Sentry, continue to next order
+   h. Persist updated HWM back to Redis (reset TTL to 8h)
+   i. Send Telegram notification on success
+   j. On ModifyService::ModificationError (live): log + Sentry, continue to next order
 ```
 
 The tick-rounding delegates to `Orders::StopLoss::PriceCalculator` (same module used by `StopLossOrderCreator`).
