@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_03_11_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_03_12_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -223,6 +223,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_11_100000) do
     t.boolean "stop_loss_enabled", default: false, null: false
     t.decimal "stop_loss_percentage", precision: 5, scale: 2
     t.decimal "trail_percentage", precision: 5, scale: 2
+    t.decimal "trail_step_percentage", precision: 5, scale: 2
     t.boolean "trailing_sl_enabled", default: false, null: false
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false

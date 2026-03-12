@@ -101,7 +101,7 @@ RSpec.describe Reports::CandleGapsService do
         report = described_class.call(date: date)
         gap = report.instruments_with_gaps.first
 
-        expect(gap.gap_ranges).to eq([ "09:15 – 09:25" ])
+        expect(gap.gap_ranges).to eq([ "09:15 - 09:25" ])
       end
     end
 
@@ -125,7 +125,7 @@ RSpec.describe Reports::CandleGapsService do
         gap = report.instruments_with_gaps.first
 
         expect(gap.missing_count).to eq(3)
-        expect(gap.gap_ranges).to eq([ "09:15", "09:45 – 09:50" ])
+        expect(gap.gap_ranges).to eq([ "09:15", "09:45 - 09:50" ])
       end
     end
 

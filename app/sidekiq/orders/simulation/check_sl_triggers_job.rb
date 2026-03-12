@@ -1,6 +1,6 @@
 # Simulation-only stop loss trigger detection.
 #
-# Runs every minute during market hours (09:00–15:00 IST). Checks all SL orders
+# Runs every minute during market hours (09:00-15:00 IST). Checks all SL orders
 # in `trigger_pending` status belonging to simulation strategies and fills them
 # locally when the LTP crosses the trigger price — no broker API calls.
 #

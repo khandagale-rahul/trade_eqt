@@ -286,6 +286,54 @@ RSpec.describe Orders::TrailingStopLossJob, type: :job do
       end
     end
 
+    context "when trail_step_percentage is set" do
+      before do
+        strategy.update!(trail_step_percentage: 2.0)  # 2% step required
+        set_hwm(sl_order.id, 200.0)
+      end
+
+      context "when LTP move is below step threshold" do
+        before { set_ltp(instrument.id, 201.5) }  # 0.75% move < 2%
+
+        it "does not call ModifyService" do
+          expect(Orders::ModifyService).not_to receive(:call)
+          described_class.new.perform
+        end
+
+        it "does not update HWM" do
+          described_class.new.perform
+          expect(get_hwm(sl_order.id)).to eq(200.0)
+        end
+      end
+
+      context "when LTP move meets step threshold" do
+        before { set_ltp(instrument.id, 205.0) }  # 2.5% move >= 2%
+
+        it "calls ModifyService" do
+          expect(Orders::ModifyService).to receive(:call)
+          described_class.new.perform
+        end
+
+        it "updates HWM to new high" do
+          allow(Orders::ModifyService).to receive(:call)
+          described_class.new.perform
+          expect(get_hwm(sl_order.id)).to eq(205.0)
+        end
+      end
+
+      context "when trail_step_percentage is nil (no throttle)" do
+        before do
+          strategy.update!(trail_step_percentage: nil)
+          set_ltp(instrument.id, 201.0)  # tiny move
+        end
+
+        it "calls ModifyService even for a small move" do
+          expect(Orders::ModifyService).to receive(:call)
+          described_class.new.perform
+        end
+      end
+    end
+
     context "when trailing_sl_enabled is false" do
       before do
         strategy.update!(trailing_sl_enabled: false, trail_percentage: nil)

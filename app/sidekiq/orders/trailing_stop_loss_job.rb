@@ -104,6 +104,17 @@ class Orders::TrailingStopLossJob
     # Update watermark — never moves against position
     new_hwm = long ? [ hwm, ltp ].max : [ hwm, ltp ].min
 
+    # Step-based throttle: only trail if LTP moved enough from last HWM
+    trail_step = strategy.trail_step_percentage.to_f
+    if trail_step.positive?
+      pct_change = ((new_hwm - hwm).abs / hwm) * 100
+      if pct_change < trail_step
+        job_logger.info({ message: "Step throttle skipped trail", sl_order_id: sl_order.id,
+                          pct_change: pct_change.round(4), trail_step: trail_step })
+        return :skipped
+      end
+    end
+
     # Calculate new SL trigger level
     raw_new_trigger = if long
       new_hwm * (1 - trail_pct / 100.0)

@@ -168,7 +168,7 @@ module Reports
       if range_start == range_end
         range_start.strftime("%H:%M")
       else
-        "#{range_start.strftime("%H:%M")} – #{range_end.strftime("%H:%M")}"
+        "#{range_start.strftime("%H:%M")} - #{range_end.strftime("%H:%M")}"
       end
     end
 

@@ -119,6 +119,9 @@
                     %tr
                       %th Trail Percentage:
                       %td= @strategy.trail_percentage
+                    %tr
+                      %th Trail Step %:
+                      %td= @strategy.trail_step_percentage || "-"
   .card-footer{"data-collapsible-target": "content"}
     .float-start
       = link_to edit_strategy_path(@strategy), class: "btn btn-warning me-2" do
