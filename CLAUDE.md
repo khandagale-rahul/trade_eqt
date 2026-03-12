@@ -280,14 +280,14 @@ Screeners and strategies use a custom DSL for defining trading rules. The DSL is
 ```ruby
 close('day', 1) > 100                    # Close price of previous day candle > 100
 close('day', 0) > open('day', 0)         # Current day close > open (green candle)
-high('5min', 1) > high('5min', 2)        # Higher high pattern
+high('5minute', 1) > high('5minute', 2)        # Higher high pattern
 ltp() > close('day', 1)                  # Last traded price above previous close
 current_time() > parse_time(9, 30)       # After 9:30 AM
 ```
 
 **Allowed operators:** `<`, `>`, `<=`, `>=`, `==`, `!=`, `&&`, `||`, `+`, `-`, `*`, `/`, `%`
 
-**Allowed intervals:** `day`, `5min`, `15min`, `30min`, `hour`
+**Allowed intervals:** `day` `5minute` `15minute`
 
 ### if/elsif/else
 

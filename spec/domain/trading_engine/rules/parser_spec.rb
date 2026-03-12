@@ -21,7 +21,7 @@ RSpec.describe TradingEngine::Rules::Parser do
       end
 
       it 'parses less than or equal comparison' do
-        result = described_class.parse("open('5min', 0) <= 200")
+        result = described_class.parse("open('5minute', 0) <= 200")
 
         expect(result[:op]).to eq('<=')
         expect(result[:left][:fn]).to eq('open')
@@ -34,7 +34,7 @@ RSpec.describe TradingEngine::Rules::Parser do
       end
 
       it 'parses equality comparison' do
-        result = described_class.parse("low('15min', 1) == 100")
+        result = described_class.parse("low('15minute', 1) == 100")
 
         expect(result[:op]).to eq('==')
       end
@@ -80,9 +80,9 @@ RSpec.describe TradingEngine::Rules::Parser do
       end
 
       it 'parses function with default candle number' do
-        result = described_class.parse("high('5min', 0) > 0")
+        result = described_class.parse("high('5minute', 0) > 0")
 
-        expect(result[:left][:parameters]).to eq([ '5min', 0 ])
+        expect(result[:left][:parameters]).to eq([ '5minute', 0 ])
       end
     end
 

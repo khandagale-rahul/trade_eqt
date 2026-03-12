@@ -24,7 +24,7 @@ Array of matched instrument IDs
 # OHLC indicators: fn_name(interval, offset)
 close('day', 1) > 100                    # Previous day close > 100
 close('day', 0) > open('day', 0)         # Today's green candle
-high('5min', 1) > high('5min', 2)        # Higher high on 5-min chart
+high('5minute', 1) > high('5minute', 2)        # Higher high on 5-min chart
 
 # Moving average indicators: fn_name(interval, period)
 sma('day', 20) > sma('day', 50)          # Golden cross (SMA20 above SMA50)
@@ -48,7 +48,7 @@ close('day', 0) > 100 || close('day', 0) < 50
 
 **Allowed operators**: `<`, `>`, `<=`, `>=`, `==`, `!=`, `&&`, `||`, `+`, `-`, `*`, `/`, `%`
 
-**Allowed intervals**: `day`, `5min`, `15min`, `30min`, `hour`
+**Allowed intervals**: `day` `5minute` `15minute`
 
 ### Variable assignments
 
@@ -115,7 +115,7 @@ end
 # INVALID — cannot reassign a top-level variable inside a branch
 prev_close = close('day', 1)
 if ltp() > prev_close
-  prev_close = close('5min', 1)   # ERROR: already assigned and cannot be reassigned
+  prev_close = close('5minute', 1)   # ERROR: already assigned and cannot be reassigned
   ltp() > prev_close
 end
 ```
