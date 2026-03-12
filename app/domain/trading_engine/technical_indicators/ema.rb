@@ -6,6 +6,18 @@ module TradingEngine
         { name: :period, type: :integer }
       ].freeze
 
+      def self.compute_dependency(fn_name, parameters, dependencies)
+        interval, period = parameters[0], parameters[1]
+        key = [ fn_name, interval ]
+        dependencies[key] ||= 0
+        dependencies[key] = [ dependencies[key], (period * 2) - 1 ].max
+      end
+
+      def self.editor_metadata
+        { label: "ema", snippet: "ema('${1|day,5minute,15minute|}', ${2:9})",
+          documentation: "Exponential Moving Average of close prices over the given period (e.g. ema('day', 9))" }
+      end
+
       def value(interval, period)
         interval = normalize_interval(interval)
         period = Integer(period)

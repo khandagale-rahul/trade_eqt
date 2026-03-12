@@ -15,6 +15,23 @@ RSpec.describe TradingEngine::TechnicalIndicators::Ltp do
     allow(redis).to receive(:setex)
   end
 
+  describe '.compute_dependency' do
+    it 'sets default close/day dependency' do
+      deps = {}
+      described_class.compute_dependency('ltp', [], deps)
+      expect(deps[[ 'close', 'day' ]]).to eq(1)
+    end
+  end
+
+  describe '.editor_metadata' do
+    it 'returns label, snippet, and documentation' do
+      meta = described_class.editor_metadata
+      expect(meta[:label]).to eq('ltp')
+      expect(meta[:snippet]).to eq('ltp()')
+      expect(meta[:documentation]).to be_a(String)
+    end
+  end
+
   describe '#value' do
     context 'during active trading session' do
       let(:market_time) { Time.zone.local(2024, 1, 15, 10, 30) } # Monday 10:30 AM

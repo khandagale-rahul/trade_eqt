@@ -19,6 +19,10 @@ module TradingEngine
           indicator_classes[name.to_s]
         end
 
+        def editor_suggestions
+          indicator_classes.filter_map { |_name, klass| klass.editor_metadata }
+        end
+
         def reload!
           @names = discover_names
           @indicator_classes = nil

@@ -1,3 +1,4 @@
+- editor_suggestions_json = TradingEngine::TechnicalIndicators::Registry.editor_suggestions.to_json
 = form_with model: strategy, data: { controller: "strategies", strategies_id_value: strategy.id, strategies_pre_scan_type_value: strategy.pre_scan_type } do |form|
   - if strategy.errors.any?
     .alert.alert-danger
@@ -40,13 +41,13 @@
             .col-md-6
               .form-group
                 = form.label :entry_rule, class: "form-label required"
-                %div{"data-controller" => "monaco-editor", "data-monaco-editor-validation-url-value" => validate_rule_strategies_path}
+                %div{"data-controller" => "monaco-editor", "data-monaco-editor-validation-url-value" => validate_rule_strategies_path, "data-monaco-editor-suggestions-value" => editor_suggestions_json}
                   = form.text_area :entry_rule, class: "d-none", "data-monaco-editor-target" => "textarea"
                   .monaco-container{"data-monaco-editor-target" => "editor"}
             .col-md-6
               .form-group
                 = form.label :exit_rule, class: "form-label required"
-                %div{"data-controller" => "monaco-editor", "data-monaco-editor-validation-url-value" => validate_rule_strategies_path}
+                %div{"data-controller" => "monaco-editor", "data-monaco-editor-validation-url-value" => validate_rule_strategies_path, "data-monaco-editor-suggestions-value" => editor_suggestions_json}
                   = form.text_area :exit_rule, class: "d-none", "data-monaco-editor-target" => "textarea"
                   .monaco-container{"data-monaco-editor-target" => "editor"}
 

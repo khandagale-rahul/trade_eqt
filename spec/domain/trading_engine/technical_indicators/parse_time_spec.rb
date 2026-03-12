@@ -3,6 +3,23 @@ require 'rails_helper'
 RSpec.describe TradingEngine::TechnicalIndicators::ParseTime do
   subject { described_class.new }
 
+  describe '.compute_dependency' do
+    it 'sets default close/day dependency' do
+      deps = {}
+      described_class.compute_dependency('parse_time', [], deps)
+      expect(deps[[ 'close', 'day' ]]).to eq(1)
+    end
+  end
+
+  describe '.editor_metadata' do
+    it 'returns label, snippet, and documentation' do
+      meta = described_class.editor_metadata
+      expect(meta[:label]).to eq('parse_time')
+      expect(meta[:snippet]).to include('parse_time(')
+      expect(meta[:documentation]).to be_a(String)
+    end
+  end
+
   describe '#value' do
     it 'returns a Time object' do
       result = subject.value(14, 30)
