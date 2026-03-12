@@ -168,49 +168,49 @@ RSpec.describe TradingDay, type: :model do
     context 'during trading hours (9:15 AM to 3:30 PM)' do
       it 'returns true at market open (9:15 AM)' do
         time = Time.zone.parse('2024-01-15 09:15:00')
-        expect(TradingDay.active?(time)).to be true
+        expect(TradingDay.active?(time: time)).to be true
       end
 
       it 'returns true during trading hours (12:00 PM)' do
         time = Time.zone.parse('2024-01-15 12:00:00')
-        expect(TradingDay.active?(time)).to be true
+        expect(TradingDay.active?(time: time)).to be true
       end
 
       it 'returns true just before market close (3:29 PM)' do
         time = Time.zone.parse('2024-01-15 15:29:00')
-        expect(TradingDay.active?(time)).to be true
+        expect(TradingDay.active?(time: time)).to be true
       end
 
       it 'returns true at market close (3:30 PM)' do
         time = Time.zone.parse('2024-01-15 15:30:00')
-        expect(TradingDay.active?(time)).to be true
+        expect(TradingDay.active?(time: time)).to be true
       end
     end
 
     context 'outside trading hours' do
       it 'returns false before market open (9:14 AM)' do
         time = Time.zone.parse('2024-01-15 09:14:59')
-        expect(TradingDay.active?(time)).to be false
+        expect(TradingDay.active?(time: time)).to be false
       end
 
       it 'returns false after market close (3:31 PM)' do
         time = Time.zone.parse('2024-01-15 15:30:01')
-        expect(TradingDay.active?(time)).to be false
+        expect(TradingDay.active?(time: time)).to be false
       end
 
       it 'returns false at midnight' do
         time = Time.zone.parse('2024-01-15 00:00:00')
-        expect(TradingDay.active?(time)).to be false
+        expect(TradingDay.active?(time: time)).to be false
       end
 
       it 'returns false early morning (6:00 AM)' do
         time = Time.zone.parse('2024-01-15 06:00:00')
-        expect(TradingDay.active?(time)).to be false
+        expect(TradingDay.active?(time: time)).to be false
       end
 
       it 'returns false late evening (8:00 PM)' do
         time = Time.zone.parse('2024-01-15 20:00:00')
-        expect(TradingDay.active?(time)).to be false
+        expect(TradingDay.active?(time: time)).to be false
       end
     end
 
@@ -231,14 +231,14 @@ RSpec.describe TradingDay, type: :model do
     context 'edge cases' do
       it 'handles leap seconds correctly' do
         time = Time.zone.parse('2024-01-15 12:00:00')
-        expect(TradingDay.active?(time)).to be true
+        expect(TradingDay.active?(time: time)).to be true
       end
 
       it 'works across different dates' do
         dates = [ '2024-01-15', '2024-06-17', '2024-12-31' ]  # Monday, Monday, Tuesday
         dates.each do |date|
           time = Time.zone.parse("#{date} 10:00:00")
-          expect(TradingDay.active?(time)).to be true
+          expect(TradingDay.active?(time: time)).to be true
         end
       end
     end
@@ -249,19 +249,19 @@ RSpec.describe TradingDay, type: :model do
 
         it 'returns false even during trading hours' do
           time = Time.zone.parse('2024-01-26 10:00:00')  # Republic Day, Friday
-          expect(TradingDay.active?(time)).to be false
+          expect(TradingDay.active?(time: time)).to be false
         end
       end
 
       context 'during trading hours on weekend' do
         it 'returns false by default on Saturday' do
           time = Time.zone.parse('2024-01-13 10:00:00')  # Saturday
-          expect(TradingDay.active?(time)).to be false
+          expect(TradingDay.active?(time: time)).to be false
         end
 
         it 'returns false by default on Sunday' do
           time = Time.zone.parse('2024-01-14 10:00:00')  # Sunday
-          expect(TradingDay.active?(time)).to be false
+          expect(TradingDay.active?(time: time)).to be false
         end
 
         context 'with special trading session' do
@@ -269,12 +269,12 @@ RSpec.describe TradingDay, type: :model do
 
           it 'returns true during trading hours on special Saturday' do
             time = Time.zone.parse('2024-01-13 10:00:00')
-            expect(TradingDay.active?(time)).to be true
+            expect(TradingDay.active?(time: time)).to be true
           end
 
           it 'returns false outside trading hours on special Saturday' do
             time = Time.zone.parse('2024-01-13 08:00:00')
-            expect(TradingDay.active?(time)).to be false
+            expect(TradingDay.active?(time: time)).to be false
           end
         end
       end

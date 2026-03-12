@@ -25,13 +25,13 @@ class TradingDay < ApplicationRecord
   end
 
   # Check if current time is within active trading session
-  def self.active?(time = Time.zone.now)
+  def self.active?(time: Time.zone.now, start_time: nil, end_time: nil)
     # Check if date is a trading day
     return false unless open?(time.to_date)
 
     # Check if time is within trading hours
-    start_time = time.change(hour: 9, min: 15)
-    end_time = time.change(hour: 15, min: 30)
+    start_time = start_time || time.change(hour: 9, min: 15)
+    end_time = end_time || time.change(hour: 15, min: 30)
 
     time.between?(start_time, end_time)
   end
