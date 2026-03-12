@@ -1,0 +1,462 @@
+- content_for(:title) { "Indicator Reference – Trade EQT" }
+
+%h1.mb-1 Indicator Reference
+%p.text-muted.mb-5 Complete reference for all built-in indicators available in the Rules DSL.
+
+-# ─── PRICE (OHLC) ─────────────────────────────────────────────────────────
+
+%section#close.mb-5
+  %h2.border-bottom.pb-2 close
+  %pre.p-3.rounded
+    %code.language-ruby close(interval, offset = 0)
+  %p Returns the closing price of a candle at the given interval and offset.
+  %table.table.table-sm.table-bordered
+    %thead
+      %tr
+        %th Parameter
+        %th Required
+        %th Default
+        %th Description
+    %tbody
+      %tr
+        %td
+          %code interval
+        %td Yes
+        %td —
+        %td
+          Candle interval. One of:
+          &nbsp;
+          %code "day" ,
+          %code "5minute" ,
+          %code "15minute"
+      %tr
+        %td
+          %code offset
+        %td No
+        %td 0
+        %td How many candles back from the current candle. 0 = current, 1 = previous.
+  %p.text-muted
+    %strong Returns:
+    The close price of the selected candle.
+  %p.text-muted
+    %strong Candle requirement:
+    Needs at least
+    %code offset + 1 candles of history (minimum 2 when offset is 0).
+  %h6.mt-3 Examples
+  %pre.p-3.rounded
+    %code.language-ruby
+      :preserve
+        close('day', 0)           # Today's close price
+        close('day', 1)           # Yesterday's close price
+        close('5minute', 1)       # Previous 5-minute candle close
+        close('day', 0) > close('day', 1)         # Today's close is higher than yesterday
+        close('day', 0) > close('day', 1) * 1.02  # Today's close broke out 2% above yesterday
+
+%section#open.mb-5
+  %h2.border-bottom.pb-2 open
+  %pre.p-3.rounded
+    %code.language-ruby open(interval, offset = 0)
+  %p Returns the opening price of a candle at the given interval and offset.
+  %table.table.table-sm.table-bordered
+    %thead
+      %tr
+        %th Parameter
+        %th Required
+        %th Default
+        %th Description
+    %tbody
+      %tr
+        %td
+          %code interval
+        %td Yes
+        %td -
+        %td
+          Candle interval. One of:
+          &nbsp;
+          %code "day" ,
+          %code "5minute" ,
+          %code "15minute"
+      %tr
+        %td
+          %code offset
+        %td No
+        %td 0
+        %td How many candles back from the current candle. 0 = current, 1 = previous.
+  %p.text-muted
+    %strong Returns:
+    The open price of the selected candle.
+  %h6.mt-3 Examples
+  %pre.p-3.rounded
+    %code.language-ruby
+      :preserve
+        open('day', 0)            # Today's open price
+        open('5minute', 1)        # Previous 5-minute candle open
+        close('day', 0) > open('day', 0)          # Green candle (close above open)
+        open('day', 0) > close('day', 1)           # Gap-up open
+        open('15minute', 0) < close('15minute', 1) # Current 15m candle opened lower than previous close
+
+%section#high.mb-5
+  %h2.border-bottom.pb-2 high
+  %pre.p-3.rounded
+    %code.language-ruby high(interval, offset = 0)
+  %p Returns the high price of a candle at the given interval and offset.
+  %table.table.table-sm.table-bordered
+    %thead
+      %tr
+        %th Parameter
+        %th Required
+        %th Default
+        %th Description
+    %tbody
+      %tr
+        %td
+          %code interval
+        %td Yes
+        %td —
+        %td
+          Candle interval. One of:
+          %code "day" ,
+          %code "5minute" ,
+          %code "15minute"
+      %tr
+        %td
+          %code offset
+        %td No
+        %td 0
+        %td How many candles back from the current candle. 0 = current, 1 = previous.
+  %p.text-muted
+    %strong Returns:
+    The high price of the selected candle.
+  %h6.mt-3 Examples
+  %pre.p-3.rounded
+    %code.language-ruby
+      :preserve
+        high('day', 1)            # Yesterday's high
+        high('5minute', 0)        # Current 5-minute candle high
+        high('5minute', 1) > high('5minute', 2)   # Higher high pattern (last candle vs 2 back)
+        ltp() > high('day', 1)    # LTP broke above yesterday's high
+        high('day', 0) == high('day', 1)           # Today's high equals yesterday's high
+
+%section#low.mb-5
+  %h2.border-bottom.pb-2 low
+  %pre.p-3.rounded
+    %code.language-ruby low(interval, offset = 0)
+  %p Returns the low price of a candle at the given interval and offset.
+  %table.table.table-sm.table-bordered
+    %thead
+      %tr
+        %th Parameter
+        %th Required
+        %th Default
+        %th Description
+    %tbody
+      %tr
+        %td
+          %code interval
+        %td Yes
+        %td —
+        %td
+          Candle interval. One of:
+          %code "day" ,
+          %code "5minute" ,
+          %code "15minute"
+      %tr
+        %td
+          %code offset
+        %td No
+        %td 0
+        %td How many candles back from the current candle. 0 = current, 1 = previous.
+  %p.text-muted
+    %strong Returns:
+    The low price of the selected candle.
+  %h6.mt-3 Examples
+  %pre.p-3.rounded
+    %code.language-ruby
+      :preserve
+        low('day', 1)             # Yesterday's low
+        low('5minute', 1) < low('5minute', 2)     # Lower low pattern
+        ltp() > low('day', 1)     # LTP is above yesterday's low
+        low('day', 0) > low('day', 1)              # Higher low — support building
+        close('day', 0) > (high('day', 1) + low('day', 1)) / 2   # Close above yesterday's midpoint
+
+-# ─── VOLUME ───────────────────────────────────────────────────────────────
+
+%section#volume.mb-5
+  %h2.border-bottom.pb-2 volume
+  %pre.p-3.rounded
+    %code.language-ruby volume(interval, offset = 0)
+  %p Returns the traded volume of a candle at the given interval and offset.
+  %table.table.table-sm.table-bordered
+    %thead
+      %tr
+        %th Parameter
+        %th Required
+        %th Default
+        %th Description
+    %tbody
+      %tr
+        %td
+          %code interval
+        %td Yes
+        %td —
+        %td
+          Candle interval. One of:
+          %code "day" ,
+          %code "5minute" ,
+          %code "15minute"
+      %tr
+        %td
+          %code offset
+        %td No
+        %td 0
+        %td How many candles back from the current candle. 0 = current, 1 = previous.
+  %p.text-muted
+    %strong Returns:
+    Number of shares/contracts traded in the candle.
+  %h6.mt-3 Examples
+  %pre.p-3.rounded
+    %code.language-ruby
+      :preserve
+        volume('day', 0)          # Today's volume
+        volume('day', 1)          # Yesterday's volume
+        volume('5minute', 0) > volume('5minute', 1)     # Volume expanding on current candle
+        volume('day', 0) > volume('day', 1) * 1.5       # Today's volume is 50% above yesterday
+        close('day', 0) > close('day', 1) && volume('day', 0) > volume('day', 1)  # Up-day with higher volume
+
+-# ─── LIVE MARKET ──────────────────────────────────────────────────────────
+
+%section#ltp.mb-5
+  %h2.border-bottom.pb-2 ltp
+  %pre.p-3.rounded
+    %code.language-ruby ltp()
+  %p
+    Returns the last traded price of the instrument, updated in real-time during market hours.
+    When the market is closed, falls back to the previous day's close price.
+  %p.text-muted
+    %strong Returns:
+    The live last traded price, or the previous day's close when the market is closed.
+  %p.text-muted
+    %strong Note:
+    Because LTP is a real-time value, rules using %code ltp() are evaluated at the moment the rule runs, not at candle close.
+  %h6.mt-3 Examples
+  %pre.p-3.rounded
+    %code.language-ruby
+      :preserve
+        ltp() > close('day', 1)                   # LTP above yesterday's close
+        ltp() > close('day', 1) * 1.01            # LTP at least 1% above yesterday's close
+        ltp() < low('day', 1)                     # LTP broke below yesterday's low
+        ltp() > high('day', 1)                    # LTP broke above yesterday's high (breakout)
+        ltp() > open('day', 0) && ltp() < close('day', 0)  # LTP between today's open and close
+
+-# ─── TIME ─────────────────────────────────────────────────────────────────
+
+%section#current_time.mb-5
+  %h2.border-bottom.pb-2 current_time
+  %pre.p-3.rounded
+    %code.language-ruby current_time()
+  %p
+    Returns the current time of day (IST).
+    Useful for restricting rules to specific time windows, such as only allowing entries after market open.
+  %p.text-muted
+    %strong Returns:
+    Current time in IST.
+  %p.text-muted
+    %strong Note:
+    Always compare %code current_time() against %code parse_time() — do not compare against plain numbers.
+  %h6.mt-3 Examples
+  %pre.p-3.rounded
+    %code.language-ruby
+      :preserve
+        current_time() > parse_time(9, 30)                # After 9:30 AM
+        current_time() < parse_time(15, 0)                # Before 3:00 PM
+        current_time() > parse_time(9, 30) && current_time() < parse_time(15, 0)  # Market hours
+        current_time() >= parse_time(14, 45)              # Last 15 minutes of session
+        current_time() > parse_time(10, 0) && ltp() > close('day', 1)  # After 10 AM and above prev close
+
+%section#parse_time.mb-5
+  %h2.border-bottom.pb-2 parse_time
+  %pre.p-3.rounded
+    %code.language-ruby parse_time(hour, minute, second = 0)
+  %p
+    Builds a time value for today at the given hour, minute, and optional second (IST).
+    Always used alongside %code current_time() for time-of-day comparisons.
+  %table.table.table-sm.table-bordered
+    %thead
+      %tr
+        %th Parameter
+        %th Required
+        %th Default
+        %th Description
+    %tbody
+      %tr
+        %td
+          %code hour
+        %td Yes
+        %td —
+        %td Hour in 24-hour format (0–23). E.g. 9 for 9 AM, 15 for 3 PM.
+      %tr
+        %td
+          %code minute
+        %td Yes
+        %td —
+        %td Minute of the hour (0–59).
+      %tr
+        %td
+          %code second
+        %td No
+        %td 0
+        %td Second of the minute (0–59).
+  %p.text-muted
+    %strong Returns:
+    A time value for today at the given hour/minute/second (IST).
+  %h6.mt-3 Examples
+  %pre.p-3.rounded
+    %code.language-ruby
+      :preserve
+        parse_time(9, 15)                         # 9:15 AM today
+        parse_time(15, 30)                        # 3:30 PM today (market close)
+        parse_time(9, 30, 0)                      # Explicit seconds — same as parse_time(9, 30)
+        current_time() > parse_time(9, 30)        # Entry allowed after 9:30 AM
+        current_time() < parse_time(15, 15)       # No new entries after 3:15 PM
+
+-# ─── MOVING AVERAGES & OSCILLATORS ──────────────────────────────────────
+
+%section#sma.mb-5
+  %h2.border-bottom.pb-2 sma
+  %pre.p-3.rounded
+    %code.language-ruby sma(interval, period)
+  %p
+    Simple Moving Average — the average close price over the last %code period candles.
+  %table.table.table-sm.table-bordered
+    %thead
+      %tr
+        %th Parameter
+        %th Required
+        %th Default
+        %th Description
+    %tbody
+      %tr
+        %td
+          %code interval
+        %td Yes
+        %td —
+        %td
+          Candle interval. One of:
+          %code "day" ,
+          %code "5minute" ,
+          %code "15minute"
+      %tr
+        %td
+          %code period
+        %td Yes
+        %td —
+        %td Number of candles to average. E.g. 20 for a 20-period SMA.
+  %p.text-muted
+    %strong Returns:
+    The SMA value as a price.
+  %p.text-muted
+    %strong Candle requirement:
+    At least %code period candles of history must be available for the instrument.
+  %h6.mt-3 Examples
+  %pre.p-3.rounded
+    %code.language-ruby
+      :preserve
+        sma('day', 20)            # 20-day simple moving average
+        sma('5minute', 10)        # 10-period SMA on 5-minute candles
+        ltp() > sma('day', 50)    # LTP above 50-day SMA (bullish filter)
+        sma('day', 20) > sma('day', 50)             # Golden cross condition
+        close('day', 0) > sma('day', 200)           # Price above 200-day SMA
+
+%section#ema.mb-5
+  %h2.border-bottom.pb-2 ema
+  %pre.p-3.rounded
+    %code.language-ruby ema(interval, period)
+  %p
+    Exponential Moving Average — similar to SMA but gives more weight to recent candles,
+    making it more responsive to recent price changes.
+  %table.table.table-sm.table-bordered
+    %thead
+      %tr
+        %th Parameter
+        %th Required
+        %th Default
+        %th Description
+    %tbody
+      %tr
+        %td
+          %code interval
+        %td Yes
+        %td —
+        %td
+          Candle interval. One of:
+          %code "day" ,
+          %code "5minute" ,
+          %code "15minute"
+      %tr
+        %td
+          %code period
+        %td Yes
+        %td —
+        %td EMA period. E.g. 9 for a 9-period EMA.
+  %p.text-muted
+    %strong Returns:
+    The EMA value as a price.
+  %p.text-muted
+    %strong Candle requirement:
+    At least %code 2 × period candles of history must be available, as the EMA needs extra data to warm up accurately.
+  %h6.mt-3 Examples
+  %pre.p-3.rounded
+    %code.language-ruby
+      :preserve
+        ema('day', 9)             # 9-day EMA
+        ema('5minute', 20)        # 20-period EMA on 5-minute candles
+        ltp() > ema('day', 20)    # LTP above 20-day EMA
+        ema('day', 9) > ema('day', 21)              # Short-term EMA crossed above long-term
+        close('5minute', 0) > ema('5minute', 9) && volume('5minute', 0) > volume('5minute', 1)
+
+%section#rsi.mb-5
+  %h2.border-bottom.pb-2 rsi
+  %pre.p-3.rounded
+    %code.language-ruby rsi(interval, period)
+  %p
+    Relative Strength Index — a momentum indicator on a 0–100 scale.
+    Values above 70 are typically considered overbought; below 30 oversold.
+  %table.table.table-sm.table-bordered
+    %thead
+      %tr
+        %th Parameter
+        %th Required
+        %th Default
+        %th Description
+    %tbody
+      %tr
+        %td
+          %code interval
+        %td Yes
+        %td —
+        %td
+          Candle interval. One of:
+          %code "day" ,
+          %code "5minute" ,
+          %code "15minute"
+      %tr
+        %td
+          %code period
+        %td Yes
+        %td —
+        %td RSI period. Typically 14.
+  %p.text-muted
+    %strong Returns:
+    A value between 0 and 100.
+  %p.text-muted
+    %strong Candle requirement:
+    At least %code 2 × period candles of history must be available, as RSI needs extra data to stabilise its calculations.
+  %h6.mt-3 Examples
+  %pre.p-3.rounded
+    %code.language-ruby
+      :preserve
+        rsi('day', 14)            # 14-day RSI
+        rsi('5minute', 14)        # RSI on 5-minute candles
+        rsi('day', 14) < 30       # Oversold — potential buy signal
+        rsi('day', 14) > 70       # Overbought — potential sell signal
+        rsi('day', 14) > 40 && rsi('day', 14) < 60  # RSI in neutral zone

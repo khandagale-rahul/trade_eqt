@@ -89,6 +89,10 @@ Rails.application.routes.draw do
     end
   end
 
+  namespace :docs do
+    get "indicators", to: "indicators#index", as: :indicators
+  end
+
   namespace :zerodha do
     post "oauth/authorize/:id", to: "oauth#authorize", as: "oauth_authorize"
     get "oauth/callback", to: "oauth#callback", as: "oauth_callback"
