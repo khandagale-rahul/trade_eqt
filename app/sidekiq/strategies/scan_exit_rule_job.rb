@@ -90,7 +90,7 @@ class Strategies::ScanExitRuleJob
     # so recovery only applies to live strategies.
     return if execution.strategy.simulation?
 
-    pending_sl_orders = execution.exit_orders.where(stop_loss: true, status: "pending")
+    pending_sl_orders = execution.exit_orders.where(stop_loss: true, status: "pending", broker_order_id: nil)
     return if pending_sl_orders.none?
 
     job_logger.info({ message: "Recovering pending SL orders", count: pending_sl_orders.count, execution_id: execution.id })
