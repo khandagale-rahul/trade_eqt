@@ -4,6 +4,15 @@ module TradingEngine
       MARKET_OPEN_TIME = { hour: 9, min: 15 }.freeze
       MARKET_CLOSE_TIME = { hour: 15, min: 30 }.freeze
 
+      def self.compute_dependency(_fn_name, _parameters, dependencies)
+        key = [ "close", "day" ]
+        dependencies[key] ||= 1
+      end
+
+      def self.editor_metadata
+        { label: "ltp", snippet: "ltp()", documentation: "Last traded price" }
+      end
+
       def value
         if is_active_trading_day?
           fetch_ltp_from_redis

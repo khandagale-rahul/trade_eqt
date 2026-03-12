@@ -25,6 +25,30 @@ RSpec.describe TradingEngine::TechnicalIndicators::Ema do
 
   subject { described_class.new(instrument_id: instrument.id, data: data, context: context) }
 
+  describe '.compute_dependency' do
+    it 'registers max_offset as (period * 2) - 1' do
+      deps = {}
+      described_class.compute_dependency('ema', [ 'day', 9 ], deps)
+      expect(deps[[ 'ema', 'day' ]]).to eq(17)
+    end
+
+    it 'tracks maximum period across multiple calls on same interval' do
+      deps = {}
+      described_class.compute_dependency('ema', [ 'day', 9 ], deps)
+      described_class.compute_dependency('ema', [ 'day', 21 ], deps)
+      expect(deps[[ 'ema', 'day' ]]).to eq(41)
+    end
+  end
+
+  describe '.editor_metadata' do
+    it 'returns label, snippet, and documentation' do
+      meta = described_class.editor_metadata
+      expect(meta[:label]).to eq('ema')
+      expect(meta[:snippet]).to include('ema(')
+      expect(meta[:documentation]).to be_a(String)
+    end
+  end
+
   describe '#value' do
     it 'returns the correct EMA value for period 3' do
       expect(subject.value('day', 3)).to be_within(0.0001).of(120.0)

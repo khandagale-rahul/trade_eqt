@@ -49,43 +49,12 @@ module TradingEngine
       end
 
       def register_dependency(node)
-        if node[:parameters].empty?
-          set_default_dependency
-        elsif moving_average_indicator?(node[:fn])
-          set_moving_average_dependency(node)
+        klass = TradingEngine::TechnicalIndicators::Registry.class_for(node[:fn])
+        if klass&.respond_to?(:compute_dependency)
+          klass.compute_dependency(node[:fn], node[:parameters], dependencies)
         else
-          set_ohlc_dependency(node)
+          dependencies[[ "close", "day" ]] ||= 1
         end
-      end
-
-      def set_default_dependency
-        key = [ "close", "day" ]
-        dependencies[key] ||= 1
-      end
-
-      # open, high, low, close dependencies
-      def set_ohlc_dependency(node)
-        return unless [ "open", "high", "low", "close" ].include?(node[:fn])
-
-        key = [ node[:fn], node[:parameters][0] ]
-        dependencies[key] ||= 0
-        dependencies[key] = [ dependencies[key], node[:parameters][1], 1 ].max
-      end
-
-      def moving_average_indicator?(fn)
-        %w[sma ema].include?(fn)
-      end
-
-      def set_moving_average_dependency(node)
-        interval = node[:parameters][0]
-        period = node[:parameters][1]
-        # EMA needs 2x period for warm-up, SMA needs exactly period candles
-        candles_needed = node[:fn] == "ema" ? period * 2 : period
-        max_offset = candles_needed - 1
-
-        key = [ node[:fn], interval ]
-        dependencies[key] ||= 0
-        dependencies[key] = [ dependencies[key], max_offset ].max
       end
     end
   end

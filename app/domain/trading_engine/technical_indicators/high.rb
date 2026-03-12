@@ -6,6 +6,11 @@ module TradingEngine
         { name: :candle_number, type: :integer, optional: true }
       ].freeze
 
+      def self.editor_metadata
+        { label: "high", snippet: "high('${1|day,5minute,15minute|}', ${2:0})",
+          documentation: "High price of candle at given interval and offset" }
+      end
+
       def value(interval, candle_number = 0)
         interval = normalize_interval(interval)
         offset   = normalize_offset(candle_number)

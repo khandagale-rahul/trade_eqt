@@ -10,6 +10,30 @@ RSpec.describe TradingEngine::TechnicalIndicators::Sma do
 
   subject { described_class.new(instrument_id: instrument.id, data: data, context: context) }
 
+  describe '.compute_dependency' do
+    it 'registers max_offset as period - 1' do
+      deps = {}
+      described_class.compute_dependency('sma', [ 'day', 20 ], deps)
+      expect(deps[[ 'sma', 'day' ]]).to eq(19)
+    end
+
+    it 'tracks maximum period across multiple calls on same interval' do
+      deps = {}
+      described_class.compute_dependency('sma', [ 'day', 20 ], deps)
+      described_class.compute_dependency('sma', [ 'day', 50 ], deps)
+      expect(deps[[ 'sma', 'day' ]]).to eq(49)
+    end
+  end
+
+  describe '.editor_metadata' do
+    it 'returns label, snippet, and documentation' do
+      meta = described_class.editor_metadata
+      expect(meta[:label]).to eq('sma')
+      expect(meta[:snippet]).to include('sma(')
+      expect(meta[:documentation]).to be_a(String)
+    end
+  end
+
   describe '#value' do
     it 'returns SMA of all candles for the given period' do
       # (110 + 100 + 90) / 3 = 100.0

@@ -6,6 +6,7 @@ const MONACO_VS = "https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs"
 let monacoLoadPromise = null
 let amdRequire = null
 let completionProviderRegistered = false
+let indicatorSuggestions = null
 
 function loadMonaco() {
   if (monacoLoadPromise) return monacoLoadPromise
@@ -35,7 +36,7 @@ function loadMonaco() {
 
 export default class extends Controller {
   static targets = ["editor", "textarea"]
-  static values = { validationUrl: String, readonly: Boolean }
+  static values = { validationUrl: String, readonly: Boolean, suggestions: Array }
 
   connect() {
     this.isConnected = true
@@ -97,6 +98,11 @@ export default class extends Controller {
   }
 
   _registerCompletionProvider() {
+    // Capture suggestions from the first instance that has them (module-level, shared)
+    if (!indicatorSuggestions && this.hasSuggestionsValue) {
+      indicatorSuggestions = this.suggestionsValue
+    }
+
     if (completionProviderRegistered) return
     completionProviderRegistered = true
 
@@ -110,80 +116,14 @@ export default class extends Controller {
           endColumn: word.endColumn
         }
 
-        const suggestions = [
-          {
-            label: "close",
-            kind: monaco.languages.CompletionItemKind.Function,
-            insertText: "close('${1|day,5minute,15minute|}', ${2:0})",
-            insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            documentation: "Closing price of candle at given interval and offset",
-            range
-          },
-          {
-            label: "open",
-            kind: monaco.languages.CompletionItemKind.Function,
-            insertText: "open('${1|day,5minute,15minute|}', ${2:0})",
-            insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            documentation: "Opening price of candle at given interval and offset",
-            range
-          },
-          {
-            label: "high",
-            kind: monaco.languages.CompletionItemKind.Function,
-            insertText: "high('${1|day,5minute,15minute|}', ${2:0})",
-            insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            documentation: "High price of candle at given interval and offset",
-            range
-          },
-          {
-            label: "low",
-            kind: monaco.languages.CompletionItemKind.Function,
-            insertText: "low('${1|day,5minute,15minute|}', ${2:0})",
-            insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            documentation: "Low price of candle at given interval and offset",
-            range
-          },
-          {
-            label: "ltp",
-            kind: monaco.languages.CompletionItemKind.Function,
-            insertText: "ltp()",
-            insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            documentation: "Last traded price",
-            range
-          },
-          {
-            label: "current_time",
-            kind: monaco.languages.CompletionItemKind.Function,
-            insertText: "current_time()",
-            insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            documentation: "Current market time",
-            range
-          },
-          {
-            label: "parse_time",
-            kind: monaco.languages.CompletionItemKind.Function,
-            insertText: "parse_time(${1:9}, ${2:15}, ${3:0})",
-            insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            documentation: "Parse a time value (hour, minute, second)",
-            range
-          },
-          {
-            label: "sma",
-            kind: monaco.languages.CompletionItemKind.Function,
-            insertText: "sma('${1|day,5minute,15minute|}', ${2:20})",
-            insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            documentation: "Simple Moving Average of close prices over the given period (e.g. sma('day', 20))",
-            range
-          },
-          {
-            label: "ema",
-            kind: monaco.languages.CompletionItemKind.Function,
-            insertText: "ema('${1|day,5minute,15minute|}', ${2:9})",
-            insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            documentation: "Exponential Moving Average of close prices over the given period (e.g. ema('day', 9))",
-            range
-          }
-        ]
+        const suggestions = (indicatorSuggestions || []).map(s => ({
+          label: s.label,
+          kind: monaco.languages.CompletionItemKind.Function,
+          insertText: s.snippet,
+          insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+          documentation: s.documentation,
+          range
+        }))
 
         return { suggestions }
       }

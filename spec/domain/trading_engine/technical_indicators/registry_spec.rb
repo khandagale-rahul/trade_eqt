@@ -48,6 +48,25 @@ RSpec.describe TradingEngine::TechnicalIndicators::Registry do
     end
   end
 
+  describe '.editor_suggestions' do
+    it 'returns an array of suggestion hashes' do
+      suggestions = described_class.editor_suggestions
+      expect(suggestions).to be_an(Array)
+      expect(suggestions).not_to be_empty
+    end
+
+    it 'includes label, snippet, and documentation for each suggestion' do
+      described_class.editor_suggestions.each do |s|
+        expect(s).to include(:label, :snippet, :documentation)
+      end
+    end
+
+    it 'includes all known indicators that have metadata' do
+      labels = described_class.editor_suggestions.map { |s| s[:label] }
+      expect(labels).to include('close', 'open', 'high', 'low', 'ltp', 'sma', 'ema', 'current_time', 'parse_time')
+    end
+  end
+
   describe '.reload!' do
     it 'reloads the indicator names' do
       original_names = described_class.names.dup

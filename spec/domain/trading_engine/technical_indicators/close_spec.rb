@@ -10,6 +10,29 @@ RSpec.describe TradingEngine::TechnicalIndicators::Close do
 
   subject { described_class.new(instrument_id: instrument.id, data: data, context: context) }
 
+  describe '.compute_dependency' do
+    it 'tracks the interval and uses max(offset, 1) as dependency count' do
+      deps = {}
+      described_class.compute_dependency('close', [ 'day', 2 ], deps)
+      expect(deps[[ 'close', 'day' ]]).to eq(2)
+    end
+
+    it 'enforces minimum of 1 even when offset is 0' do
+      deps = {}
+      described_class.compute_dependency('close', [ 'day', 0 ], deps)
+      expect(deps[[ 'close', 'day' ]]).to eq(1)
+    end
+  end
+
+  describe '.editor_metadata' do
+    it 'returns label, snippet, and documentation' do
+      meta = described_class.editor_metadata
+      expect(meta[:label]).to eq('close')
+      expect(meta[:snippet]).to include('close(')
+      expect(meta[:documentation]).to be_a(String)
+    end
+  end
+
   describe '#value' do
     it 'returns closing price for current candle' do
       expect(subject.value('day', 0)).to eq(110.0)

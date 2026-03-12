@@ -196,7 +196,7 @@ end
   - `{ type: :conditional, condition: {...}, true_branch: {...}, false_branch: {...} | nil }`
   - Literals remain as raw `Integer`/`Float`
 - Top-level compiled node gets a `:dependencies` key attached: `{ ['close', 'day'] => 2 }`
-- Dependency extraction: `{ [fn_name, interval] => max_offset }` — tracked for `open`, `high`, `low`, `close` (offset-based), `sma`/`ema` (period-based: SMA needs `period` candles, EMA needs `2×period`); indicators with no params (e.g. `ltp`) register a default `["close", "day"] => 1`
+- Dependency extraction **delegates to each indicator class** via `klass.compute_dependency(fn_name, parameters, dependencies)` — no hardcoded indicator knowledge remains in the Compiler; if no class is found (or the class lacks `compute_dependency`), falls back to `["close", "day"] => 1`
 - Traverses **all** branches of conditionals so candle requirements from every branch are collected upfront
 
 ### Rules::Executor (`app/domain/trading_engine/rules/executor.rb`)
@@ -233,12 +233,16 @@ end
   - `candles(interval)` — array for interval, raises KeyError if missing
   - `candle_at(interval, offset)` — specific candle, raises IndexError if missing
   - `cache_fetch(key)` — memoizes with `instrument_id:key` to prevent cross-instrument pollution
+- **Self-describing class methods** (override in subclasses as needed):
+  - `compute_dependency(fn_name, parameters, dependencies)` — merges candle requirements into the shared `dependencies` hash; default implementation is OHLC-style: `[fn_name, interval] => max(offset, 1)`; moving-average indicators override this
+  - `editor_metadata` — returns `nil` by default; subclasses return `{ label:, snippet:, documentation: }` to appear in Monaco autocomplete
 
 ### Registry (`registry.rb`)
 - **Auto-discovers** indicator classes by scanning `app/domain/trading_engine/technical_indicators/` directory
 - `.names` — returns list of indicator names (excludes base.rb, registry.rb)
 - `.class_for(name)` — looks up class with namespace safety via `const_get`
 - `.include?(name)` / `.reload!`
+- `.editor_suggestions` — collects `editor_metadata` from every indicator class that responds to it; returns an array of `{ label:, snippet:, documentation: }` hashes used by the Monaco editor autocomplete
 
 ### Built-in Indicators
 
@@ -254,18 +258,20 @@ end
 | `sma` | `sma.rb` | `value(interval, period)` | Simple Moving Average of close prices over the most recent `period` candles |
 | `ema` | `ema.rb` | `value(interval, period)` | Exponential Moving Average; seeds with SMA of oldest `period` candles then applies EMA formula over the next `period` candles (loads `2×period` candles for warm-up) |
 
-**Note**: `current_time` and `parse_time` do NOT inherit from Base — they don't need instrument data.
+**Note**: `current_time` and `parse_time` do NOT inherit from Base — they don't need instrument data. They still define `compute_dependency` and `editor_metadata` as standalone class methods so the Compiler and Monaco editor treat them identically to Base subclasses (duck typing via `respond_to?`).
 
 **Moving average notes:**
 - Both `sma` and `ema` compute over **close prices** of the most recent candles starting from offset 0
-- `sma(interval, period)` requires at least `period` candles; the Compiler registers a dependency of `period` candles
-- `ema(interval, period)` requires `2×period` candles for warm-up; the Compiler registers a dependency of `2×period` candles
+- `sma(interval, period)` requires at least `period` candles; `compute_dependency` registers `max_offset = period - 1`
+- `ema(interval, period)` requires `2×period` candles for warm-up; `compute_dependency` registers `max_offset = (period * 2) - 1`
 - Both raise `IndexError` if insufficient candles are available
 
 ### Adding New Indicators
 1. Create a class in `app/domain/trading_engine/technical_indicators/` inheriting from `TradingEngine::TechnicalIndicators::Base`
-2. Implement `value(*args)` method
-3. It will be auto-discovered by the Registry (no registration needed)
+2. Implement `value(*args)` instance method
+3. Override `self.compute_dependency(fn_name, parameters, dependencies)` if the indicator needs a different candle-loading strategy than the OHLC default (e.g. period-based indicators like SMA/EMA)
+4. Override `self.editor_metadata` to return `{ label:, snippet:, documentation: }` — this makes the indicator appear in Monaco autocomplete automatically
+5. It will be auto-discovered by the Registry (no other registration needed)
 
 ## Specs
 
@@ -297,6 +303,7 @@ end
 - **Whitelist security**: Only allowed operators, functions, and intervals can be used — `SecurityError` raised for anything else
 - **Safe lambda operator map**: Operators mapped to lambdas, not eval'd strings
 - **Auto-discovery**: New indicators are automatically available just by adding a file
+- **Self-describing indicators**: Each indicator class owns its candle dependency logic (`compute_dependency`) and Monaco editor metadata (`editor_metadata`) — adding a new indicator requires only one file, with zero changes to the Compiler or the editor JS
 - **Batch evaluation**: Instruments processed in batches of 1500 to limit memory usage
 - **Dependency extraction**: Compiler figures out what data is needed, CandleLoader loads only what's required
 - **Short-circuit evaluation**: `&&`/`||` skip unnecessary right-side evaluation
