@@ -10,7 +10,8 @@ class MarketData::Timeframe::Flush5mJob
                   on_conflict: { client: :log, server: :reject }
 
   def perform
-    unless TradingDay.active?
+    time = Time.zone.now
+    unless TradingDay.active?(time: time, end_time: time.change(hour: 15, min: 31))
       job_logger.warn "Market session is closed"
       return
     end

@@ -129,7 +129,7 @@ class MarketData::Core::StreamConsumer
     cache = TradeEqt.redis.get("is_active_trading_day:#{current_date.beginning_of_day.to_i}")
     return cache == "true" if cache.present?
 
-    is_active = TradingDay.active?(current_date)
+    is_active = TradingDay.active?(time: current_date)
     TradeEqt.redis.setex("is_active_trading_day:#{current_date.beginning_of_day.to_i}", 5.minutes.to_i, is_active.to_s)
 
     is_active
