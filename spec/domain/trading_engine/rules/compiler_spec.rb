@@ -218,5 +218,57 @@ RSpec.describe TradingEngine::Rules::Compiler do
         expect(result[:dependencies][[ 'close', 'day' ]]).to eq(1)
       end
     end
+
+    context 'with SMA indicator' do
+      it 'registers dependency for period candles (max_offset = period - 1)' do
+        ast = {
+          op: '>',
+          left: { fn: 'sma', parameters: [ 'day', 20 ] },
+          right: 100
+        }
+
+        result = described_class.call(ast)
+
+        expect(result[:dependencies][[ 'sma', 'day' ]]).to eq(19)
+      end
+
+      it 'tracks the maximum period across multiple SMA calls on the same interval' do
+        ast = {
+          op: '>',
+          left: { fn: 'sma', parameters: [ 'day', 20 ] },
+          right: { fn: 'sma', parameters: [ 'day', 50 ] }
+        }
+
+        result = described_class.call(ast)
+
+        expect(result[:dependencies][[ 'sma', 'day' ]]).to eq(49)
+      end
+    end
+
+    context 'with EMA indicator' do
+      it 'registers dependency for 2x period candles for warm-up (max_offset = period * 2 - 1)' do
+        ast = {
+          op: '>',
+          left: { fn: 'ema', parameters: [ 'day', 9 ] },
+          right: 100
+        }
+
+        result = described_class.call(ast)
+
+        expect(result[:dependencies][[ 'ema', 'day' ]]).to eq(17)
+      end
+
+      it 'tracks the maximum period across multiple EMA calls on the same interval' do
+        ast = {
+          op: '>',
+          left: { fn: 'ema', parameters: [ 'day', 9 ] },
+          right: { fn: 'ema', parameters: [ 'day', 21 ] }
+        }
+
+        result = described_class.call(ast)
+
+        expect(result[:dependencies][[ 'ema', 'day' ]]).to eq(41)
+      end
+    end
   end
 end

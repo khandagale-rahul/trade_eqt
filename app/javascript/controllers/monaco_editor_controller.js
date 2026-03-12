@@ -166,6 +166,22 @@ export default class extends Controller {
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
             documentation: "Parse a time value (hour, minute, second)",
             range
+          },
+          {
+            label: "sma",
+            kind: monaco.languages.CompletionItemKind.Function,
+            insertText: "sma('${1|day,5minute,15minute|}', ${2:20})",
+            insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+            documentation: "Simple Moving Average of close prices over the given period (e.g. sma('day', 20))",
+            range
+          },
+          {
+            label: "ema",
+            kind: monaco.languages.CompletionItemKind.Function,
+            insertText: "ema('${1|day,5minute,15minute|}', ${2:9})",
+            insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+            documentation: "Exponential Moving Average of close prices over the given period (e.g. ema('day', 9))",
+            range
           }
         ]
 

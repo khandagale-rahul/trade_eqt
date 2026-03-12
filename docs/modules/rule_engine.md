@@ -26,6 +26,12 @@ close('day', 1) > 100                    # Previous day close > 100
 close('day', 0) > open('day', 0)         # Today's green candle
 high('5min', 1) > high('5min', 2)        # Higher high on 5-min chart
 
+# Moving average indicators: fn_name(interval, period)
+sma('day', 20) > sma('day', 50)          # Golden cross (SMA20 above SMA50)
+close('day', 0) > sma('day', 200)        # Price above 200-day SMA
+ema('day', 9) > ema('day', 21)           # EMA crossover
+ema('5minute', 9) > close('5minute', 0)  # Short-term EMA above current price
+
 # Live data indicators
 ltp() > close('day', 1)                  # Last traded price above previous close
 
@@ -190,7 +196,7 @@ end
   - `{ type: :conditional, condition: {...}, true_branch: {...}, false_branch: {...} | nil }`
   - Literals remain as raw `Integer`/`Float`
 - Top-level compiled node gets a `:dependencies` key attached: `{ ['close', 'day'] => 2 }`
-- Dependency extraction: `{ [fn_name, interval] => max_offset }` — only tracked for `open`, `high`, `low`, `close`; indicators with no params (e.g. `ltp`) register a default `["close", "day"] => 1`
+- Dependency extraction: `{ [fn_name, interval] => max_offset }` — tracked for `open`, `high`, `low`, `close` (offset-based), `sma`/`ema` (period-based: SMA needs `period` candles, EMA needs `2×period`); indicators with no params (e.g. `ltp`) register a default `["close", "day"] => 1`
 - Traverses **all** branches of conditionals so candle requirements from every branch are collected upfront
 
 ### Rules::Executor (`app/domain/trading_engine/rules/executor.rb`)
@@ -245,8 +251,16 @@ end
 | `ltp` | `ltp.rb` | `value()` | Live price from Redis (`ltp:{id}`), falls back to previous day close if market closed |
 | `current_time` | `current_time.rb` | `value()` | `Time.now` |
 | `parse_time` | `parse_time.rb` | `value(hour, minute, second=0)` | `Time.now.change(hour:, minute:, second:)` |
+| `sma` | `sma.rb` | `value(interval, period)` | Simple Moving Average of close prices over the most recent `period` candles |
+| `ema` | `ema.rb` | `value(interval, period)` | Exponential Moving Average; seeds with SMA of oldest `period` candles then applies EMA formula over the next `period` candles (loads `2×period` candles for warm-up) |
 
 **Note**: `current_time` and `parse_time` do NOT inherit from Base — they don't need instrument data.
+
+**Moving average notes:**
+- Both `sma` and `ema` compute over **close prices** of the most recent candles starting from offset 0
+- `sma(interval, period)` requires at least `period` candles; the Compiler registers a dependency of `period` candles
+- `ema(interval, period)` requires `2×period` candles for warm-up; the Compiler registers a dependency of `2×period` candles
+- Both raise `IndexError` if insufficient candles are available
 
 ### Adding New Indicators
 1. Create a class in `app/domain/trading_engine/technical_indicators/` inheriting from `TradingEngine::TechnicalIndicators::Base`
@@ -273,6 +287,8 @@ end
 | LTP | `spec/domain/trading_engine/technical_indicators/ltp_spec.rb` |
 | CurrentTime | `spec/domain/trading_engine/technical_indicators/current_time_spec.rb` |
 | ParseTime | `spec/domain/trading_engine/technical_indicators/parse_time_spec.rb` |
+| SMA | `spec/domain/trading_engine/technical_indicators/sma_spec.rb` |
+| EMA | `spec/domain/trading_engine/technical_indicators/ema_spec.rb` |
 | CandleLoader | `spec/domain/trading_engine/candle_loader_spec.rb` |
 
 ## Key Patterns
