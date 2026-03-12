@@ -25,13 +25,13 @@ RSpec.describe TradingEngine::Rules::Compiler do
       it 'sets the key for indicator lookups' do
         ast = {
           op: '<',
-          left: { fn: 'open', parameters: [ '5min', 0 ] },
+          left: { fn: 'open', parameters: [ '5minute', 0 ] },
           right: 200
         }
 
         result = described_class.call(ast)
 
-        expect(result[:left][:key]).to eq([ 'open', '5min', 0 ])
+        expect(result[:left][:key]).to eq([ 'open', '5minute', 0 ])
       end
     end
 
