@@ -24,7 +24,10 @@ module TradingEngine
         raise ArgumentError, "period must be >= 1" if period < 1
 
         cache_fetch("vwma:#{interval}:#{period}") do
-          window      = (0...period).map { |i| candle_at(interval, i) }
+          all_candles = candles(interval)
+          raise IndexError, "Insufficient candles for VWMA(#{period}): need #{period}, got #{all_candles.size}" if all_candles.size < period
+
+          window      = all_candles.first(period)
           numerator   = window.sum { |c| c["close"] * c["volume"] }
           denominator = window.sum { |c| c["volume"] }
           raise ArgumentError, "total volume is zero" if denominator == 0

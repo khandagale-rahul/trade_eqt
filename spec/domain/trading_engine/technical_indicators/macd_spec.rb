@@ -6,7 +6,6 @@ RSpec.describe TradingEngine::TechnicalIndicators::Macd do
   # Chronological: [80, 90, 100, 110, 120, 130]
   #
   # Slow EMA (period=3): k=0.5, seed=(80+90+100)/3=90
-  #   101 -> 100*0.5 + 90*0.5 = 95 -> oops, let's redo:
   #   seed = 90, then apply over closes_chrono.drop(3) = [110, 120, 130]
   #   ema = 110*0.5 + 90*0.5 = 100
   #   ema = 120*0.5 + 100*0.5 = 110
