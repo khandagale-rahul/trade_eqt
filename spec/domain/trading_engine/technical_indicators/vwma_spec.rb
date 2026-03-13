@@ -59,7 +59,7 @@ RSpec.describe TradingEngine::TechnicalIndicators::Vwma do
     end
 
     it 'raises IndexError when there are insufficient candles for the period' do
-      expect { subject.value('day', 10) }.to raise_error(IndexError)
+      expect { subject.value('day', 10) }.to raise_error(IndexError, /Insufficient candles for VWMA\(10\)/)
     end
 
     it 'raises ArgumentError for period < 1' do
