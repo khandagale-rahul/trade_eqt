@@ -53,6 +53,12 @@ trim_tick_stream:
   class: MarketData::Maintenance::TrimTickStreamJob
   queue: market_data
 
+flush_tick_stream:
+  namespace: maintenance
+  cron: "30 16 * * *"
+  class: MarketData::Maintenance::FlushTickStreamJob
+  queue: market_data
+
 rotate_logs:
   namespace: maintenance
   cron: "0 8 * * *"
