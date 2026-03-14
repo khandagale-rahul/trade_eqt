@@ -16,14 +16,14 @@
 | `vwma` | `vwma(interval, period)` | Volume-Weighted Moving Average — weighted by volume per candle | `close('day', 0) > vwma('day', 20)` |
 | `atr` | `atr(interval, period=14)` | Average True Range — Wilder-smoothed; loads `2×period` candles for warm-up | `atr('day', 14) < 50` |
 | `macd` | `macd(interval, fast=12, slow=26)` | MACD line (fast EMA − slow EMA); loads `2×slow` candles for warm-up | `macd('day', 12, 26) > 0` |
-| `stoch_k` | `stoch_k(interval, period=14)` | Stochastic %K — momentum relative to recent high/low range (0–100) | `stoch_k('day', 14) < 20` |
+| `stoch_k` | `stoch_k(interval, period=14)` | Stochastic %K — momentum relative to recent high/low range (0–100); returns 50.0 when all candles share the same price (zero range) | `stoch_k('day', 14) < 20` |
 | `vwap` | `vwap(interval)` | Volume Weighted Average Price — `sum(tp×vol)/sum(vol)`, tp=(H+L+C)/3, over all loaded session candles | `ltp() > vwap('5minute')` |
 | `adx` | `adx(interval, period=14)` | Average Directional Index — trend strength 0–100 via Wilder smoothing; needs `3×period` candles | `adx('day', 14) > 25` |
 | `pivot` | `pivot(interval)` | Classic Pivot Point — `(High + Low + Close) / 3` of the previous candle | `ltp() > pivot('day')` |
 | `pivot_r1` | `pivot_r1(interval)` | Pivot Resistance 1 — `2×Pivot − Low` of the previous candle | `ltp() > pivot_r1('day')` |
 | `pivot_s1` | `pivot_s1(interval)` | Pivot Support 1 — `2×Pivot − High` of the previous candle | `ltp() < pivot_s1('day')` |
 | `current_time` | `current_time()` | Current time (`Time.now`) | `current_time() > parse_time(9, 30)` |
-| `parse_time` | `parse_time(hour, minute, second=0)` | Constructs a time value for the current day | `current_time() < parse_time(15, 15)` |
+| `parse_time` | `parse_time(hour, minute, second=0)` | Constructs a time value for the current day; raises `ArgumentError` for out-of-range values (hour 0–23, minute 0–59, second 0–59) | `current_time() < parse_time(15, 15)` |
 
 ---
 

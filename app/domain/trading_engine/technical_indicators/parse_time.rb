@@ -11,11 +11,15 @@ module TradingEngine
           documentation: "Parse a time value (hour, minute, second)" }
       end
 
-      def initialize(**option)
+      def initialize(**options)
       end
 
       def value(hour, minute, second = 0)
-        Time.zone.now.change(hour: hour.to_i, min: minute.to_i, second: second.to_i)
+        h, m, s = hour.to_i, minute.to_i, second.to_i
+        raise ArgumentError, "hour must be 0-23"   unless h.between?(0, 23)
+        raise ArgumentError, "minute must be 0-59" unless m.between?(0, 59)
+        raise ArgumentError, "second must be 0-59" unless s.between?(0, 59)
+        Time.zone.now.change(hour: h, min: m, second: s)
       end
     end
   end

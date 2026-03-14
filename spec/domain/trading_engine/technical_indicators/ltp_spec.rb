@@ -85,6 +85,11 @@ RSpec.describe TradingEngine::TechnicalIndicators::Ltp do
 
         subject.value
       end
+
+      it 'returns nil (not empty string) when no candle data is available' do
+        indicator = described_class.new(instrument_id: instrument.id, data: {}, context: context)
+        expect(indicator.value).to be_nil
+      end
     end
 
     context 'on weekend' do

@@ -47,5 +47,25 @@ RSpec.describe TradingEngine::TechnicalIndicators::ParseTime do
       result = subject.value('14', 30)
       expect(result.hour).to eq(14)
     end
+
+    it 'raises ArgumentError for hour out of range' do
+      expect { subject.value(24, 0) }.to raise_error(ArgumentError, /hour must be 0-23/)
+      expect { subject.value(-1, 0) }.to raise_error(ArgumentError, /hour must be 0-23/)
+    end
+
+    it 'raises ArgumentError for minute out of range' do
+      expect { subject.value(9, 60) }.to raise_error(ArgumentError, /minute must be 0-59/)
+      expect { subject.value(9, -1) }.to raise_error(ArgumentError, /minute must be 0-59/)
+    end
+
+    it 'raises ArgumentError for second out of range' do
+      expect { subject.value(9, 30, 60) }.to raise_error(ArgumentError, /second must be 0-59/)
+      expect { subject.value(9, 30, -1) }.to raise_error(ArgumentError, /second must be 0-59/)
+    end
+
+    it 'accepts boundary values without raising' do
+      expect { subject.value(0, 0, 0) }.not_to raise_error
+      expect { subject.value(23, 59, 59) }.not_to raise_error
+    end
   end
 end

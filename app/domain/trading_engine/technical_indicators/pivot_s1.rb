@@ -23,7 +23,7 @@ module TradingEngine
 
         cache_fetch("pivot_s1:#{interval}") do
           candle = candle_at(interval, 1)
-          pivot  = (candle["high"] + candle["low"] + candle["close"]) / 3.0
+          pivot  = Pivot.new(instrument_id: instrument_id, data: data, context: context).value(interval)
           2 * pivot - candle["high"]
         end
       end

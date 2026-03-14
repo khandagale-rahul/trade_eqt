@@ -3,9 +3,6 @@ module TradingEngine
     class Registry
       INDICATOR_PATH = Rails.root.join("app/domain/trading_engine/technical_indicators")
 
-      # Explicit class mapping to avoid constantize security risk
-      INDICATOR_CLASSES = {}.freeze
-
       class << self
         def names
           @names ||= discover_names

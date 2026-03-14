@@ -261,6 +261,33 @@ RSpec.describe TradingEngine::Rules::Validator do
       end
     end
 
+    context 'with dynamic registry lookup' do
+      it 'uses the live Registry — stays correct after Registry.reload!' do
+        TradingEngine::TechnicalIndicators::Registry.reload!
+
+        ast = {
+          op: '>',
+          left: { fn: 'close', parameters: [ 'day', 1 ] },
+          right: 100
+        }
+
+        expect(described_class.call(ast)).to be true
+      end
+
+      it 'rejects functions not in the Registry regardless of when validation runs' do
+        ast = {
+          op: '>',
+          left: { fn: 'phantom_fn', parameters: [] },
+          right: 100
+        }
+
+        expect { described_class.call(ast) }.to raise_error(
+          TradingEngine::Rules::ValidationError,
+          /Function 'phantom_fn' is not supported/
+        )
+      end
+    end
+
     context 'with interval validation' do
       %w[day 5minute 15minute].each do |interval|
         it "accepts '#{interval}' as a valid interval" do

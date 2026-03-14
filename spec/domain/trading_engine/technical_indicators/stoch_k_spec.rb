@@ -27,6 +27,12 @@ RSpec.describe TradingEngine::TechnicalIndicators::StochK do
       described_class.compute_dependency('stoch_k', [ 'day', 20 ], deps)
       expect(deps[[ 'stoch_k', 'day' ]]).to eq(19)
     end
+
+    it 'uses default period=14 when period is omitted' do
+      deps = {}
+      described_class.compute_dependency('stoch_k', [ 'day' ], deps)
+      expect(deps[[ 'stoch_k', 'day' ]]).to eq(13)
+    end
   end
 
   describe '.editor_metadata' do
@@ -58,10 +64,10 @@ RSpec.describe TradingEngine::TechnicalIndicators::StochK do
       expect { subject.value('day', 0) }.to raise_error(ArgumentError, /period must be >= 1/)
     end
 
-    it 'raises ArgumentError when high/low range is zero' do
+    it 'returns 50.0 when high/low range is zero' do
       flat_candles = Array.new(3) { { "high" => 100.0, "low" => 100.0, "close" => 100.0 } }
       indicator = described_class.new(instrument_id: instrument.id, data: { 'day' => flat_candles }, context: context)
-      expect { indicator.value('day', 3) }.to raise_error(ArgumentError, /range is zero/)
+      expect(indicator.value('day', 3)).to eq(50.0)
     end
 
     it 'raises KeyError for a missing interval' do

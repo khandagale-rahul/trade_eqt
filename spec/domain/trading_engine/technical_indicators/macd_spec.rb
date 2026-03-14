@@ -47,6 +47,18 @@ RSpec.describe TradingEngine::TechnicalIndicators::Macd do
       described_class.compute_dependency('macd', [ 'day', 12, 50 ], deps)
       expect(deps[[ 'macd', 'day' ]]).to eq(99)
     end
+
+    it 'uses default slow=26 when slow is omitted' do
+      deps = {}
+      described_class.compute_dependency('macd', [ 'day' ], deps)
+      expect(deps[[ 'macd', 'day' ]]).to eq(51)
+    end
+
+    it 'uses default slow=26 when only fast is provided' do
+      deps = {}
+      described_class.compute_dependency('macd', [ 'day', 12 ], deps)
+      expect(deps[[ 'macd', 'day' ]]).to eq(51)
+    end
   end
 
   describe '.editor_metadata' do

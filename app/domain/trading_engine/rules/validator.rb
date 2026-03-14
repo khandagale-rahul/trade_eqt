@@ -3,7 +3,6 @@ module TradingEngine
     class Validator
       ALLOWED_OPERATORS = %w[< > <= >= == != && || * / + - %].freeze
       BOOLEAN_OPERATORS = %w[< > <= >= == != && ||].freeze
-      ALLOWED_FUNCTIONS = TradingEngine::TechnicalIndicators::Registry.names
       ALLOWED_INTERVALS = %w[day 5minute 15minute].freeze
 
       def self.call(ast)
@@ -93,7 +92,7 @@ module TradingEngine
       def validate_function(node)
         fn = node[:fn]
 
-        unless ALLOWED_FUNCTIONS.include?(fn)
+        unless TradingEngine::TechnicalIndicators::Registry.include?(fn)
           raise error("Function '#{fn}' is not supported")
         end
 

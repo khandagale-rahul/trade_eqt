@@ -10,7 +10,7 @@ module TradingEngine
         { label: "current_time", snippet: "current_time()", documentation: "Current market time" }
       end
 
-      def initialize(**option)
+      def initialize(**options)
       end
 
       def value
