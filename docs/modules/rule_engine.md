@@ -181,7 +181,7 @@ end
 - Validates:
   - Root must be a boolean expression (comparison/logical operator) or a conditional (`type: :if`)
   - Operators must be in whitelist: `< > <= >= == != && || * / + - %`
-  - Function names must exist in `TechnicalIndicators::Registry.names`
+  - Function names are checked **dynamically** via `TechnicalIndicators::Registry.include?(fn)` — always in sync with the Registry, even after `Registry.reload!`
   - Argument count must match the indicator's `value` method parameter range (required..total)
   - Intervals must be in allowed list: `day`, `5minute`, `15minute`
   - Conditional condition must use a boolean operator (`< > <= >= == != && ||`) — arithmetic conditions (e.g. `ltp() + 100`) are rejected
@@ -252,9 +252,9 @@ end
 | `open` | `open.rb` | `value(interval, offset=0)` | Candle open price |
 | `high` | `high.rb` | `value(interval, offset=0)` | Candle high price |
 | `low` | `low.rb` | `value(interval, offset=0)` | Candle low price |
-| `ltp` | `ltp.rb` | `value()` | Live price from Redis (`ltp:{id}`), falls back to previous day close if market closed |
+| `ltp` | `ltp.rb` | `value()` | Live price from Redis (`ltp:{id}`), falls back to previous day close if market closed; returns `nil` if no candle data is available (Executor treats `nil` operands as `false`) |
 | `current_time` | `current_time.rb` | `value()` | `Time.now` |
-| `parse_time` | `parse_time.rb` | `value(hour, minute, second=0)` | `Time.now.change(hour:, minute:, second:)` |
+| `parse_time` | `parse_time.rb` | `value(hour, minute, second=0)` | `Time.now.change(hour:, minute:, second:)`; raises `ArgumentError` if any value is out of range (hour 0–23, minute 0–59, second 0–59) |
 | `sma` | `sma.rb` | `value(interval, period)` | Simple Moving Average of close prices over the most recent `period` candles |
 | `ema` | `ema.rb` | `value(interval, period)` | Exponential Moving Average; seeds with SMA of oldest `period` candles then applies EMA formula over the next `period` candles (loads `2×period` candles for warm-up) |
 
@@ -300,7 +300,7 @@ end
 ## Key Patterns
 
 - **Ripper-based parsing**: Uses Ruby's built-in parser instead of eval, preventing code injection
-- **Whitelist security**: Only allowed operators, functions, and intervals can be used — `SecurityError` raised for anything else
+- **Whitelist security**: Only allowed operators, functions, and intervals can be used — `SecurityError` raised for anything else; function whitelist is checked dynamically via `Registry.include?` to stay in sync after hot reloads
 - **Safe lambda operator map**: Operators mapped to lambdas, not eval'd strings
 - **Auto-discovery**: New indicators are automatically available just by adding a file
 - **Self-describing indicators**: Each indicator class owns its candle dependency logic (`compute_dependency`) and Monaco editor metadata (`editor_metadata`) — adding a new indicator requires only one file, with zero changes to the Compiler or the editor JS

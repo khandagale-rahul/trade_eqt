@@ -57,7 +57,7 @@ module TradingEngine
 
       def cache_fetch(key)
         key = "#{instrument_id}:#{key}"
-        cache[key] ||= yield
+        cache.key?(key) ? cache[key] : cache[key] = yield
       end
     end
   end

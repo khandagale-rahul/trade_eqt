@@ -93,5 +93,27 @@ RSpec.describe TradingEngine::TechnicalIndicators::Base do
       result = subject.send(:cache_fetch, 'test') { 'value' }
       expect(context[:indicator_cache]["#{instrument.id}:test"]).to eq('value')
     end
+
+    it 'correctly caches a falsy value (false) without re-executing the block' do
+      call_count = 0
+
+      2.times do
+        subject.send(:cache_fetch, 'falsy_key') { call_count += 1; false }
+      end
+
+      expect(call_count).to eq(1)
+      expect(context[:indicator_cache]["#{instrument.id}:falsy_key"]).to eq(false)
+    end
+
+    it 'correctly caches zero without re-executing the block' do
+      call_count = 0
+
+      2.times do
+        subject.send(:cache_fetch, 'zero_key') { call_count += 1; 0.0 }
+      end
+
+      expect(call_count).to eq(1)
+      expect(context[:indicator_cache]["#{instrument.id}:zero_key"]).to eq(0.0)
+    end
   end
 end

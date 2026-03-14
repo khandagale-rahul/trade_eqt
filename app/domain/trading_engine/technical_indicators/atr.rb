@@ -7,7 +7,8 @@ module TradingEngine
       ].freeze
 
       def self.compute_dependency(fn_name, parameters, dependencies)
-        interval, period = parameters[0], parameters[1]
+        interval = parameters[0]
+        period   = (parameters[1] || 14).to_i
         key = [ fn_name, interval ]
         dependencies[key] ||= 0
         dependencies[key] = [ dependencies[key], (period * 2) - 1 ].max

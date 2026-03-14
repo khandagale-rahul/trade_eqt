@@ -75,5 +75,17 @@ RSpec.describe TradingEngine::TechnicalIndicators::Registry do
 
       expect(reloaded_names).to eq(original_names)
     end
+
+    it 'keeps .include? and .class_for consistent after reload' do
+      described_class.reload!
+      expect(described_class.include?('close')).to be true
+      expect(described_class.class_for('close')).to eq(TradingEngine::TechnicalIndicators::Close)
+    end
+  end
+
+  describe 'INDICATOR_CLASSES constant' do
+    it 'does not define a static INDICATOR_CLASSES constant' do
+      expect(described_class.const_defined?(:INDICATOR_CLASSES)).to be false
+    end
   end
 end

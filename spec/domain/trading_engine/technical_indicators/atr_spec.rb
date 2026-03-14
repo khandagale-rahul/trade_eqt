@@ -31,6 +31,12 @@ RSpec.describe TradingEngine::TechnicalIndicators::Atr do
       described_class.compute_dependency('atr', [ 'day', 20 ], deps)
       expect(deps[[ 'atr', 'day' ]]).to eq(39)
     end
+
+    it 'uses default period=14 when period is omitted' do
+      deps = {}
+      described_class.compute_dependency('atr', [ 'day' ], deps)
+      expect(deps[[ 'atr', 'day' ]]).to eq(27)
+    end
   end
 
   describe '.editor_metadata' do

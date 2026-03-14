@@ -14,7 +14,7 @@ module TradingEngine
       end
 
       def value
-        if is_active_trading_day?
+        if active_trading_day?
           fetch_ltp_from_redis
         else
           last_close_price
@@ -23,7 +23,7 @@ module TradingEngine
 
       private
 
-        def is_active_trading_day?
+        def active_trading_day?
           current_date = Time.zone.now
 
           cache = TradeEqt.redis.get("is_active_trading_day:#{current_date.beginning_of_day.to_i}")
@@ -40,7 +40,7 @@ module TradingEngine
         end
 
         def last_close_price
-          return "" unless data.any?
+          return nil unless data.any?
 
           close_instance = TradingEngine::TechnicalIndicators::Close.new(instrument_id: instrument_id, data: data, context: context)
           close_instance.value("day", 0)

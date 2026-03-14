@@ -7,7 +7,8 @@ module TradingEngine
       ].freeze
 
       def self.compute_dependency(fn_name, parameters, dependencies)
-        interval, period = parameters[0], parameters[1]
+        interval = parameters[0]
+        period   = (parameters[1] || 14).to_i
         key = [ fn_name, interval ]
         dependencies[key] ||= 0
         dependencies[key] = [ dependencies[key], period - 1 ].max
@@ -38,7 +39,7 @@ module TradingEngine
         highest_high = window.map { |c| c["high"] }.max
         lowest_low   = window.map { |c| c["low"] }.min
         range        = highest_high - lowest_low
-        raise ArgumentError, "high/low range is zero — all candles have the same price" if range == 0
+        return 50.0 if range == 0
 
         current_close = window[0]["close"]
         (current_close - lowest_low) / range.to_f * 100
