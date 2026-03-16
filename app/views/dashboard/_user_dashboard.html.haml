@@ -1,13 +1,8 @@
-.row.p-1.mb-3
-  -# .col-4
-  -#   = render 'market_meta'
-  .col-12
-    = render 'api_configurations'
+= render 'api_configurations'
 
 %hr
-.row.mt-3
-  .col-3
-    .mb-3
-      = render 'strategies'
-  .col-9
+.row
+  .col-12.col-lg-3.mb-3
+    = render 'strategies'
+  .col-12.col-lg-9
     = render 'today_orders'

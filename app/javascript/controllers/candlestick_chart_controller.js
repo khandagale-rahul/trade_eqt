@@ -125,7 +125,8 @@ export default class extends Controller {
   _mainHeight() {
     if (this.heightValue > 0) return this.heightValue
     const top = this.mainPaneTarget.getBoundingClientRect().top
-    return Math.max(320, window.innerHeight - top - 8)
+    const available = window.innerHeight - top - 24
+    return Math.max(280, Math.min(available, window.innerHeight * 0.65))
   }
 
   _buildTooltip() {

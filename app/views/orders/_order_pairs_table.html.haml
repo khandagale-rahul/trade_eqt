@@ -1,27 +1,40 @@
 .table-responsive
   %table.table.table-hover.table-sm
+    %colgroup
+      %col
+      %col
+      %col
+      %col.col-entry
+      %col.col-entry
+      %col.col-entry
+      %col.col-entry
+      %col.col-exit
+      %col.col-exit
+      %col.col-exit
+      %col.col-exit
+      %col
     %thead
-      %tr
+      %trtable-bordered
+        %th
+        %th
+        %th
+        %th.text-center.bg-entry.col-group-start-entry.col-group-end-entry{colspan: 4} Entry
+        %th.text-center.bg-exit.col-group-start-exit.col-group-end-exit{colspan: 4} Exit
+        %th.text-end P&L
+      %tr.table-group-divider
         %th Time
         %th Instrument
         %th Strategy
-        %th.text-center{colspan: 4} Entry
-        %th.text-center{colspan: 4} Exit
-        %th.text-end P&L
-      %tr
+        %th.bg-entry.col-group-start-entry Side
+        %th.bg-entry Qty
+        %th.bg-entry Avg Price
+        %th.bg-entry.col-group-end-entry Status
+        %th.bg-exit.col-group-start-exit Side
+        %th.bg-exit Qty
+        %th.bg-exit Avg Price
+        %th.bg-exit.col-group-end-exit Status
         %th
-        %th
-        %th
-        %th Side
-        %th Qty
-        %th Avg Price
-        %th Status
-        %th Side
-        %th Qty
-        %th Avg Price
-        %th Status
-        %th
-    %tbody
+    %tbody.table-group-divider
       - orders.each do |entry_order|
         - exit_order = entry_order.child_orders.first
         %tr
@@ -30,23 +43,24 @@
             = entry_order.instrument.symbol
             = render "instruments/chart_modal", instrument: entry_order.instrument
           %td
-            - if entry_order.strategy&.live?
-              %span.live-indicator.me-2
-            - elsif entry_order.strategy
-              %span.simulation-indicator.me-2
-            = entry_order.strategy&.name || "-"
-          %td= transaction_type_badge(entry_order)
-          %td= quantity_display(entry_order)
-          %td= price_display(entry_order.average_price)
-          %td= render "orders/status_badge", status: entry_order.status
+            .d-flex
+              - if entry_order.strategy&.live?
+                %span.live-indicator.me-2
+              - elsif entry_order.strategy
+                %span.simulation-indicator.me-2
+              = entry_order.strategy&.name || "-"
+          %td.bg-entry.col-group-start-entry= transaction_type_badge(entry_order)
+          %td.bg-entry= quantity_display(entry_order)
+          %td.bg-entry= price_display(entry_order.average_price)
+          %td.bg-entry.col-group-end-entry= render "orders/status_badge", status: entry_order.status
           - if exit_order
-            %td= transaction_type_badge(exit_order)
-            %td= quantity_display(exit_order)
-            %td= price_display(exit_order.average_price)
-            %td= render "orders/status_badge", status: exit_order.status
+            %td.bg-exit.col-group-start-exit= transaction_type_badge(exit_order)
+            %td.bg-exit= quantity_display(exit_order)
+            %td.bg-exit= price_display(exit_order.average_price)
+            %td.bg-exit.col-group-end-exit= render "orders/status_badge", status: exit_order.status
           - else
-            %td -
-            %td -
-            %td -
-            %td -
+            %td.bg-exit.col-group-start-exit -
+            %td.bg-exit -
+            %td.bg-exit -
+            %td.bg-exit.col-group-end-exit -
           %td.text-end= pnl_display(entry_order)
