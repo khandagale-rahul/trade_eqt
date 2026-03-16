@@ -6,8 +6,8 @@
         Authorization
       .d-flex.gap-1.flex-wrap
         = link_to new_api_configuration_path, class: "btn btn-sm btn-primary" do
-          %i.bi.bi-plus-lg.me-1
-          %span.d-none.d-sm-inline Add New
+          %i.bi.bi-plus-lg
+          %span.d-none.d-sm-inline.ms-sm-1 Add New
         = link_to "Manage", api_configurations_path, class: "btn btn-sm btn-info"
   .card-body.py-2
     - if @api_configurations.empty?
