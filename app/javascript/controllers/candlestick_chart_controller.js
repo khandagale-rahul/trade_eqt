@@ -176,9 +176,9 @@ export default class extends Controller {
 
       // Position tooltip: flip left if near right edge
       const paneW = this.mainPaneTarget.clientWidth
-      const tipW = 420 // approximate max width
+      const tipW = Math.min(420, paneW - 20) // cap to pane width on mobile
       const left = param.point.x + 12 + tipW > paneW
-        ? param.point.x - tipW - 4
+        ? Math.max(0, param.point.x - tipW - 4)
         : param.point.x + 12
 
       tip.style.left = `${left}px`
