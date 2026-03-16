@@ -17,11 +17,11 @@
       = form.label :status, class: "form-label"
       = form.select :status, options_for_select([["Active", "active"], ["Inactive", "inactive"]], screener.status), {}, class: 'form-control'
   .row
-    .col-md-6.mb-3
+    .col-12.mb-3
       = form.label :rules, class: "form-label"
       %div{"data-controller" => "monaco-editor", "data-monaco-editor-validation-url-value" => validate_rule_strategies_path, "data-monaco-editor-suggestions-value" => TradingEngine::TechnicalIndicators::Registry.editor_suggestions.to_json}
         = form.text_area :raw_rules, class: "d-none", "data-monaco-editor-target" => "textarea"
         .monaco-container{"data-monaco-editor-target" => "editor"}
   %div
     = form.submit class: "btn btn-primary"
-    = link_to "Cancel", screener.persisted? ? screener_path(screener) : screeners_path, class: "btn btn-secondary ms-2"
+    = link_to "Cancel", :back, class: "btn btn-secondary ms-2"

@@ -3,37 +3,46 @@
 
 - content_for :title, "Screeners"
 
-.container-fluid
-  .card
-    .card-header.py-2
-      .d-flex.justify-content-between.align-items-center
-        %h1.mb-0 Screeners
-        = link_to new_screener_path, class: "btn btn-primary" do
-          %i.fas.fa-plus.me-2
-          New Screener
-    .card-body
-      - if @screeners.empty?
-        %p.text-muted No screeners found.
-      - else
-        %div{id: "screeners"}
-          .table-responsive
-            %table.table.table-striped.table-bordered.table-hover
-              %thead
-                %tr
-                  %th Strategy Type
-                  %th Status
-                  %th Actions
-              %tbody
-                - @screeners.each do |screener|
+.content
+  .container-fluid
+    .card
+      .card-header.py-2
+        .d-flex.justify-content-between.align-items-center
+          %h2.mb-0 Screeners
+          = link_to new_screener_path, class: "btn btn-primary" do
+            %i.fas.fa-plus
+            .d-none.d-md-inline-flex.ms-2
+              New Screener
+      .card-body
+        - if @screeners.empty?
+          %p.text-muted No screeners found.
+        - else
+          %div{id: "screeners"}
+            .table-responsive
+              %table.table.table-striped.table-bordered.table-hover
+                %thead
                   %tr
-                    %td
-                      %strong
-                        = link_to screener.name, screener
-                    %td
-                      - if screener.status == 'active'
-                        %span.badge.bg-success Active
-                      - else
-                        %span.badge.bg-secondary Inactive
-                    %td
-                      = link_to "Edit", edit_screener_path(screener), class: "btn btn-sm btn-warning me-1"
-                      = link_to "Destroy", screener, data: { turbo_method: :delete, turbo_confirm: "Are you sure?" }, class: "btn btn-sm btn-danger"
+                    %th Strategy Type
+                    %th Status
+                    %th Actions
+                %tbody
+                  - @screeners.each do |screener|
+                    %tr
+                      %td
+                        %strong
+                          = link_to screener.name, screener, class: "text-decoration-none"
+                      %td
+                        - if screener.status == 'active'
+                          %span.badge.bg-success Active
+                        - else
+                          %span.badge.bg-secondary Inactive
+                      %td
+                        .d-flex.gap-1
+                          = link_to edit_screener_path(screener), class: "btn btn-sm btn-warning" do
+                            %span.bi.bi-pencil-square
+                            .d-none.d-md-inline-flex.ms-1
+                              Edit
+                          = link_to screener, data: { turbo_method: :delete, turbo_confirm: "Are you sure?" }, class: "btn btn-sm btn-danger" do
+                            %span.bi.bi-trash
+                            .d-none.d-md-inline-flex.ms-1
+                              Destroy
