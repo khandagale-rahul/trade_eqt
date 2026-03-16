@@ -77,5 +77,42 @@ RSpec.describe TradingEngine::TechnicalIndicators::Sma do
       indicator = described_class.new(instrument_id: instrument.id, data: data_5m, context: context)
       expect(indicator.value('5minute', 2)).to eq(55.0)
     end
+
+    it 'returns a fractional result for non-evenly-divisible values' do
+      data_odd = { 'day' => [ { "close" => 10.0 }, { "close" => 20.0 }, { "close" => 30.0 } ] }
+      indicator = described_class.new(instrument_id: instrument.id, data: data_odd, context: context)
+      # (10 + 20) / 3 is not used; (10 + 20 + 30) / 3 = 20.0 divides evenly
+      # Use period 2 on first two: (10 + 20) / 2 = 15.0 — still even
+      # Better: test all 3 with a non-round sum
+      data_odd = { 'day' => [ { "close" => 10.0 }, { "close" => 20.0 }, { "close" => 11.0 } ] }
+      indicator = described_class.new(instrument_id: instrument.id, data: data_odd, context: context)
+      # (10 + 20 + 11) / 3 = 41 / 3 = 13.666...
+      expect(indicator.value('day', 3)).to be_within(0.001).of(13.667)
+    end
+
+    it 'coerces a string period to integer' do
+      expect(subject.value('day', '2')).to eq(105.0)
+    end
+
+    it 'returns float even when close values are integers' do
+      int_data = { 'day' => [ { "close" => 100 }, { "close" => 90 } ] }
+      indicator = described_class.new(instrument_id: instrument.id, data: int_data, context: context)
+      # Without .to_f this would be 190 / 3 = 63 (integer division)
+      expect(indicator.value('day', 2)).to eq(95.0)
+      expect(indicator.value('day', 2)).to be_a(Float)
+    end
+
+    it 'raises ArgumentError for negative period' do
+      expect { subject.value('day', -1) }.to raise_error(ArgumentError)
+    end
+  end
+
+  describe '.compute_dependency' do
+    it 'preserves larger period when a smaller one is registered after' do
+      deps = {}
+      described_class.compute_dependency('sma', [ 'day', 50 ], deps)
+      described_class.compute_dependency('sma', [ 'day', 20 ], deps)
+      expect(deps[[ 'sma', 'day' ]]).to eq(49)
+    end
   end
 end
