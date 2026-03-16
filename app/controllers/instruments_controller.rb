@@ -20,9 +20,11 @@ class InstrumentsController < ApplicationController
   before_action :find_instrument, only: [ :show, :chart ]
 
   def index
-    @q = Instrument.available_for_trading.ransack(params[:q])
-    @q.sorts = "name asc" if @q.sorts.empty?
-    @pagy, @instruments = pagy(@q.result)
+    @q = Instrument.ransack({})
+    search = params.dig(:q, :name_cont).presence
+    @instruments = Instrument.available_for_trading.order(:name)
+    @instruments = @instruments.where("name ILIKE :q OR symbol ILIKE :q", q: "%#{search}%") if search
+    @pagy, @instruments = pagy(@instruments)
     @candle_data = TradingEngine::CandleLoader.call(
       instrument_ids: @instruments.map(&:id),
       dependencies: { [ "close", "day" ] => 0 }

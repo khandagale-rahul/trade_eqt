@@ -3,8 +3,8 @@
 .content
   .container-fluid
     .card
-      .card-header.d-flex
-        %h3.card-title.me-2= "#{@instrument.name} (#{@instrument.symbol})"
+      .card-header.d-flex.flex-wrap.align-items-center.gap-2
+        %h3.card-title.mb-0= "#{@instrument.name} (#{@instrument.symbol})"
         %i.bi.bi-grip-vertical
         .btn-group.btn-group-sm
           - @chart_intervals.each do |key, label|
@@ -17,7 +17,7 @@
                "data-candlestick-chart-candles-value": @candle_series.to_json,
                "data-candlestick-chart-indicators-value": @indicator_series.to_json,
                "data-candlestick-chart-symbol-value": @instrument.symbol}
-            .d-flex.gap-1.mb-2
+            .d-flex.flex-wrap.gap-1.mb-2
               - { sma9: "SMA 9", sma20: "SMA 20", ema9: "EMA 9", ema20: "EMA 20", bb: "BB(20)", volume: "Volume", rsi: "RSI(14)", macd: "MACD" }.each do |key, label|
                 %button.btn.btn-sm{"class": key.to_s == "volume" ? "btn-secondary" : "btn-outline-secondary",
                                     "data-action": "click->candlestick-chart#toggleIndicator",
@@ -30,3 +30,8 @@
           .text-center.py-5
             %i.fas.fa-chart-line.fa-3x.text-muted.mb-3
             %p.text-muted No candle data available for this interval.
+      .card-footer
+        .float-end
+          = link_to :back, class: "btn btn-secondary" do
+            %i.bi.bi-arrow-left.me-1
+            Back
