@@ -25,7 +25,7 @@ module TradingEngine
 
         cache_fetch("sma:#{interval}:#{period}") do
           closes = (0...period).map { |i| candle_at(interval, i)["close"] }
-          closes.sum / period
+          closes.sum.to_f / period
         end
       end
     end
