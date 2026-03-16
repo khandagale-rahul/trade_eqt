@@ -8,9 +8,18 @@
               "data-turbo-frame": "chart_frame_#{@instrument.id}"
     %div{"data-controller": "candlestick-chart",
          "data-candlestick-chart-candles-value": @candle_series.to_json,
-         "data-candlestick-chart-volume-value": @volume_series.to_json,
+         "data-candlestick-chart-indicators-value": @indicator_series.to_json,
          "data-candlestick-chart-symbol-value": @instrument.symbol,
          "data-candlestick-chart-height-value": "480"}
+      .d-flex.gap-1.mb-1
+        - { sma9: "SMA 9", sma20: "SMA 20", ema9: "EMA 9", ema20: "EMA 20", bb: "BB(20)", volume: "Volume", rsi: "RSI(14)", macd: "MACD" }.each do |key, label|
+          %button.btn.btn-sm{"class": key.to_s == "volume" ? "btn-secondary" : "btn-outline-secondary",
+                              "data-action": "click->candlestick-chart#toggleIndicator",
+                              "data-candlestick-chart-indicator-param": key,
+                              "data-candlestick-chart-target": "indicatorBtn"}= label
+      %div{"data-candlestick-chart-target": "mainPane"}
+      %div{"data-candlestick-chart-target": "rsiPane", style: "display:none; margin-top:4px"}
+      %div{"data-candlestick-chart-target": "macdPane", style: "display:none; margin-top:4px"}
   - else
     .text-center.py-5
       %i.bi.bi-bar-chart.fs-1.text-muted

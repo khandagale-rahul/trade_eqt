@@ -60,14 +60,11 @@ class InstrumentsController < ApplicationController
       .order(timestamp: :asc)
       .last(limit)
 
-    time_format = @interval == "day" ? "%-d %b %Y" : "%-d %b %H:%M"
-
     @candle_series = candles.map do |c|
-      { x: c.timestamp.in_time_zone.strftime(time_format), y: [ c.open.to_f, c.high.to_f, c.low.to_f, c.close.to_f ] }
+      { time: c.timestamp.to_i, open: c.open.to_f, high: c.high.to_f,
+        low: c.low.to_f, close: c.close.to_f, volume: c.volume.to_f }
     end
 
-    @volume_series = candles.map do |c|
-      { x: c.timestamp.in_time_zone.strftime(time_format), y: c.volume }
-    end
+    @indicator_series = Instruments::ChartIndicatorSeriesService.call(@candle_series)
   end
 end
