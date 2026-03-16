@@ -18,14 +18,18 @@
           %i.bi.bi-arrows-fullscreen{"data-lte-icon" => "maximize"}
           %i.bi.bi-fullscreen-exit{"data-lte-icon" => "minimize", style: "display: none"}
       %li.nav-item.dropdown.user-menu
-        %a.btn.btn-info.dropdown-toggle{"data-action" => "click->dropdown#toggle"}
-          -# %img.user-image.rounded-circle.shadow{alt: "User Image", src: "../assets/img/user2-160x160.jpg"}/
-          %span.d-none.d-md-inline
-            = current_user.full_name
+        %a{"data-action" => "click->dropdown#toggle", style: "text-decoration: none;"}
+          %span.user-initials.rounded-circle.d-inline-flex.align-items-center.justify-content-center{"style" => "width: 40px; height: 40px; font-size: 13px; font-weight: 300; border: 2px solid #ffbf00; cursor: pointer;"}
+            = current_user.full_name.split.map(&:first).first(2).join.upcase
         %ul.dropdown-menu.dropdown-menu-lg.dropdown-menu-end{"data-dropdown-target"=>"menu", style: "right: 0; left: auto;"}
-          %li.user-header.text-bg-secondary
+          %li.user-header.border-bottom
+            %span.user-initials.rounded-circle.d-inline-flex.align-items-center.justify-content-center.me-1{"style" => "width: 100px; height: 100px; font-size: 40px; font-weight: 300; border: 2px solid #ffbf00;"}
+              = current_user.full_name.split.map(&:first).first(2).join.upcase
             %p
               = current_user.full_name
+              %small
+                Member since
+                = current_user.created_at.strftime("%b-%Y ")
           %li.user-footer
             - unless current_user.admin?
               = link_to "Reset Password", settings_path, class: "btn btn-info btn-flat"

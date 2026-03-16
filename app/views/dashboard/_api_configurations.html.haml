@@ -1,12 +1,14 @@
-.card.mb-2
+.card
   .card-header.py-2
-    .d-flex.justify-content-between.align-items-center
-      %h6.mb-0
-        %i.fas.fa-shield-alt.me-2
+    .d-flex.justify-content-between.align-items-start.flex-wrap.gap-2
+      %h6
+        %i.fas.fa-shield-alt
         Authorization
-      .float-end
-        = link_to "Add New Configuration", new_api_configuration_path, class: "btn btn-sm btn-outline-primary me-1"
-        = link_to "Manage", api_configurations_path, class: "btn btn-sm btn-outline-secondary"
+      .d-flex.gap-1.flex-wrap
+        = link_to new_api_configuration_path, class: "btn btn-sm btn-primary" do
+          %i.bi.bi-plus-lg.me-1
+          %span.d-none.d-sm-inline Add New
+        = link_to "Manage", api_configurations_path, class: "btn btn-sm btn-info"
   .card-body.py-2
     - if @api_configurations.empty?
       .text-muted.small
@@ -15,16 +17,16 @@
     - else
       .d-flex.flex-wrap.gap-3
         - @api_configurations.each do |config|
-          .d-flex.align-items-center.gap-2.border.rounded.px-3.py-2
+          .d-flex.align-items-center.gap-2.border.rounded.px-3.py-1.flex-wrap
             - if config.requires_reauthorization?
               .unauthorized-indicator.d-inline-block.me-2
             %span.fw-semibold= "#{config.api_name.humanize}:"
             %span.badge{class: config.oauth_status_badge_class}= config.oauth_status
             - if config.requires_reauthorization?
               = button_to oauth_path_for(config), method: :post, class: "btn btn-success btn-sm flex-grow-1", form: { data: { turbo: false } } do
-                %i.fas.fa-link
+                %i.fas.fa-link.me-1
                 Authorize
             - else
-              = button_to oauth_path_for(config), method: :post, class: "btn btn-outline-secondary btn-sm", form: { data: { turbo: false, turbo_confirm: "Re-authorize this configuration?" } } do
-                %i.fas.fa-sync
+              = button_to oauth_path_for(config), method: :post, class: "btn btn-secondary btn-sm", form: { data: { turbo: false, turbo_confirm: "Re-authorize this configuration?" } } do
+                %i.fas.fa-sync.me-1
                 Re-authorize

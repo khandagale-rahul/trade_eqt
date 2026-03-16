@@ -10,8 +10,8 @@
          "data-candlestick-chart-candles-value": @candle_series.to_json,
          "data-candlestick-chart-indicators-value": @indicator_series.to_json,
          "data-candlestick-chart-symbol-value": @instrument.symbol,
-         "data-candlestick-chart-height-value": "480"}
-      .d-flex.gap-1.mb-1
+         "data-candlestick-chart-height-value": "0"}
+      .d-flex.flex-wrap.gap-1.mb-1
         - { sma9: "SMA 9", sma20: "SMA 20", ema9: "EMA 9", ema20: "EMA 20", bb: "BB(20)", volume: "Volume", rsi: "RSI(14)", macd: "MACD" }.each do |key, label|
           %button.btn.btn-sm{"class": key.to_s == "volume" ? "btn-secondary" : "btn-outline-secondary",
                               "data-action": "click->candlestick-chart#toggleIndicator",
