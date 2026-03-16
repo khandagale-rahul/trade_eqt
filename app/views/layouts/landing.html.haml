@@ -19,5 +19,10 @@
         %a.landing-nav-link{href: root_path, class: ("active" if controller_name == "home" && action_name == "index")} Home
         %a.landing-nav-link{href: screeners_path} Screener
         %a.landing-nav-link{href: pricing_path, class: ("active" if controller_name == "home" && action_name == "pricing")} Pricing
-
+        .d-none.d-md-flex
+          = link_to new_session_path, class: "hero-btn hero-btn-primary" do
+            %i.bi.bi-box-arrow-in-right
+            Sign in
+          = link_to new_registration_path, class: "landing-nav-link" do
+            Sign up
     = yield

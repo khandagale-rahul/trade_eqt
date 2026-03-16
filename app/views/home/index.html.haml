@@ -1,47 +1,36 @@
 / Split Screen Main
 .landing-main
-  / Left - Carousel
-  .landing-left
-    .carousel-container{data: {controller: "carousel"}}
-      %button.carousel-btn.carousel-btn-prev{data: {action: "click->carousel#prev"}}
-        %span.bi.bi-chevron-left
-      .carousel-viewport{data: {carousel_target: "viewport"}}
-        .carousel-track{data: {carousel_target: "track"}}
-          .carousel-slide
-            .screenshot-placeholder
-              = image_tag "strategy.png"
-          .carousel-slide
-            .screenshot-placeholder
-              = image_tag "screener.png"
-      %button.carousel-btn.carousel-btn-next{data: {action: "click->carousel#next"}}
-        %span.bi.bi-chevron-right
-
-  / Right - Login Form
-  .landing-right
-    .landing-login
-      %h2 TradeEqt
-      %p.subtitle Sign in to start your session
-
-      - if flash[:alert]
-        .alert.alert-danger{role: "alert"}= flash[:alert]
-      - if flash[:notice]
-        .alert.alert-success{role: "alert"}= flash[:notice]
-
-      = form_with url: session_path do |form|
-        .mb-3
-          .input-group
-            = form.email_field :email_address, required: true, autofocus: true, autocomplete: "username", placeholder: "Email address", class: "form-control"
-            .input-group-text
-              %span.bi.bi-envelope
-        .mb-3
-          .input-group
-            = form.password_field :password, required: true, autocomplete: "current-password", placeholder: "Password", class: "form-control"
-            .input-group-text
-              %span.bi.bi-lock-fill
-        .d-grid.mb-3
-          = form.submit "Sign In", class: "btn btn-primary"
-
-      .text-center
-        %p.mb-1
-          = link_to "Forgot password?", new_password_path
-        = link_to "Sign Up", new_registration_path
+  .landing-hero
+    %span.landing-badge
+      %i.bi.bi-graph-up-arrow
+      Algorithmic Trading Platform
+    %h1.landing-hero-title
+      Automated equity trading,
+      %br
+      %span.hero-highlight powered by your rules.
+    %p.landing-hero-desc
+      Define screeners and strategies using a simple rule language. TradeEqt monitors the market in real time and executes your entry and exit orders automatically — no manual intervention needed.
+    .landing-features
+      .landing-feature
+        .feature-icon.icon-green
+          %i.bi.bi-broadcast-pin
+        %span Real-time market data via Broker
+      .landing-feature
+        .feature-icon.icon-blue
+          %i.bi.bi-sliders2
+        %span Custom entry &amp; exit rules
+      .landing-feature
+        .feature-icon.icon-purple
+          %i.bi.bi-toggles
+        %span Live and simulation modes
+      .landing-feature
+        .feature-icon.icon-orange
+          %i.bi.bi-bell-fill
+        %span Instant trade notifications
+    .landing-hero-actions.d-md-none
+      = link_to new_session_path, class: "hero-btn hero-btn-primary" do
+        %i.bi.bi-box-arrow-in-right
+        Sign In
+      = link_to new_registration_path, class: "hero-btn hero-btn-outline" do
+        %i.bi.bi-person-plus
+        Sign Up Free

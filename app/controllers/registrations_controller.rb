@@ -4,7 +4,7 @@ class RegistrationsController < ApplicationController
 
   def new
     @user = User.new
-    render layout: false
+    render layout: "landing"
   end
 
   def create
