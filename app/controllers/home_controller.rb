@@ -1,6 +1,6 @@
 class HomeController < ApplicationController
   allow_unauthenticated_access
-  layout "landing"
+  layout "public"
 
   def index
     redirect_to dashboard_path if authenticated?

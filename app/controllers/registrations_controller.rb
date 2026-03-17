@@ -1,10 +1,10 @@
 class RegistrationsController < ApplicationController
   allow_unauthenticated_access
   rate_limit to: 10, within: 1.hour, only: %i[create resend_verification], with: -> { redirect_to new_session_path, alert: "Too many requests. Please try again later." }
+  layout "public"
 
   def new
     @user = User.new
-    render layout: "landing"
   end
 
   def create
@@ -14,7 +14,7 @@ class RegistrationsController < ApplicationController
       RegistrationsMailer.verify_email(@user).deliver_later
       redirect_to new_session_path, notice: "Account created! Please check your email to verify your account."
     else
-      render :new, layout: false, status: :unprocessable_entity
+      render :new, status: :unprocessable_entity
     end
   end
 

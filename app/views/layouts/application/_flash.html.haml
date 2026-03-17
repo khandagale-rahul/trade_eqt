@@ -1,0 +1,6 @@
+- flash_classes = { notice: "alert-success", alert: "alert-danger", warning: "alert-warning", info: "alert-info" }
+- flash.each do |type, message|
+  - css_class = flash_classes.fetch(type.to_sym, "alert-secondary")
+  .alert{class: css_class, role: "alert", "data-controller" => "flash"}
+    = message
+    %button.btn-close{"aria-label" => "Close", type: "button", "data-action" => "click->flash#dismiss"}
