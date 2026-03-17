@@ -2,6 +2,7 @@ class StrategiesController < ApplicationController
   require_non_admin
   before_action :set_strategies
   before_action :set_strategy, only: %i[ show edit update destroy deploy deactivate todays_execution ]
+  before_action :set_rule_executions, only: %i[ show todays_execution ]
 
   def index
   end
@@ -100,6 +101,14 @@ class StrategiesController < ApplicationController
         { id: i.id, name: i.name, index_ids: i.market_indices_instruments.map(&:market_index_id) }
       }.to_json
       @selected_instrument_ids = @pre_rule_execution.instrument_ids
+    end
+
+    def set_rule_executions
+      @todays_execution = @strategy.todays_execution
+      return unless @todays_execution
+
+      @entry_rule_executions = @todays_execution.entry_rule_executions.order(id: :desc).includes(:instruments)
+      @exit_rule_executions = @todays_execution.exit_rule_executions.order(id: :desc).includes(:instruments)
     end
 
     def strategy_params
