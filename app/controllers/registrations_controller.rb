@@ -1,6 +1,6 @@
 class RegistrationsController < ApplicationController
   allow_unauthenticated_access
-  rate_limit to: 10, within: 1.hour, only: %i[create resend_verification], with: -> { redirect_to root_path, alert: "Too many requests. Please try again later." }
+  rate_limit to: 10, within: 1.hour, only: %i[create resend_verification], with: -> { redirect_to new_session_path, alert: "Too many requests. Please try again later." }
 
   def new
     @user = User.new
@@ -12,7 +12,7 @@ class RegistrationsController < ApplicationController
 
     if @user.save
       RegistrationsMailer.verify_email(@user).deliver_later
-      redirect_to root_path, notice: "Account created! Please check your email to verify your account."
+      redirect_to new_session_path, notice: "Account created! Please check your email to verify your account."
     else
       render :new, layout: false, status: :unprocessable_entity
     end
@@ -26,7 +26,7 @@ class RegistrationsController < ApplicationController
       start_new_session_for user
       redirect_to dashboard_path, notice: "Email verified successfully! Welcome to TradeEqt."
     else
-      redirect_to root_path, alert: "Invalid or expired verification link."
+      redirect_to new_session_path, alert: "Invalid or expired verification link."
     end
   end
 
@@ -34,10 +34,10 @@ class RegistrationsController < ApplicationController
     user = User.find_by(email_address: params[:email_address])
 
     if user&.email_verified?
-      redirect_to root_path, notice: "If that email exists and is unverified, we've sent a new verification email."
+      redirect_to new_session_path, notice: "If that email exists and is unverified, we've sent a new verification email."
     else
       RegistrationsMailer.verify_email(user).deliver_later if user
-      redirect_to root_path, notice: "If that email exists and is unverified, we've sent a new verification email."
+      redirect_to new_session_path, notice: "If that email exists and is unverified, we've sent a new verification email."
     end
   end
 

@@ -35,9 +35,9 @@ RSpec.describe "Registrations", type: :request do
           .to have_enqueued_mail(RegistrationsMailer, :verify_email)
       end
 
-      it "redirects to root with notice" do
+      it "redirects to login with notice" do
         post registrations_path, params: valid_params
-        expect(response).to redirect_to(root_path)
+        expect(response).to redirect_to(new_session_path)
         follow_redirect!
         expect(response.body).to include("check your email")
       end
@@ -82,7 +82,7 @@ RSpec.describe "Registrations", type: :request do
     context "with an invalid token" do
       it "redirects with an error" do
         get verify_registrations_path(token: "invalid-token")
-        expect(response).to redirect_to(root_path)
+        expect(response).to redirect_to(new_session_path)
         follow_redirect!
         expect(response.body).to include("Invalid or expired")
       end
@@ -96,7 +96,7 @@ RSpec.describe "Registrations", type: :request do
         user.update!(email_verified: true)
 
         get verify_registrations_path(token: token)
-        expect(response).to redirect_to(root_path)
+        expect(response).to redirect_to(new_session_path)
       end
     end
   end
@@ -106,7 +106,7 @@ RSpec.describe "Registrations", type: :request do
       user = create(:user, :unverified)
       expect { post resend_verification_registrations_path, params: { email_address: user.email_address } }
         .to have_enqueued_mail(RegistrationsMailer, :verify_email)
-      expect(response).to redirect_to(root_path)
+      expect(response).to redirect_to(new_session_path)
     end
 
     it "does not send email for verified user" do
@@ -117,7 +117,7 @@ RSpec.describe "Registrations", type: :request do
 
     it "returns same response for nonexistent email (prevents enumeration)" do
       post resend_verification_registrations_path, params: { email_address: "nonexistent@example.com" }
-      expect(response).to redirect_to(root_path)
+      expect(response).to redirect_to(new_session_path)
       follow_redirect!
       expect(response.body).to include("If that email exists")
     end
@@ -128,7 +128,7 @@ RSpec.describe "Registrations", type: :request do
 
     it "prevents login" do
       post session_path, params: { email_address: user.email_address, password: "ValidPass123!" }
-      expect(response).to redirect_to(root_path)
+      expect(response).to redirect_to(new_session_path)
       follow_redirect!
       expect(response.body).to include("verify your email")
     end
