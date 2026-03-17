@@ -3,6 +3,7 @@ class SettingsController < ApplicationController
 
   def show
     @user = current_user
+    @active_tab = params[:tab].presence_in(%w[profile notification]) || "profile"
   end
 
   def update
@@ -29,7 +30,7 @@ class SettingsController < ApplicationController
 
   def disconnect_telegram
     current_user.disconnect_telegram!
-    redirect_to settings_path, notice: "Telegram disconnected successfully."
+    redirect_to settings_path(tab: "notification"), notice: "Telegram disconnected successfully."
   end
 
   private
