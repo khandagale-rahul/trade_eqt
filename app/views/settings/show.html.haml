@@ -12,34 +12,17 @@
           %h3.card-title Settings
         .card-body
           .page-tabs
-            %button.page-tab.active{"data-tab" => "profile", "type" => "button"}
+            = link_to settings_path, class: "page-tab #{'active' if @active_tab == 'profile'}", data: { turbo_action: "replace" } do
               %i.bi.bi-person.me-2
               Profile
-            %button.page-tab{"data-tab" => "notification", "type" => "button"}
+            = link_to settings_path(tab: "notification"), class: "page-tab #{'active' if @active_tab == 'notification'}", data: { turbo_action: "replace" } do
               %i.bi.bi-bell.me-2
               Notification
-          .tab-panel.active#profile-panel
-            = render "profile"
-          .tab-panel#notification-panel
-            = render "notification"
-
-= javascript_tag nonce: true do
-  :plain
-    document.addEventListener('click', function(e) {
-      const tab = e.target.closest('.page-tab');
-      if (!tab) return;
-
-      const targetId = tab.getAttribute('data-tab') + '-panel';
-      const tabs = document.querySelectorAll('.page-tab');
-      const panels = document.querySelectorAll('.tab-panel');
-
-      tabs.forEach(function(t) { t.classList.remove('active'); });
-      panels.forEach(function(p) { p.classList.remove('active'); });
-
-      // Hide notice on tab change
-      const noticeEl = document.getElementById('settings-notice');
-      if (noticeEl) noticeEl.remove();
-
-      tab.classList.add('active');
-      document.getElementById(targetId).classList.add('active');
-    });
+          .tab-panel{ id: "profile-panel", class: ('active' if @active_tab == 'profile') }
+            - if @active_tab == 'profile'
+              .px-2
+                = render "profile"
+          .tab-panel{ id: "notification-panel", class: ('active' if @active_tab == 'notification') }
+            - if @active_tab == 'notification'
+              .px-2
+                = render "notification"

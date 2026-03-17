@@ -38,3 +38,7 @@ dialog.modal-dialog .modal-footer {
 [data-bs-theme=dark] .card-body {
   background-color: var(--bs-secondary-color);
 } */
+
+[data-bs-theme=dark] .dark-no-bg {
+  background-color: unset !important;
+}

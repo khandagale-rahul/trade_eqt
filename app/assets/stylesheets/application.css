@@ -154,6 +154,7 @@ dialog.modal-dialog .modal-footer {
   background: none;
   cursor: pointer;
   color: #6c757d;
+  text-decoration: none;
   margin-bottom: -1px;
   transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out, border-color 0.15s ease-in-out;
 }

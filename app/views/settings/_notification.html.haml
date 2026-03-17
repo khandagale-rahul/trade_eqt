@@ -1,17 +1,18 @@
-.card
-  .card-header
+.card{style: "background-color: #00a9e10e;", class: "dark-no-bg"}
+  .card-header.py-2
     %h5.card-title.mb-0
-      %i.bi.bi-telegram.me-2
+      = image_tag "telegram_logo.png", style: "width: 30px;", class: "me-2"
       Telegram
   .card-body
     - if @user.telegram_chat_id.present?
-      .d-flex.align-items-center.justify-content-between
+      .d-flex.flex-column.flex-sm-row.align-items-start.align-items-sm-center.gap-2
         .d-flex.align-items-center.badge.bg-success.p-2
           %i.bi.bi-check-circle-fill.me-2
           %span Your Telegram account is connected.
-        = link_to disconnect_telegram_settings_path, class: "btn btn-outline-danger btn-sm", data: { turbo_method: :delete, turbo_confirm: "Are you sure you want to disconnect Telegram?" } do
-          %i.bi.bi-x-circle.me-2
-          Disconnect Telegram
+        .ms-md-auto
+          = link_to disconnect_telegram_settings_path, class: "btn btn-danger btn-sm", data: { turbo_method: :delete, turbo_confirm: "Are you sure you want to disconnect Telegram?" } do
+            %i.bi.bi-x-circle.me-2
+            Disconnect Telegram
       %p.text-muted.mt-2
         Chat ID:
         %code= @user.telegram_chat_id
