@@ -51,7 +51,7 @@ module Authentication
           value: session.id,
           httponly: true,
           secure: Rails.env.production?,
-          same_site: :strict,
+          same_site: :lax,
           expires: 24.hours.from_now
         }
       end
