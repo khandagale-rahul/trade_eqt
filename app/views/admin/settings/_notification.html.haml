@@ -1,44 +1,48 @@
 .card
   .card-header
     %h5.card-title.mb-0
-      %i.bi.bi-telegram.me-2
+      = image_tag "telegram_logo.png", style: "width: 30px;", class: "me-2"
       Telegram Webhook
   .card-body
-    #telegram-webhook-status.mb-4
-      .d-flex.align-items-center
-        .spinner-border.spinner-border-sm.text-primary.me-2{role: "status"}
-        %span.text-muted Loading webhook info...
+    #telegram-webhook-status
+      .d-flex.align-items-center.gap-2
+        %button#fetch-webhook-info-btn.btn.btn-info
+          %i.bi.bi-arrow-clockwise.me-1
+          Fetch Webhook Info
 
     %hr
-
-    %h6.mb-3 Set Webhook URL
-    = form_tag set_webhook_admin_settings_telegram_path, method: :post, class: "mb-3" do
-      .row.align-items-end
-        .col-md-2.mt-2.mt-md-0
-          = submit_tag "Set Webhook", class: "btn btn-primary w-100"
-
-    %hr
-
-    %h6.mb-3 Delete Webhook
-    .d-flex.align-items-center
-      = link_to delete_webhook_admin_settings_telegram_path, method: :delete, class: "btn btn-outline-danger", data: { turbo_method: :delete, turbo_confirm: "Are you sure you want to delete the webhook?" } do
-        %i.bi.bi-trash.me-2
-        Delete Webhook
-      %span.text-muted.ms-3 Remove the current webhook configuration
+    .row
+      .col-12.col-md-6.mb-3.mb-md-0
+        .flex-wrap
+          .align-items-center.flex-wrap.gap-2.mb-1
+            = form_tag set_webhook_admin_settings_telegram_path, method: :post do
+              = submit_tag "Set Webhook", class: "btn btn-primary"
+          %span.text-muted Register this app's URL as the Telegram bot webhook
+      .col-12.col-md-6
+        .flex-wrap
+          .align-items-center.flex-wrap.gap-2.mb-1
+            = link_to delete_webhook_admin_settings_telegram_path, method: :delete, class: "btn btn-danger", data: { turbo_method: :delete, turbo_confirm: "Are you sure you want to delete the webhook?" } do
+              %i.bi.bi-trash.me-2
+              Delete Webhook
+          %span.text-muted Remove the current webhook configuration
 
 = javascript_tag nonce: true do
   :plain
-    document.addEventListener('DOMContentLoaded', function() {
-      loadWebhookInfo();
-    });
-
     document.addEventListener('turbo:load', function() {
-      loadWebhookInfo();
+      const btn = document.getElementById('fetch-webhook-info-btn');
+      if (btn) btn.addEventListener('click', loadWebhookInfo);
     });
 
     function loadWebhookInfo() {
       const statusContainer = document.getElementById('telegram-webhook-status');
       if (!statusContainer) return;
+
+      statusContainer.innerHTML = `
+        <div class="d-flex align-items-center">
+          <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+          <span class="text-muted">Loading webhook info...</span>
+        </div>
+      `;
 
       fetch('#{webhook_info_admin_settings_telegram_path}')
         .then(response => response.json())
@@ -62,12 +66,12 @@
                   ${badgeText}
                 </span>
               </div>
-              <div class="row">
-                <div class="col-md-6 d-flex">
-                  <p class="mb-2"><strong>URL:</strong></p>
+              <div class="row g-2">
+                <div class="col-12 col-md-6">
+                  <p class="mb-1"><strong>URL:</strong></p>
                   <code class="small d-block text-break">${url}</code>
                 </div>
-                <div class="col-md-6">
+                <div class="col-12 col-md-6">
                   <p class="mb-1"><strong>Pending Updates:</strong> ${pendingCount}</p>
                   <p class="mb-1"><strong>Last Error:</strong> ${lastErrorDate}</p>
                   <p class="mb-0 text-danger small">${lastErrorMessage !== 'None' ? lastErrorMessage : ''}</p>

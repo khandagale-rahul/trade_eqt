@@ -1,6 +1,8 @@
 - content_for :title, "New Trading Day Exception"
 
-.card
-  .card-header
-    %h1 New Trading Day Exception
-  = render "form", trading_day: @trading_day
+.content
+  .container-fluid
+    .card
+      .card-header.py-2
+        %h3.card-title.mb-0 New Trading Day Exception
+      = render "form", trading_day: @trading_day

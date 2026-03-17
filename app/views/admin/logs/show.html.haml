@@ -1,36 +1,32 @@
 - content_for :title, "#{@job_name.titleize} - Job Logs"
 
-.container-fluid
-  .row
-    .col-12
-      .card
-        .card-header
-          %h3.card-title
+.content
+  .container-fluid
+    .card
+      .card-header.py-2
+        .d-flex.justify-content-between.align-items-center
+          %h3.card-title.mb-0
             %i.bi.bi-file-text.me-2
             = @job_name.split("/").last.titleize
             - if @job_name.include?("/")
-              %small.text-muted
+              %small.text-muted.ms-1
                 = "(#{@job_name.split('/')[0..-2].join('/').titleize})"
-          .card-tools
-            = link_to admin_logs_path, class: "btn btn-sm btn-secondary me-2" do
+          .d-flex.gap-2
+            = link_to admin_logs_path, class: "btn btn-sm btn-secondary", title: "Back to List" do
               %i.bi.bi-arrow-left
-              Back to List
-            = link_to download_admin_log_path(@job_name), class: "btn btn-sm btn-primary", data: { turbo: false } do
+              .d-none.d-md-inline-flex.ms-1 Back
+            = link_to download_admin_log_path(@job_name), class: "btn btn-sm btn-primary", data: { turbo: false }, title: "Download Log" do
               %i.bi.bi-download
-              Download Log
-          %br
-          %hr
-          = render "file_info"
+              .d-none.d-md-inline-flex.ms-1 Download
 
-        .card-body
-          .my-3
-            = render "search_form"
-          %hr
-          .my-3
-            .form-check.form-switch.float-end
-              %input.form-check-input#autoRefresh{type: "checkbox"}
-              %label.form-check-label{for: "autoRefresh"}
-                Auto-refresh every 5 seconds
+      .card-body
+        = render "file_info"
+        %hr
+        .mb-3
+          = render "search_form"
+        %hr
+        .mb-3
+          .d-flex.flex-wrap.justify-content-between.align-items-center.gap-2
             %small.text-muted
               Showing
               = @log_content.size
@@ -39,16 +35,20 @@
                 matching "#{@search_query}"
               - elsif @level_filter.present?
                 with level #{@level_filter}
+            .form-check.form-switch.mb-0
+              %input.form-check-input#autoRefresh{type: "checkbox"}
+              %label.form-check-label{for: "autoRefresh"}
+                Auto-refresh (5s)
 
-          .log-viewer.bg-dark.text-white.p-3{style: "max-height: 600px; overflow-y: auto; font-family: 'Courier New', monospace; font-size: 0.875rem;"}
-            - if @log_content.empty?
-              .text-center.text-muted.py-5
-                %i.bi.bi-inbox.display-4.d-block.mb-2
-                %p No log entries found
-            - else
-              - @log_content.each do |line|
-                .log-line{class: log_line_class(line)}
-                  = line
+        .log-viewer.bg-dark.text-white.p-3{style: "max-height: 60vh; overflow-y: auto; font-family: 'Courier New', monospace; font-size: 0.8rem;"}
+          - if @log_content.empty?
+            .text-center.text-muted.py-5
+              %i.bi.bi-inbox.display-4.d-block.mb-2
+              %p No log entries found
+          - else
+            - @log_content.each do |line|
+              .log-line{class: log_line_class(line)}
+                = line
 
 :css
   .log-viewer {

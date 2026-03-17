@@ -1,18 +1,17 @@
-= form_with url: admin_log_path(@job_name), method: :get, class: "row g-3 mb-3" do |f|
+= form_with url: admin_log_path(@job_name), method: :get, class: "mb-3" do |f|
   = hidden_field_tag :active_tab, params[:active_tab]
-  .row.mb-3
-    .col-md-3
-      %label.form-label Lines to Show
-      = select_tag :lines, options_for_select([["Last 100", 100], ["Last 500", 500], ["Last 1,000", 1000], ["Last 5,000", 5000], ["Last 10,000", 10000]], @lines), class: "form-select"
-    .col-md-3
-      %label.form-label Filter by Level
-      = select_tag :level, options_for_select([["All Levels", ""], ["ERROR", "ERROR"], ["WARN", "WARN"], ["INFO", "INFO"], ["DEBUG", "DEBUG"]], @level_filter), class: "form-select"
-    .col-md-4
-      %label.form-label Search
-      = text_field_tag :search, @search_query, class: "form-control", placeholder: "Search logs..."
-  .row.my-1
-    .col-md-2.d-flex
-      = submit_tag "Apply", class: "btn btn-primary w-100"
-    .col-md-2.d-flex
-      = link_to admin_log_path(@job_name, active_tab: @active_tab), class: "btn btn-info w-100" do
+  .row.g-2
+    .col-6.col-md-3
+      %label.form-label.small Lines to Show
+      = select_tag :lines, options_for_select([["Last 100", 100], ["Last 500", 500], ["Last 1,000", 1000], ["Last 5,000", 5000], ["Last 10,000", 10000]], @lines), class: "form-select form-select-sm"
+    .col-6.col-md-3
+      %label.form-label.small Filter by Level
+      = select_tag :level, options_for_select([["All Levels", ""], ["ERROR", "ERROR"], ["WARN", "WARN"], ["INFO", "INFO"], ["DEBUG", "DEBUG"]], @level_filter), class: "form-select form-select-sm"
+    .col-12.col-md-4
+      %label.form-label.small Search
+      = text_field_tag :search, @search_query, class: "form-control form-control-sm", placeholder: "Search logs..."
+    .col-6.col-md-1.d-flex.align-items-end
+      = submit_tag "Apply", class: "btn btn-primary btn-sm w-100"
+    .col-6.col-md-1.d-flex.align-items-end
+      = link_to admin_log_path(@job_name, active_tab: @active_tab), class: "btn btn-info btn-sm w-100" do
         Reset
