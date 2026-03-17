@@ -20,12 +20,12 @@
     = yield :head
     = stylesheet_link_tag :app, "data-turbo-track": "reload"
     = javascript_importmap_tags
-  %body.layout-fixed.sidebar-expand-lg.sidebar-mini.bg-body-tertiary
+  %body.layout-fixed.sidebar-expand-lg.sidebar-mini
     .app-wrapper
       - if current_user.present?
         = render 'layouts/application/header'
         = render 'layouts/application/sidebar'
-        %main.app-main.py-2.px-md-2.py-md-3
+        %main.app-main.py-2.px-md-2.py-md-3.border.shadow
           .container-fluid
             = render 'layouts/application/flash'
-          = yield
+            = yield

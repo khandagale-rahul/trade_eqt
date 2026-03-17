@@ -223,3 +223,30 @@ dialog.modal-dialog .modal-footer {
   }
 }
 
+/* Layout card styling */
+.app-header {
+  margin: 0.75rem;
+  border-radius: 0.75rem;
+  box-shadow: 0 0.25rem 1rem rgba(0, 0, 0, 0.15) !important;
+}
+
+.app-sidebar {
+  margin: 0.75rem;
+  border-radius: 0.75rem;
+  height: calc(100vh - 1.5rem);
+  overflow: hidden;
+  box-shadow: 0 0.25rem 1rem rgba(0, 0, 0, 0.15) !important;
+}
+
+.strategy-action-btn {
+  width: 120px;
+  text-align: center;
+}
+
+.app-main {
+  margin: 0.75rem;
+  border-radius: 0.75rem;
+  box-shadow: 0 0.25rem 1rem rgba(0, 0, 0, 0.15) !important;
+  background-color: var(--bs-body-bg);
+}
+

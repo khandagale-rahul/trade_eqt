@@ -1,63 +1,67 @@
 - content_for :title, "Strategies"
 
-.content
-  .container-fluid
-    .card
-      .card-header
-        .d-flex.justify-content-between.align-items-center
-          %h1 Strategies
-          = link_to new_strategy_path, class: "btn btn-primary" do
-            %i.fas.fa-plus
-            .d-none.d-md-inline-flex.ms-2
-              New Strategy
-      .card-body
-        - if @strategies.empty?
-          %p No strategies found.
-        - else
-          .table-responsive
-            %table.table.table-hover
-              %thead
-                %tr
-                  %th Name
-                  %th.d-none.d-md-table-cell Description
-                  %th Status
-                  %th Today's Execution
-                  %th Actions
-              %tbody
-                - @strategies.each do |strategy|
-                  %tr
-                    %td= link_to strategy.name, strategy, class: "text-decoration-none"
-                    %td.d-none.d-md-table-cell{style: "white-space: normal; word-wrap: break-word; max-width: 400px;"}
-                      = strategy.description.present? ? truncate(strategy.description, length: 100) : "-"
-                    %td
-                      = render 'status', strategy: strategy
-                    %td
-                      %div{"data-controller": "modal", "data-modal-frame-url-value": todays_execution_strategy_path(strategy)}
-                        %button.btn.btn-sm.btn-outline-info{"data-action": "modal#open", type: "button"}
-                          %i.fas.fa-chart-line.me-1
-                          View
-                        %dialog.modal-dialog.modal-xl{"data-modal-target": "dialog", "data-action": "click->modal#clickOutside"}
-                          .modal-content
-                            .modal-header
-                              %h5.modal-title= "#{strategy.name} — Today's Execution"
-                              %button.btn-close{"data-action": "modal#close", "aria-label": "Close", type: "button"}
-                            .modal-body
-                              %turbo-frame{id: "todays_execution_#{strategy.id}", "data-modal-target": "frame"}
-                                .text-center.py-4
-                                  .spinner-border.text-secondary{role: "status"}
-                                    %span.visually-hidden Loading...
-                    %td
-                      .d-flex.flex-wrap.gap-1
-                        - if strategy.may_go_simulation?
-                          = button_to deploy_strategy_path(strategy, mode: "simulation"), method: :patch, class: "btn btn-sm btn-warning", title: "Move to Simulation mode", data: { turbo_confirm: "Move this strategy to Simulation mode?" } do
-                            %i.fas.fa-flask
-                        - if strategy.may_go_live?
-                          = button_to deploy_strategy_path(strategy, mode: "live"), method: :patch, class: "btn btn-sm btn-success", title: "Go Live", data: { turbo_confirm: "Go Live with this strategy? It will start placing real orders." } do
-                            %i.fas.fa-bolt
-                        - if strategy.may_deactivate?
-                          = button_to deactivate_strategy_path(strategy), method: :patch, class: "btn btn-sm btn-secondary", title: "Deactivate", data: { turbo_confirm: "Deactivate this strategy? It will stop executing." } do
-                            %i.fas.fa-stop
-                        = link_to edit_strategy_path(strategy), class: "btn btn-sm btn-warning" do
-                          %i.fas.fa-edit
-                        = button_to strategy, method: :delete, class: "btn btn-sm btn-danger", form: { style: "display: inline-block;" }, data: { turbo_confirm: "Delete this strategy? This action cannot be undone." } do
-                          %i.fas.fa-trash
+.card.bg-body-secondary.mb-3
+  .card-body.py-2
+    .d-flex.justify-content-between.align-items-center
+      %h3.mb-0 Strategies
+      = link_to new_strategy_path, class: "btn btn-sm btn-primary" do
+        %i.fas.fa-plus
+        .d-none.d-md-inline-flex.ms-2
+          New Strategy
+
+- if @strategies.empty?
+  .text-center.py-5
+    %i.fas.fa-layer-group.fa-3x.text-muted.mb-3
+    %p.text-muted.mb-0 No strategies found.
+- else
+  .row.g-3
+    - @strategies.each do |strategy|
+      .col-12
+        .card.bg-body-tertiary
+          .card-body
+            .row.align-items-start.align-items-md-center.g-2
+              .col-12.col-md-3.d-flex.flex-column.justify-content-center
+                %h5.mb-1= link_to strategy.name, strategy, class: "text-decoration-none"
+                %p.mb-0.text-muted.small= strategy.description.present? ? truncate(strategy.description, length: 80) : "—"
+                %p.mt-3.mb-0.text-muted.small
+                  Created At:
+                  = strategy.created_at.strftime("%b %d, %Y")
+              .col-12.col-md-3.d-flex.flex-column.align-items-start.align-items-md-center.justify-content-center
+                = render 'status', strategy: strategy
+                %div.mt-2{"data-controller": "modal", "data-modal-frame-url-value": todays_execution_strategy_path(strategy)}
+                  %button.btn.btn-sm.btn-outline-info{"data-action": "modal#open", type: "button"}
+                    %i.fas.fa-chart-line.me-1
+                    View Today's Execution
+                  %dialog.modal-dialog.modal-xl{"data-modal-target": "dialog", "data-action": "click->modal#clickOutside"}
+                    .modal-content
+                      .modal-header
+                        %h5.modal-title= "#{strategy.name} — Today's Execution"
+                        %button.btn-close{"data-action": "modal#close", "aria-label": "Close", type: "button"}
+                      .modal-body
+                        %turbo-frame{id: "todays_execution_#{strategy.id}", "data-modal-target": "frame"}
+                          .text-center.py-4
+                            .spinner-border.text-secondary{role: "status"}
+                              %span.visually-hidden Loading...
+              .col-12.col-md-3.d-flex.flex-column.justify-content-center
+                .d-flex.flex-row.flex-wrap.flex-md-column.align-items-md-center.gap-2
+                  - if strategy.may_go_simulation?
+                    = link_to deploy_strategy_path(strategy, mode: "simulation"), method: :patch, class: "btn btn-sm btn-warning strategy-action-btn", title: "Move to Simulation mode", data: { turbo_confirm: "Move this strategy to Simulation mode?" } do
+                      %i.fas.fa-flask.me-1
+                      Simulation
+                  - if strategy.may_go_live?
+                    = link_to deploy_strategy_path(strategy, mode: "live"), method: :patch, class: "btn btn-sm btn-success strategy-action-btn", title: "Go Live", data: { turbo_confirm: "Go Live with this strategy? It will start placing real orders." } do
+                      %i.fas.fa-bolt.me-1
+                      Go Live
+                  - if strategy.may_deactivate?
+                    = link_to deactivate_strategy_path(strategy), method: :patch, class: "btn btn-sm btn-secondary strategy-action-btn", title: "Deactivate", data: { turbo_confirm: "Deactivate this strategy? It will stop executing." } do
+                      %i.fas.fa-stop.me-1
+                      Deactivate
+                  = link_to edit_strategy_path(strategy), class: "btn btn-sm btn-outline-warning strategy-action-btn" do
+                    %i.fas.fa-edit.me-1
+                    Edit
+                  = link_to strategy, method: :delete, class: "btn btn-sm btn-danger strategy-action-btn", data: { turbo_confirm: "Delete this strategy? This action cannot be undone." } do
+                    %i.fas.fa-trash.me-1
+                    Delete
+              .col-md-3.d-none.d-md-flex.flex-column.align-items-center.justify-content-center.h-100.text-muted
+                %i.fas.fa-chart-bar.fa-2x.mb-2.opacity-25
+                %small.text-center PnL coming soon

@@ -1,61 +1,59 @@
 - content_for :title, "Trading Days - #{@year}"
 
-.content
-  .container-fluid
-    .card
-      .card-header.py-2
-        .d-flex.justify-content-between.align-items-center
-          %h3.card-title.mb-0 Trading Day Exceptions
-          .d-flex.gap-2
-            = link_to calendar_admin_trading_days_path(year: @year), class: "btn btn-secondary" do
-              %i.fas.fa-calendar
-              .d-none.d-md-inline-flex.ms-2 Calendar View
-            = link_to new_admin_trading_day_path, class: "btn btn-primary" do
-              %i.fas.fa-plus
-              .d-none.d-md-inline-flex.ms-2 Add Exception
+.card
+  .card-header.py-2
+    .d-flex.justify-content-between.align-items-center
+      %h3.card-title.mb-0 Trading Day Exceptions
+      .d-flex.gap-2
+        = link_to calendar_admin_trading_days_path(year: @year), class: "btn btn-secondary" do
+          %i.fas.fa-calendar
+          .d-none.d-md-inline-flex.ms-2 Calendar View
+        = link_to new_admin_trading_day_path, class: "btn btn-primary" do
+          %i.fas.fa-plus
+          .d-none.d-md-inline-flex.ms-2 Add Exception
 
-      .card-body
-        .d-flex.justify-content-between.align-items-center.mb-4
-          = link_to "← #{@year - 1}", admin_trading_days_path(year: @year - 1), class: "btn btn-sm btn-outline-secondary"
-          %h4.mb-0= @year
-          = link_to "#{@year + 1} →", admin_trading_days_path(year: @year + 1), class: "btn btn-sm btn-outline-secondary"
+  .card-body
+    .d-flex.justify-content-between.align-items-center.mb-4
+      = link_to "← #{@year - 1}", admin_trading_days_path(year: @year - 1), class: "btn btn-sm btn-outline-secondary"
+      %h4.mb-0= @year
+      = link_to "#{@year + 1} →", admin_trading_days_path(year: @year + 1), class: "btn btn-sm btn-outline-secondary"
 
-        - if @trading_days.empty?
-          .alert.alert-info
-            %i.fas.fa-info-circle.me-2
-            No exceptions for #{@year}. Visit
-            = link_to "the calendar", calendar_admin_trading_days_path(year: @year), class: "alert-link"
-            to add exceptions.
-        - else
-          .table-responsive
-            %table.table.table-striped.table-bordered.table-hover.mb-0
-              %thead
-                %tr
-                  %th Date
-                  %th.d-none.d-md-table-cell Day
-                  %th Status
-                  %th.d-none.d-md-table-cell Category
-                  %th.d-none.d-lg-table-cell Description
-                  %th Actions
-              %tbody
-                - @trading_days.each do |td|
-                  %tr
-                    %td= td.date.strftime("%b %d, %Y")
-                    %td.d-none.d-md-table-cell= td.date.strftime("%A")
-                    %td
-                      - if td.active?
-                        %span.badge.bg-success Active
-                      - else
-                        %span.badge.bg-danger Inactive
-                    %td.d-none.d-md-table-cell
-                      %span.badge.bg-info= td.category.humanize
-                    %td.d-none.d-lg-table-cell= td.description
-                    %td
-                      .d-flex.flex-wrap.gap-1
-                        = button_to toggle_exception_admin_trading_day_path(td), method: :patch, class: "btn btn-sm btn-primary", title: "Toggle", data: { turbo_confirm: "Toggle status for #{td.date.strftime('%b %d, %Y')}?" } do
-                          %i.fas.fa-exchange-alt
-                          .d-none.d-md-inline-flex.ms-1 Toggle
-                        = link_to edit_admin_trading_day_path(td), class: "btn btn-sm btn-warning", title: "Edit" do
-                          %i.fas.fa-edit
-                        = button_to admin_trading_day_path(td), method: :delete, class: "btn btn-sm btn-danger", title: "Delete", data: { turbo_confirm: "Remove this exception? The day will revert to default behavior." } do
-                          %i.fas.fa-trash
+    - if @trading_days.empty?
+      .alert.alert-info
+        %i.fas.fa-info-circle.me-2
+        No exceptions for #{@year}. Visit
+        = link_to "the calendar", calendar_admin_trading_days_path(year: @year), class: "alert-link"
+        to add exceptions.
+    - else
+      .table-responsive
+        %table.table.table-striped.table-bordered.table-hover.mb-0
+          %thead
+            %tr
+              %th Date
+              %th.d-none.d-md-table-cell Day
+              %th Status
+              %th.d-none.d-md-table-cell Category
+              %th.d-none.d-lg-table-cell Description
+              %th Actions
+          %tbody
+            - @trading_days.each do |td|
+              %tr
+                %td= td.date.strftime("%b %d, %Y")
+                %td.d-none.d-md-table-cell= td.date.strftime("%A")
+                %td
+                  - if td.active?
+                    %span.badge.bg-success Active
+                  - else
+                    %span.badge.bg-danger Inactive
+                %td.d-none.d-md-table-cell
+                  %span.badge.bg-info= td.category.humanize
+                %td.d-none.d-lg-table-cell= td.description
+                %td
+                  .d-flex.flex-wrap.gap-1
+                    = button_to toggle_exception_admin_trading_day_path(td), method: :patch, class: "btn btn-sm btn-primary", title: "Toggle", data: { turbo_confirm: "Toggle status for #{td.date.strftime('%b %d, %Y')}?" } do
+                      %i.fas.fa-exchange-alt
+                      .d-none.d-md-inline-flex.ms-1 Toggle
+                    = link_to edit_admin_trading_day_path(td), class: "btn btn-sm btn-warning", title: "Edit" do
+                      %i.fas.fa-edit
+                    = button_to admin_trading_day_path(td), method: :delete, class: "btn btn-sm btn-danger", title: "Delete", data: { turbo_confirm: "Remove this exception? The day will revert to default behavior." } do
+                      %i.fas.fa-trash
