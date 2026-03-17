@@ -1,24 +1,33 @@
 %div{id: dom_id(api_configuration)}
-  %table.table.table-striped.table-bordered
-    %tbody
-      %tr
-        %th API Name
-        %td= api_configuration.api_name&.humanize
-      %tr
-        %th API Key
-        %td= api_configuration.api_key
-      %tr
-        %th API Secret
-        %td= api_configuration.api_secret
-      %tr
-        %th Redirect URI
-        %td= api_configuration.generate_redirect_url
-      %tr
-        %th Postback URL
-        %td= api_configuration.generate_postback_url
-      %tr
-        %th Created At
-        %td= l(api_configuration.created_at, format: :short)
-      %tr
-        %th Updated At
-        %td= l(api_configuration.updated_at, format: :short)
+  .table-responsive
+    %table.table.table-striped.table-bordered.mb-0
+      %tbody
+        %tr
+          %th.text-nowrap API Name
+          %td= api_configuration.api_name&.humanize
+        %tr
+          %th.text-nowrap API Key
+          %td
+            .input-group{data: {controller: "password-toggle"}}
+              %input.form-control.form-control-sm{type: "password", value: api_configuration.api_key, readonly: true, data: {password_toggle_target: "field"}}
+              %button.btn.btn-outline-secondary.btn-sm{type: "button", data: {action: "password-toggle#toggle"}}
+                %i.bi.bi-eye{data: {password_toggle_target: "icon"}}
+        %tr
+          %th.text-nowrap API Secret
+          %td
+            .input-group{data: {controller: "password-toggle"}}
+              %input.form-control.form-control-sm{type: "password", value: api_configuration.api_secret, readonly: true, data: {password_toggle_target: "field"}}
+              %button.btn.btn-outline-secondary.btn-sm{type: "button", data: {action: "password-toggle#toggle"}}
+                %i.bi.bi-eye{data: {password_toggle_target: "icon"}}
+        %tr
+          %th.text-nowrap Redirect URI
+          %td.text-break= api_configuration.generate_redirect_url
+        %tr
+          %th.text-nowrap Postback URL
+          %td.text-break= api_configuration.generate_postback_url
+        %tr
+          %th.text-nowrap Authorized At
+          %td= l(api_configuration.oauth_authorized_at, format: :long)
+        %tr
+          %th.text-nowrap Token Expires At
+          %td= l(api_configuration.token_expires_at, format: :long)
