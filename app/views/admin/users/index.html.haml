@@ -1,49 +1,47 @@
 - content_for :title, "Users"
 
-.content
-  .container-fluid
-    .card
-      .card-header.py-2
-        .d-flex.justify-content-between.align-items-center
-          %h3.card-title.mb-0 Users
-          = link_to new_admin_user_path, class: "btn btn-primary" do
-            %i.fas.fa-plus
-            .d-none.d-md-inline-flex.ms-2 New User
-      .card-body
-        - if @users.empty?
-          .text-center.text-muted.py-5
-            %p No users found.
-        - else
-          .table-responsive
-            %table.table.table-striped.table-bordered.table-hover.mb-0
-              %thead
-                %tr
-                  %th Name
-                  %th Email
-                  %th.d-none.d-md-table-cell Status
-                  %th.d-none.d-md-table-cell Created
-                  %th Actions
-              %tbody
-                - @users.each do |user|
-                  %tr
-                    %td= user.full_name
-                    %td.text-break= user.email_address
-                    %td.d-none.d-md-table-cell
-                      - if user.active?
-                        %span.badge.bg-success Active
-                      - else
-                        %span.badge.bg-secondary Inactive
-                    %td.d-none.d-md-table-cell= user.created_at.strftime("%b %d, %Y")
-                    %td
-                      .d-flex.flex-wrap.gap-1
-                        = link_to edit_admin_user_path(user), class: "btn btn-sm btn-warning", title: "Edit" do
-                          %i.fas.fa-edit
-                          .d-none.d-md-inline-flex.ms-1 Edit
-                        - if user.active?
-                          = link_to deactivate_admin_user_path(user), data: { turbo_method: :patch, turbo_confirm: "Are you sure you want to deactivate this user?" }, class: "btn btn-sm btn-danger", title: "Deactivate" do
-                            %i.fas.fa-ban
-                            .d-none.d-md-inline-flex.ms-1 Deactivate
-                        - else
-                          = link_to activate_admin_user_path(user), data: { turbo_method: :patch }, class: "btn btn-sm btn-success", title: "Activate" do
-                            %i.fas.fa-check
-                            .d-none.d-md-inline-flex.ms-1 Activate
+.card
+  .card-header.py-2
+    .d-flex.justify-content-between.align-items-center
+      %h3.card-title.mb-0 Users
+      = link_to new_admin_user_path, class: "btn btn-primary" do
+        %i.fas.fa-plus
+        .d-none.d-md-inline-flex.ms-2 New User
+  .card-body
+    - if @users.empty?
+      .text-center.text-muted.py-5
+        %p No users found.
+    - else
+      .table-responsive
+        %table.table.table-striped.table-bordered.table-hover.mb-0
+          %thead
+            %tr
+              %th Name
+              %th Email
+              %th.d-none.d-md-table-cell Status
+              %th.d-none.d-md-table-cell Created
+              %th Actions
+          %tbody
+            - @users.each do |user|
+              %tr
+                %td= user.full_name
+                %td.text-break= user.email_address
+                %td.d-none.d-md-table-cell
+                  - if user.active?
+                    %span.badge.bg-success Active
+                  - else
+                    %span.badge.bg-secondary Inactive
+                %td.d-none.d-md-table-cell= user.created_at.strftime("%b %d, %Y")
+                %td
+                  .d-flex.flex-wrap.gap-1
+                    = link_to edit_admin_user_path(user), class: "btn btn-sm btn-warning", title: "Edit" do
+                      %i.fas.fa-edit
+                      .d-none.d-md-inline-flex.ms-1 Edit
+                    - if user.active?
+                      = link_to deactivate_admin_user_path(user), data: { turbo_method: :patch, turbo_confirm: "Are you sure you want to deactivate this user?" }, class: "btn btn-sm btn-danger", title: "Deactivate" do
+                        %i.fas.fa-ban
+                        .d-none.d-md-inline-flex.ms-1 Deactivate
+                    - else
+                      = link_to activate_admin_user_path(user), data: { turbo_method: :patch }, class: "btn btn-sm btn-success", title: "Activate" do
+                        %i.fas.fa-check
+                        .d-none.d-md-inline-flex.ms-1 Activate

@@ -1,10 +1,8 @@
 - content_for :title, "New strategy"
 
-.content
-  .container-fluid
-    = render "form", strategy: @strategy, title: "New strategy"
+= render "form", strategy: @strategy, title: "New strategy"
 
-    .d-flex.justify-content-end.mt-3
-      = link_to strategies_path, class: "btn btn-secondary" do
-        %i.fas.fa-arrow-left.me-1
-        Back to Strategies
+.d-flex.justify-content-end.mt-3
+  = link_to strategies_path, class: "btn btn-secondary" do
+    %i.fas.fa-arrow-left.me-1
+    Back to Strategies

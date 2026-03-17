@@ -1,8 +1,6 @@
 - content_for :title, "Dashboard"
 
-.content
-  .container-fluid
-    - if current_user.admin?
-      = render "admin_dashboard"
-    - else
-      = render "user_dashboard"
+- if current_user.admin?
+  = render "admin_dashboard"
+- else
+  = render "user_dashboard"

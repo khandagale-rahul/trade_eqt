@@ -1,24 +1,21 @@
 - content_for :title, "Settings"
 
-.container-fluid
-  .row
-    .col-12
-      .card
-        .card-header
-          %h3.card-title Settings
-        .card-body
-          .page-tabs
-            = link_to settings_path, class: "page-tab #{'active' if @active_tab == 'profile'}", data: { turbo_action: "replace" } do
-              %i.bi.bi-person.me-2
-              Profile
-            = link_to settings_path(tab: "notification"), class: "page-tab #{'active' if @active_tab == 'notification'}", data: { turbo_action: "replace" } do
-              %i.bi.bi-bell.me-2
-              Notification
-          .tab-panel{ id: "profile-panel", class: ('active' if @active_tab == 'profile') }
-            - if @active_tab == 'profile'
-              .px-2
-                = render "profile"
-          .tab-panel{ id: "notification-panel", class: ('active' if @active_tab == 'notification') }
-            - if @active_tab == 'notification'
-              .px-2
-                = render "notification"
+.card
+  .card-header
+    %h3.card-title Settings
+  .card-body
+    .page-tabs
+      = link_to settings_path, class: "page-tab #{'active' if @active_tab == 'profile'}", data: { turbo_action: "replace" } do
+        %i.bi.bi-person.me-2
+        Profile
+      = link_to settings_path(tab: "notification"), class: "page-tab #{'active' if @active_tab == 'notification'}", data: { turbo_action: "replace" } do
+        %i.bi.bi-bell.me-2
+        Notification
+    .tab-panel{ id: "profile-panel", class: ('active' if @active_tab == 'profile') }
+      - if @active_tab == 'profile'
+        .px-2
+          = render "profile"
+    .tab-panel{ id: "notification-panel", class: ('active' if @active_tab == 'notification') }
+      - if @active_tab == 'notification'
+        .px-2
+          = render "notification"

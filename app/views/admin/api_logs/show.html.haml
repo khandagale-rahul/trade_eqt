@@ -1,150 +1,148 @@
 - content_for :title, "API Log Detail"
 
-.content
-  .container-fluid
-    .card
-      .card-header.py-2
-        .d-flex.justify-content-between.align-items-center.flex-wrap.gap-2
-          .d-flex.align-items-center.flex-wrap.gap-1
-            %h3.card-title.mb-0
-              %i.bi.bi-journal-text.me-2
-              API Log Detail
-            %span.badge.ms-1{class: level_badge_class(@api_log.log_level)}
-              = @api_log.log_level
-            %span.badge.ms-1{class: @api_log.direction == "incoming" ? "bg-info" : "bg-secondary"}
-              = @api_log.direction
-          .d-flex.align-items-center.gap-2.flex-wrap
-            %small.text-muted.text-nowrap
-              = @api_log.created_at&.strftime("%Y-%m-%d %H:%M:%S")
-            %small.fw-bold.text-danger.text-nowrap
-              Expires: #{@api_log.expires_at&.strftime("%Y-%m-%d")}
-            = link_to admin_api_logs_path, class: "btn btn-sm btn-secondary", title: "Back to API Logs" do
-              %i.bi.bi-arrow-left
-              .d-none.d-md-inline-flex.ms-1 Back
+.card
+  .card-header.py-2
+    .d-flex.justify-content-between.align-items-center.flex-wrap.gap-2
+      .d-flex.align-items-center.flex-wrap.gap-1
+        %h3.card-title.mb-0
+          %i.bi.bi-journal-text.me-2
+          API Log Detail
+        %span.badge.ms-1{class: level_badge_class(@api_log.log_level)}
+          = @api_log.log_level
+        %span.badge.ms-1{class: @api_log.direction == "incoming" ? "bg-info" : "bg-secondary"}
+          = @api_log.direction
+      .d-flex.align-items-center.gap-2.flex-wrap
+        %small.text-muted.text-nowrap
+          = @api_log.created_at&.strftime("%Y-%m-%d %H:%M:%S")
+        %small.fw-bold.text-danger.text-nowrap
+          Expires: #{@api_log.expires_at&.strftime("%Y-%m-%d")}
+        = link_to admin_api_logs_path, class: "btn btn-sm btn-secondary", title: "Back to API Logs" do
+          %i.bi.bi-arrow-left
+          .d-none.d-md-inline-flex.ms-1 Back
 
+  .card-body
+    .card.mb-3
       .card-body
-        .card.mb-3
-          .card-body
-            .row
-              .col-md-6
-                %h5 Request Info
-                %table.table.table-sm
-                  %tbody
-                    %tr
-                      %th.w-25 Endpoint
-                      %td= @api_log.endpoint
-                    %tr
-                      %th Method
-                      %td= @api_log.request_method
-                    %tr
-                      %th URL
-                      %td
-                        %code.text-break= @api_log.request_url
-                    %tr
-                      %th Requested At
-                      %td= @api_log.requested_at&.strftime("%Y-%m-%d %H:%M:%S.%L")
-                    %tr
-                      %th Duration
-                      %td= "#{@api_log.duration_ms&.round(2)}ms"
-                    %tr
-                      %th Status
-                      %td
-                        - if @api_log.response_status.present?
-                          %span.badge{class: status_badge_class(@api_log.response_status)}
-                            = @api_log.response_status
-
-              .col-md-6
-                %h5 Domain Info
-                %table.table.table-sm
-                  %tbody
-                    %tr
-                      %th.w-25 User
-                      %td
-                        - if @user
-                          = "#{@user.email_address} (ID: #{@user.id})"
-                        - elsif @api_log.user_id.present?
-                          = "ID: #{@api_log.user_id}"
-                    %tr
-                      %th Strategy
-                      %td
-                        - if @strategy
-                          = "#{@strategy.name} (ID: #{@strategy.id})"
-                        - elsif @api_log.strategy_id.present?
-                          = "ID: #{@api_log.strategy_id}"
-                    %tr
-                      %th Order
-                      %td
-                        - if @order
-                          = "#{@order.instrument&.symbol} #{@order.transaction_type} (ID: #{@order.id})"
-                        - elsif @api_log.order_id.present?
-                          = "ID: #{@api_log.order_id}"
-                    %tr
-                      %th API Config
-                      %td= @api_log.api_config_id
-                    %tr
-                      %th Correlation ID
-                      %td
-                        - if @api_log.correlation_id.present?
-                          %code.text-break= @api_log.correlation_id
-                    %tr
-                      %th Job ID
-                      %td
-                        - if @api_log.job_id.present?
-                          %code.text-break= @api_log.job_id
-                    - if @api_log.ip_address.present?
-                      %tr
-                        %th IP Address
-                        %td= @api_log.ip_address
-
-        - if @api_log.error_class.present?
-          .card.mb-3
-            .card-body
-              .alert.alert-danger.mb-0
-                %strong Error:
-                = @api_log.error_class
-                \-
-                = @api_log.error_message
-
-        .card.mb-3
-          .card-body
-            .row
-              .col-md-6.mb-3.mb-md-0
-                %div{"data-controller" => "dropdown"}
-                  %h5
-                    Request Headers
-                    %button.btn.btn-sm.btn-outline-secondary.ms-2.dropdown-toggle{"data-action" => "click->dropdown#toggle"}
-                      %i.bi.bi-chevron-down
-                  #request-headers.collapse{"data-dropdown-target" => "menu", style: "right: 0; left: auto;"}
-                    %pre.bg-light.p-3.rounded{style: "overflow-x: auto;"}
-                      %code= JSON.pretty_generate(@api_log.request_headers) rescue @api_log.request_headers.to_s
-
-              .col-md-6
-                %div{"data-controller" => "dropdown"}
-                  %h5
-                    Response Headers
-                    %button.btn.btn-sm.btn-outline-secondary.ms-2.dropdown-toggle{"data-action" => "click->dropdown#toggle"}
-                      %i.bi.bi-chevron-down
-                  #response-headers.collapse{"data-dropdown-target" => "menu", style: "right: 0; left: auto;"}
-                    %pre.bg-light.p-3.rounded{style: "overflow-x: auto;"}
-                      %code= JSON.pretty_generate(@api_log.response_headers) rescue @api_log.response_headers.to_s
-
-        %hr
-        .row.mt-3
-          .col-md-6.mb-3.mb-md-0
-            %h5 Request Body
-            %pre.bg-light.p-3.rounded{style: "max-height: 400px; overflow-y: auto; overflow-x: auto;"}
-              %code= JSON.pretty_generate(@api_log.request_body) rescue @api_log.request_body.to_s
+        .row
+          .col-md-6
+            %h5 Request Info
+            %table.table.table-sm
+              %tbody
+                %tr
+                  %th.w-25 Endpoint
+                  %td= @api_log.endpoint
+                %tr
+                  %th Method
+                  %td= @api_log.request_method
+                %tr
+                  %th URL
+                  %td
+                    %code.text-break= @api_log.request_url
+                %tr
+                  %th Requested At
+                  %td= @api_log.requested_at&.strftime("%Y-%m-%d %H:%M:%S.%L")
+                %tr
+                  %th Duration
+                  %td= "#{@api_log.duration_ms&.round(2)}ms"
+                %tr
+                  %th Status
+                  %td
+                    - if @api_log.response_status.present?
+                      %span.badge{class: status_badge_class(@api_log.response_status)}
+                        = @api_log.response_status
 
           .col-md-6
-            %h5 Response Body
-            %pre.bg-light.p-3.rounded{style: "max-height: 400px; overflow-y: auto; overflow-x: auto;"}
-              - begin
-                %code= JSON.pretty_generate(JSON.parse(@api_log.response_body))
-              - rescue
-                %code= @api_log.response_body
+            %h5 Domain Info
+            %table.table.table-sm
+              %tbody
+                %tr
+                  %th.w-25 User
+                  %td
+                    - if @user
+                      = "#{@user.email_address} (ID: #{@user.id})"
+                    - elsif @api_log.user_id.present?
+                      = "ID: #{@api_log.user_id}"
+                %tr
+                  %th Strategy
+                  %td
+                    - if @strategy
+                      = "#{@strategy.name} (ID: #{@strategy.id})"
+                    - elsif @api_log.strategy_id.present?
+                      = "ID: #{@api_log.strategy_id}"
+                %tr
+                  %th Order
+                  %td
+                    - if @order
+                      = "#{@order.instrument&.symbol} #{@order.transaction_type} (ID: #{@order.id})"
+                    - elsif @api_log.order_id.present?
+                      = "ID: #{@api_log.order_id}"
+                %tr
+                  %th API Config
+                  %td= @api_log.api_config_id
+                %tr
+                  %th Correlation ID
+                  %td
+                    - if @api_log.correlation_id.present?
+                      %code.text-break= @api_log.correlation_id
+                %tr
+                  %th Job ID
+                  %td
+                    - if @api_log.job_id.present?
+                      %code.text-break= @api_log.job_id
+                - if @api_log.ip_address.present?
+                  %tr
+                    %th IP Address
+                    %td= @api_log.ip_address
 
-        - if @api_log.tags.present?
-          .mt-3
-            %h5 Tags
-            - @api_log.tags.each do |tag|
-              %span.badge.bg-dark.me-1= tag
+    - if @api_log.error_class.present?
+      .card.mb-3
+        .card-body
+          .alert.alert-danger.mb-0
+            %strong Error:
+            = @api_log.error_class
+            \-
+            = @api_log.error_message
+
+    .card.mb-3
+      .card-body
+        .row
+          .col-md-6.mb-3.mb-md-0
+            %div{"data-controller" => "dropdown"}
+              %h5
+                Request Headers
+                %button.btn.btn-sm.btn-outline-secondary.ms-2.dropdown-toggle{"data-action" => "click->dropdown#toggle"}
+                  %i.bi.bi-chevron-down
+              #request-headers.collapse{"data-dropdown-target" => "menu", style: "right: 0; left: auto;"}
+                %pre.bg-light.p-3.rounded{style: "overflow-x: auto;"}
+                  %code= JSON.pretty_generate(@api_log.request_headers) rescue @api_log.request_headers.to_s
+
+          .col-md-6
+            %div{"data-controller" => "dropdown"}
+              %h5
+                Response Headers
+                %button.btn.btn-sm.btn-outline-secondary.ms-2.dropdown-toggle{"data-action" => "click->dropdown#toggle"}
+                  %i.bi.bi-chevron-down
+              #response-headers.collapse{"data-dropdown-target" => "menu", style: "right: 0; left: auto;"}
+                %pre.bg-light.p-3.rounded{style: "overflow-x: auto;"}
+                  %code= JSON.pretty_generate(@api_log.response_headers) rescue @api_log.response_headers.to_s
+
+    %hr
+    .row.mt-3
+      .col-md-6.mb-3.mb-md-0
+        %h5 Request Body
+        %pre.bg-light.p-3.rounded{style: "max-height: 400px; overflow-y: auto; overflow-x: auto;"}
+          %code= JSON.pretty_generate(@api_log.request_body) rescue @api_log.request_body.to_s
+
+      .col-md-6
+        %h5 Response Body
+        %pre.bg-light.p-3.rounded{style: "max-height: 400px; overflow-y: auto; overflow-x: auto;"}
+          - begin
+            %code= JSON.pretty_generate(JSON.parse(@api_log.response_body))
+          - rescue
+            %code= @api_log.response_body
+
+    - if @api_log.tags.present?
+      .mt-3
+        %h5 Tags
+        - @api_log.tags.each do |tag|
+          %span.badge.bg-dark.me-1= tag

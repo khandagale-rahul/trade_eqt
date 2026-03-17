@@ -1,18 +1,15 @@
 - content_for :title, "Admin Settings"
 
-.container-fluid
-  .row
-    .col-12
-      .card
-        .card-header
-          %h3.card-title Settings
-        .card-body
-          .page-tabs.overflow-auto
-            %button.page-tab.active{"data-tab" => "notification", "type" => "button"}
-              %i.bi.bi-bell.me-2
-              Notifications
-          .tab-panel.active#notification-panel
-            = render "notification"
+.card
+  .card-header
+    %h3.card-title Settings
+  .card-body
+    .page-tabs.overflow-auto
+      %button.page-tab.active{"data-tab" => "notification", "type" => "button"}
+        %i.bi.bi-bell.me-2
+        Notifications
+    .tab-panel.active#notification-panel
+      = render "notification"
 
 = javascript_tag nonce: true do
   :plain
