@@ -8,6 +8,10 @@ Rails.application.configure do
     Bullet.console       = true
     Bullet.rails_logger  = true
     Bullet.add_footer    = true
+
+    # Bullet false positive: has_many :through loads the join model as an intermediary
+    # but the view only accesses the final :instruments association, never :rule_executions_instruments directly
+    Bullet.add_safelist type: :unused_eager_loading, class_name: "RuleExecution", association: :rule_executions_instruments
   end
 
   # Settings specified here will take precedence over those in config/application.rb.

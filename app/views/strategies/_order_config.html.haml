@@ -1,86 +1,95 @@
-.card.card-info.card-outline.mt-4
-  .card-header
+.card.card-info.card-outline
+  .card-header.py-2
     .card-title Order Execution Configuration
     .card-tools
       %small.text-muted Configure before activating the strategy in Simulation or Live mode
   .card-body
+    .card
+      .card-header.py-2.bg-body-tertiary
+        %h6.text-uppercase.text-muted.fw-bold3
+          %i.fas.fa-plug.me-1
+          Broker & Limits
+      .card-body
+        .row
+          .col-md-4.form-group
+            = form.label :api_configuration_id, "Broker API Configuration", class: "form-label"
+            = form.collection_select :api_configuration_id, current_user.api_configurations, :id, :api_name, { include_blank: "Select API Configuration" }, class: "form-control"
+          .col-md-4.form-group.mt-3.mt-md-0
+            = form.label :daily_max_entries, class: "form-label"
+            = form.number_field :daily_max_entry, class: "form-control", placeholder: "e.g. 5", min: 1, max: 100
+            %small.form-text.text-muted Max entry signals per day
 
-    %h6.text-uppercase.text-muted.fw-bold.mb-3
-      %i.fas.fa-plug.me-1
-      Broker & Limits
-    .row
-      .col-md-4.form-group
-        = form.label :api_configuration_id, "Broker API Configuration", class: "form-label"
-        = form.collection_select :api_configuration_id, current_user.api_configurations, :id, :api_name, { include_blank: "Select API Configuration" }, class: "form-control"
-      .col-md-4.form-group
-        = form.label :daily_max_entries, class: "form-label"
-        = form.number_field :daily_max_entry, class: "form-control", placeholder: "e.g. 5", min: 1, max: 100
-        %small.form-text.text-muted Max entry signals per day
+    .card.mt-2
+      .card-header.py-2.bg-body-tertiary
+        %h6.text-uppercase.text-muted.fw-bold
+          %i.fas.fa-exchange-alt.me-1
+          Order Types
+      .card-body
+        .row
+          .col-md-4.form-group
+            = form.label :entry_order_type, "Entry Order Type", class: "form-label"
+            = form.select :entry_order_type, options_for_select(Strategy.entry_order_types.map { |k, v| [k.titleize, k] }, strategy.entry_order_type), { include_blank: "Select type" }, class: "form-control"
+          .col-md-4.form-group.mt-3.mt-md-0
+            = form.label :exit_order_type, "Exit Order Type", class: "form-label"
+            = form.select :exit_order_type, options_for_select(Strategy.exit_order_types.map { |k, v| [k.titleize, k] }, strategy.exit_order_type), { include_blank: "Select type" }, class: "form-control"
+          .col-md-4.form-group.mt-3.mt-md-0
+            = form.label :product_type, "Product Type", class: "form-label"
+            = form.select :product_type, options_for_select(Strategy.product_types.map { |k, v| [k.titleize, k] }, strategy.product_type), { include_blank: "Select type" }, class: "form-control"
 
-    %hr.my-3
+    .card.mt-2
+      .card-header.py-2.bg-body-tertiary
+        %h6.text-uppercase.text-muted.fw-bold
+          %i.fas.fa-coins.me-1
+          Quantity
+      .card-body
+        .row{"data-controller": "quantity-mode"}
+          .col-md-4.form-group
+            = form.label :quantity_mode, "Quantity Mode", class: "form-label d-block"
+            - Strategy.quantity_modes.each_key do |mode|
+              .form-check
+                = form.radio_button :quantity_mode, mode, class: "form-check-input", "data-quantity-mode-target": "modeInput", "data-action": "change->quantity-mode#update"
+                = form.label "quantity_mode_#{mode}", mode.humanize, class: "form-check-label"
+          .col-md-8
+            .form-group.mb-2{"data-quantity-mode-target": "quantityField", style: strategy.quantity_mode_margin_based? ? "display:none" : ""}
+              = form.label :quantity, "Quantity (shares)", class: "form-label"
+              = form.number_field :quantity, class: "form-control", placeholder: "e.g. 10", min: 1
+              %small.form-text.text-muted Number of shares per signal
+            .form-group{"data-quantity-mode-target": "marginField", style: strategy.quantity_mode_fixed? ? "display:none" : ""}
+              = form.label :max_margin_per_order, "Max Margin Per Order (₹)", class: "form-label"
+              = form.number_field :max_margin_per_order, class: "form-control", placeholder: "e.g. 5000.00", min: 1, step: 0.1
+              %small.form-text.text-muted Capital cap per order — quantity auto-calculated from LTP
 
-    %h6.text-uppercase.text-muted.fw-bold.mb-3
-      %i.fas.fa-exchange-alt.me-1
-      Order Types
-    .row.mb-4
-      .col-md-4.form-group
-        = form.label :entry_order_type, "Entry Order Type", class: "form-label"
-        = form.select :entry_order_type, options_for_select(Strategy.entry_order_types.map { |k, v| [k.titleize, k] }, strategy.entry_order_type), { include_blank: "Select type" }, class: "form-control"
-      .col-md-4.form-group
-        = form.label :exit_order_type, "Exit Order Type", class: "form-label"
-        = form.select :exit_order_type, options_for_select(Strategy.exit_order_types.map { |k, v| [k.titleize, k] }, strategy.exit_order_type), { include_blank: "Select type" }, class: "form-control"
-      .col-md-4.form-group
-        = form.label :product_type, "Product Type", class: "form-label"
-        = form.select :product_type, options_for_select(Strategy.product_types.map { |k, v| [k.titleize, k] }, strategy.product_type), { include_blank: "Select type" }, class: "form-control"
-
-    %hr.my-3
-
-    %h6.text-uppercase.text-muted.fw-bold.mb-3
-      %i.fas.fa-coins.me-1
-      Quantity
-    .row.mb-4{"data-controller": "quantity-mode"}
-      .col-md-4.form-group
-        = form.label :quantity_mode, "Quantity Mode", class: "form-label d-block"
-        - Strategy.quantity_modes.each_key do |mode|
-          .form-check.mt-1
-            = form.radio_button :quantity_mode, mode, class: "form-check-input", "data-quantity-mode-target": "modeInput", "data-action": "change->quantity-mode#update"
-            = form.label "quantity_mode_#{mode}", mode.humanize, class: "form-check-label"
-      .col-md-8
-        .form-group{"data-quantity-mode-target": "quantityField", style: strategy.quantity_mode_margin_based? ? "display:none" : ""}
-          = form.label :quantity, "Quantity (shares)", class: "form-label"
-          = form.number_field :quantity, class: "form-control", placeholder: "e.g. 10", min: 1
-          %small.form-text.text-muted Number of shares per signal
-        .form-group.mt-3{"data-quantity-mode-target": "marginField", style: strategy.quantity_mode_fixed? ? "display:none" : ""}
-          = form.label :max_margin_per_order, "Max Margin Per Order (₹)", class: "form-label"
-          = form.number_field :max_margin_per_order, class: "form-control", placeholder: "e.g. 5000.00", min: 1, step: 0.1
-          %small.form-text.text-muted Capital cap per order — quantity auto-calculated from LTP
-
-    %hr.my-3
-
-    %h6.text-uppercase.text-muted.fw-bold.mb-3
-      %i.fas.fa-shield-alt.me-1
-      Risk Management
-    .row{"data-controller": "stop-loss-toggle"}
-      .col-md-4.form-group
-        .form-check.mt-1
-          = form.check_box :stop_loss_enabled, class: "form-check-input", "data-action": "change->stop-loss-toggle#toggle", "data-stop-loss-toggle-target": "checkbox"
-          = form.label :stop_loss_enabled, "Enable Stop Loss", class: "form-check-label fw-semibold"
-        %small.form-text.text-muted.d-block.mt-1 Auto-place an SL-M exit order on entry fill
-      .col-md-8{"data-stop-loss-toggle-target": "fields", style: strategy.stop_loss_enabled? ? "" : "display:none"}
-        .form-group
-          = form.label :stop_loss_percentage, "Stop Loss %", class: "form-label"
-          = form.number_field :stop_loss_percentage, class: "form-control", placeholder: "e.g. 2.0", min: 1.0, max: 5.0, step: 0.1
-          %small.form-text.text-muted 1.0-5.0% below (long) or above (short) avg fill price
-        .form-group.mt-3{"data-controller": "trailing-sl-toggle"}
-          .form-check
-            = form.check_box :trailing_sl_enabled, class: "form-check-input", "data-action": "change->trailing-sl-toggle#toggle", "data-trailing-sl-toggle-target": "checkbox"
-            = form.label :trailing_sl_enabled, "Enable Trailing Stop Loss", class: "form-check-label fw-semibold"
-          %small.form-text.text-muted.d-block.mt-1 Moves SL up (long) or down (short) as price moves favorably
-          .mt-2{"data-trailing-sl-toggle-target": "fields", style: strategy.trailing_sl_enabled? ? "" : "display:none"}
-            = form.label :trail_percentage, "Trail %", class: "form-label"
-            = form.number_field :trail_percentage, class: "form-control", placeholder: "e.g. 1.0", min: 0.5, max: 5.0, step: 0.1
-            %small.form-text.text-muted 0.5-5.0% trail distance from highest (long) or lowest (short) since entry
-            .form-group.mt-3
-              = form.label :trail_step_percentage, "Trail Step %", class: "form-label"
-              = form.number_field :trail_step_percentage, class: "form-control", placeholder: "e.g. 0.5", min: 0.1, max: 5.0, step: 0.01
-              %small.form-text.text-muted 0.1-5.0% — minimum price movement from last trail before SL is updated again
+    .card.mt-2
+      .card-header.py-2.bg-body-tertiary
+        %h6.text-uppercase.text-muted.fw-bold
+          %i.fas.fa-shield-alt.me-1
+          Risk Management
+      .card-body
+        %div{"data-controller": "stop-loss-toggle"}
+          .row
+            .col-md-4.form-group
+              .form-check
+                = form.check_box :stop_loss_enabled, class: "form-check-input", "data-action": "change->stop-loss-toggle#toggle", "data-stop-loss-toggle-target": "checkbox"
+                = form.label :stop_loss_enabled, "Enable Stop Loss", class: "form-check-label fw-semibold"
+              %small.form-text.text-muted.d-block.mt-1 Auto-place an SL-M exit order on entry fill
+            .col-md-4{"data-stop-loss-toggle-target": "fields", style: strategy.stop_loss_enabled? ? "" : "display:none"}
+              .form-group
+                = form.label :stop_loss_percentage, "Stop Loss %", class: "form-label"
+                = form.number_field :stop_loss_percentage, class: "form-control", placeholder: "e.g. 2.0", min: 1.0, max: 5.0, step: 0.1
+                %small.form-text.text-muted 1.0-5.0% below (long) or above (short) avg fill price
+          .row.mt-3{"data-controller": "trailing-sl-toggle"}
+            .col-md-4.form-group
+              .form-check
+                = form.check_box :trailing_sl_enabled, class: "form-check-input", "data-action": "change->trailing-sl-toggle#toggle", "data-trailing-sl-toggle-target": "checkbox"
+                = form.label :trailing_sl_enabled, "Enable Trailing Stop Loss", class: "form-check-label fw-semibold"
+              %small.form-text.text-muted.d-block.mt-1 Moves SL up (long) or down (short) as price moves favorably
+            .col-md-8{"data-trailing-sl-toggle-target": "fields", style: strategy.trailing_sl_enabled? ? "" : "display:none"}
+              .row
+                .col-md-6.form-group
+                  = form.label :trail_percentage, "Trail %", class: "form-label"
+                  = form.number_field :trail_percentage, class: "form-control", placeholder: "e.g. 1.0", min: 0.5, max: 5.0, step: 0.1
+                  %small.form-text.text-muted 0.5-5.0% trail distance from highest (long) or lowest (short) since entry
+                .col-md-6.form-group
+                  = form.label :trail_step_percentage, "Trail Step %", class: "form-label"
+                  = form.number_field :trail_step_percentage, class: "form-control", placeholder: "e.g. 0.5", min: 0.1, max: 5.0, step: 0.01
+                  %small.form-text.text-muted 0.1-5.0% — minimum price movement from last trail before SL is updated again

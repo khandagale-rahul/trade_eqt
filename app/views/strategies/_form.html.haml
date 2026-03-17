@@ -8,26 +8,28 @@
           %li= error.full_message
 
   .card
+    .card-header.py-2
+      %h3= title
     .card-body.bg-body-secondary
       .card.card-primary.card-outline.mb-4
         .card-body
           .row
             .col-md-6
-              .form-group.mb-4
+              .form-group.mb-3.mb-md-4
                 = form.label :name, class: "required form-label"
                 = form.text_field :name, class: "form-control", placeholder: "Enter strategy name", required: true
               .form-group
                 = form.label :description, class: "form-label required"
                 = form.text_area :description, class: "form-control", rows: 2, placeholder: "Enter strategy description"
-            .col-md-6
+            .col-md-6.mt-3.mt-md-0
               .card.card-success.card-outline
-                .card-header
+                .card-header.bg-body-tertiary
                   .card-title
                     What to do?
                 .card-body
                   = render "status_selection", strategy: strategy, form: form
       .card.card-warning.card-outline.mb-4
-        .card-header
+        .card-header.py-2.bg-body-tertiary
           .card-title
             Rules
         .card-body
@@ -35,7 +37,11 @@
             .col-md-6
               .form-group
                 = form.label :position_type, "Long/Short", class: "form-label required"
-                = form.select :position_type, options_for_select(Strategy.position_types.map { |k, v| [k.titleize, k] }, strategy.position_type), { include_blank: "Select long/short" }, class: "form-control", required: true
+                .d-flex.gap-4.mt-1
+                  - Strategy.position_types.each_key do |pt|
+                    .form-check
+                      = form.radio_button :position_type, pt, class: "form-check-input", required: true
+                      = form.label "position_type_#{pt}", pt.titleize, class: "form-check-label"
           %hr
           .row
             .col-md-6
@@ -44,7 +50,7 @@
                 %div{"data-controller" => "monaco-editor", "data-monaco-editor-validation-url-value" => validate_rule_strategies_path, "data-monaco-editor-suggestions-value" => editor_suggestions_json}
                   = form.text_area :entry_rule, class: "d-none", "data-monaco-editor-target" => "textarea"
                   .monaco-container{"data-monaco-editor-target" => "editor"}
-            .col-md-6
+            .col-md-6.mt-3.mt-md-0
               .form-group
                 = form.label :exit_rule, class: "form-label required"
                 %div{"data-controller" => "monaco-editor", "data-monaco-editor-validation-url-value" => validate_rule_strategies_path, "data-monaco-editor-suggestions-value" => editor_suggestions_json}
@@ -52,12 +58,14 @@
                   .monaco-container{"data-monaco-editor-target" => "editor"}
 
       .card.card-success.card-outline
-        .card-header
+        .card-header.py-2
           .card-title
             Instrument Selection
         .card-body
           = render "instruments_selection", strategy: strategy, form: form
-      = render "order_config", strategy: strategy, form: form
+
+      .mt-3
+        = render "order_config", strategy: strategy, form: form
     .card-footer.p-2
       = form.submit :submit, class: "btn btn-primary me-1"
       = link_to "Cancel", strategies_path, class: "btn btn-secondary"

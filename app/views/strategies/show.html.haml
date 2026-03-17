@@ -2,148 +2,187 @@
 
 - content_for :title, "Strategy - #{@strategy.name}"
 
-.card{"data-controller": "collapsible"}
-  .card-header{"data-action": "click->collapsible#toggle", style: "cursor: pointer;"}
-    .card-title.d-inline
-      = @strategy.name
-    .float-end.d-flex.align-items-center.gap-2
-      = render 'status', strategy: @strategy
-      %i.fas.fa-chevron-down{"data-collapsible-target": "icon"}
-  .card-body{"data-collapsible-target": "content"}
-    %table.table.table-bordered
-      %tbody
-        %tr
-          %th Long/Short
-          %td= @strategy.position_type&.humanize
-          %th
-            Instrument Filter
-          %td
-            -# .fw-bold
-            -#   = @strategy.pre_scan_type.humanize
-            - if @strategy.is_custom?
-              %div{"data-controller": "modal"}
-                %button.btn.btn-sm.btn-outline-primary{"data-action": "modal#open"}
-                  %i.fas.fa-list.me-1
-                  Show Instruments
-                  %span.badge.bg-secondary.ms-1= @strategy.pre_rule_execution.instruments.count
-                %dialog.modal-dialog{"data-modal-target": "dialog", "data-action": "click->modal#clickOutside"}
-                  .modal-content
-                    .modal-header
-                      %h5.modal-title
-                        Instruments
-                        %span.badge.bg-primary.ms-2= @strategy.pre_rule_execution.instruments.count
-                      %button.btn-close{"data-action": "modal#close", "aria-label": "Close"}
-                    .modal-body
-                      .table-responsive
-                        %table.table.table-sm.table-bordered.table-striped.table-hover
-                          %thead.table-light
-                            %tr
-                              %th No.
-                              %th Name
-                              %th Symbol
-                          %tbody
-                            - @strategy.pre_rule_execution.instruments.each_with_index do |instrument, index|
-                              %tr
-                                %td= index + 1
-                                %td= instrument.name
-                                %td= instrument.symbol
-                    .modal-footer
-                      %button.btn.btn-secondary{"data-action": "modal#close"} Close
-            - elsif @strategy.is_screener_based?
-              %table.table.table-bordered.table-striped.table-hover.mb-0{style: "max-width: 300px"}
-                %tbody
-                  %tr
-                    %th Screener Name:
-                    %td= link_to @strategy.screener.name, @strategy.screener
-                  %tr
-                    %th Run Screener At:
-                    %td= @strategy.run_screener_at.strftime('%I:%M %p')
+.content
+  .container-fluid
+    .card{"data-controller": "collapsible"}
+      .card-header{"data-action": "click->collapsible#toggle", style: "cursor: pointer;"}
+        .card-title.d-inline
+          = @strategy.name
+          %i.fas.fa-chevron-down{"data-collapsible-target": "icon"}
+        .float-end.d-flex.align-items-center.gap-2
+          = render 'status', strategy: @strategy
+      .card-body.bg-body-secondary{"data-collapsible-target": "content"}
+        .card.card-primary.card-outline.mb-4
+          .card-header.py-2.bg-body-tertiary
+            .card-title
+              %i.fas.fa-info-circle.me-1
+              Basic Info
+          .card-body
+            .row
+              .col-md-6
+                %dl.row.mb-0
+                  %dt.col-sm-3 Description
+                  %dd.col-sm-9.mb-0= (simple_format(@strategy.description) rescue nil)
+              .col-md-6
+                %dl.row.mb-0
+                  %dt.col-sm-3 Instrument Selection
+                  %dd.col-sm-9.mb-0
+                    - if @strategy.is_custom?
+                      %div{"data-controller": "modal"}
+                        %button.btn.btn-sm.btn-outline-primary{"data-action": "modal#open"}
+                          %i.fas.fa-list.me-1
+                          Show Instruments
+                          %span.badge.bg-secondary.ms-1= @strategy.pre_rule_execution.instruments.count
+                        %dialog.modal-dialog{"data-modal-target": "dialog", "data-action": "click->modal#clickOutside"}
+                          .modal-content
+                            .modal-header
+                              %h5.modal-title
+                                Instruments
+                                %span.badge.bg-primary.ms-2= @strategy.pre_rule_execution.instruments.count
+                              %button.btn-close{"data-action": "modal#close", "aria-label": "Close"}
+                            .modal-body
+                              .table-responsive
+                                %table.table.table-sm.table-bordered.table-striped.table-hover
+                                  %thead.table-light
+                                    %tr
+                                      %th No.
+                                      %th Name
+                                      %th Symbol
+                                  %tbody
+                                    - @strategy.pre_rule_execution.instruments.each_with_index do |instrument, index|
+                                      %tr
+                                        %td= index + 1
+                                        %td= instrument.name
+                                        %td= instrument.symbol
+                            .modal-footer
+                              %button.btn.btn-secondary{"data-action": "modal#close"} Close
+                    - elsif @strategy.is_screener_based?
+                      %dl.row.mb-0
+                        %dt.col-sm-3 Screener
+                        %dd.col-sm-9= link_to @strategy.screener.name, @strategy.screener
+                        %dt.col-sm-3 Run At
+                        %dd.col-sm-9.mb-0= @strategy.run_screener_at.strftime('%I:%M %p')
 
-        %tr
-          %th Entry Rule
-          %td
-            %div{"data-controller" => "monaco-editor", "data-monaco-editor-readonly-value" => "true"}
-              .monaco-container{"data-monaco-editor-target" => "editor", "data-value" => @strategy.entry_rule}
-            - conditions = humanize_rule(@strategy.entry_rule)
-            - if conditions.any?
-              .mt-2= render "shared/rule_conditions", nodes: conditions, label: "Entry Conditions (all must match):"
-          %th Exit Rule
-          %td
-            %div{"data-controller" => "monaco-editor", "data-monaco-editor-readonly-value" => "true"}
-              .monaco-container{"data-monaco-editor-target" => "editor", "data-value" => @strategy.exit_rule}
-            - conditions = humanize_rule(@strategy.exit_rule)
-            - if conditions.any?
-              .mt-2= render "shared/rule_conditions", nodes: conditions, label: "Exit Conditions (all must match):"
+        .card.card-warning.card-outline.mb-4
+          .card-header.py-2.bg-body-tertiary
+            .card-title
+              %i.fas.fa-code.me-1
+              Rules
+          .card-body
+            %dl.row
+              %dt.col-sm-3 Long/Short
+              %dd.col-sm-9= @strategy.position_type&.humanize
+            %hr
+            .row
+              .col-md-6
+                %label.form-label.fw-semibold Entry Rule
+                %div{"data-controller" => "monaco-editor", "data-monaco-editor-readonly-value" => "true"}
+                  .monaco-container{"data-monaco-editor-target" => "editor", "data-value" => @strategy.entry_rule}
+                - conditions = humanize_rule(@strategy.entry_rule)
+                - if conditions.any?
+                  .mt-2= render "shared/rule_conditions", nodes: conditions, label: "Entry Conditions (all must match):"
+              .col-md-6.mt-3.mt-md-0
+                %label.form-label.fw-semibold Exit Rule
+                %div{"data-controller" => "monaco-editor", "data-monaco-editor-readonly-value" => "true"}
+                  .monaco-container{"data-monaco-editor-target" => "editor", "data-value" => @strategy.exit_rule}
+                - conditions = humanize_rule(@strategy.exit_rule)
+                - if conditions.any?
+                  .mt-2= render "shared/rule_conditions", nodes: conditions, label: "Exit Conditions (all must match):"
 
-        %tr
-          %th Description
-          %td= (simple_format(@strategy.description) rescue nil)
-          %th Order Setting
-          %td
-            %table.table.table-sm.table-bordered.table-striped.mb-0{style: "max-width: 500px"}
-              %tbody
-                %tr
-                  %th{style: "width: 40%"} Broker API:
-                  %td= @strategy.api_configuration&.api_name&.humanize || "Not Set"
-                %tr
-                  %th Entry Order Type:
-                  %td= @strategy.entry_order_type&.titleize
-                %tr
-                  %th Exit Order Type:
-                  %td= @strategy.exit_order_type&.titleize
-                %tr
-                  %th Product Type:
-                  %td= @strategy.product_type&.titleize
-                %tr
-                  %th Quantity Mode:
-                  %td= @strategy.quantity_mode&.humanize
-                - unless @strategy.quantity_mode_margin_based?
-                  %tr
-                    %th Quantity:
-                    %td= @strategy.quantity
-                - unless @strategy.quantity_mode_fixed?
-                  %tr
-                    %th Max Margin Per Order:
-                    %td= @strategy.max_margin_per_order || "Not Set"
-                %tr
-                  %th Stop Loss Enabled:
-                  %td= @strategy.stop_loss_enabled
-                - if @strategy.stop_loss_enabled
-                  %tr
-                    %th Stop Loss Percentage:
-                    %td= @strategy.stop_loss_percentage
-                  %tr
-                    %th Trailing Stop Loss:
-                    %td= @strategy.trailing_sl_enabled ? "Enabled" : "Disabled"
-                  - if @strategy.trailing_sl_enabled
-                    %tr
-                      %th Trail Percentage:
-                      %td= @strategy.trail_percentage
-                    %tr
-                      %th Trail Step %:
-                      %td= @strategy.trail_step_percentage || "-"
-  .card-footer{"data-collapsible-target": "content"}
-    .float-start
-      = link_to edit_strategy_path(@strategy), class: "btn btn-warning me-2" do
-        %i.fas.fa-edit.me-1
-        Edit
-      = link_to strategies_path, class: "btn btn-secondary me-2" do
-        %i.fas.fa-arrow-left.me-1
-        Back
-    .float-end
-      = button_to @strategy, method: :delete, class: "btn btn-danger", form: { style: "display: inline-block;" }, data: { turbo_confirm: "Are you sure you want to delete this strategy?" } do
-        %i.fas.fa-trash.me-1
-        Delete
 
-.card.mt-5{"data-controller": "collapsible"}
-  .card-header{"data-action": "click->collapsible#toggle", style: "cursor: pointer;"}
-    .d-flex.justify-content-between.align-items-center
-      %div
-        %h3.mb-0 Today's execution
-        %h5.mb-0
-          - if @strategy.todays_execution
-            %strong started at:
-            = @strategy.todays_execution.initiated_at.strftime("%d-%b-%Y, %I:%M %p")
-      %i.fas.fa-chevron-down{"data-collapsible-target": "icon"}
-  .card-body{"data-collapsible-target": "content"}
-    = render 'todays_execution', strategy: @strategy
+
+        .card.card-info.card-outline
+          .card-header.py-2.bg-body-tertiary
+            .card-title
+              %i.fas.fa-cog.me-1
+              Order Execution Configuration
+          .card-body
+
+            .card.mb-2
+              .card-header.py-2.bg-body-tertiary
+                %h6.text-uppercase.text-muted.fw-bold.mb-0
+                  %i.fas.fa-plug.me-1
+                  Broker & Limits
+              .card-body
+                %dl.row.mb-0
+                  %dt.col-sm-3 Broker API
+                  %dd.col-sm-9= @strategy.api_configuration&.api_name&.humanize || "Not Set"
+                  %dt.col-sm-3 Daily Max Entries
+                  %dd.col-sm-9.mb-0= @strategy.daily_max_entry
+
+            .card.mb-2
+              .card-header.py-2.bg-body-tertiary
+                %h6.text-uppercase.text-muted.fw-bold.mb-0
+                  %i.fas.fa-exchange-alt.me-1
+                  Order Types
+              .card-body
+                %dl.row.mb-0
+                  %dt.col-sm-3 Entry Order Type
+                  %dd.col-sm-9= @strategy.entry_order_type&.titleize
+                  %dt.col-sm-3 Exit Order Type
+                  %dd.col-sm-9= @strategy.exit_order_type&.titleize
+                  %dt.col-sm-3 Product Type
+                  %dd.col-sm-9.mb-0= @strategy.product_type&.titleize
+
+            .card.mb-2
+              .card-header.py-2.bg-body-tertiary
+                %h6.text-uppercase.text-muted.fw-bold.mb-0
+                  %i.fas.fa-coins.me-1
+                  Quantity
+              .card-body
+                %dl.row.mb-0
+                  %dt.col-sm-3 Quantity Mode
+                  %dd.col-sm-9= @strategy.quantity_mode&.humanize
+                  - unless @strategy.quantity_mode_margin_based?
+                    %dt.col-sm-3 Quantity
+                    %dd.col-sm-9= @strategy.quantity
+                  - unless @strategy.quantity_mode_fixed?
+                    %dt.col-sm-3 Max Margin Per Order
+                    %dd.col-sm-9= @strategy.max_margin_per_order || "Not Set"
+
+            .card
+              .card-header.py-2.bg-body-tertiary
+                %h6.text-uppercase.text-muted.fw-bold.mb-0
+                  %i.fas.fa-shield-alt.me-1
+                  Risk Management
+              .card-body
+                %dl.row.mb-0
+                  %dt.col-sm-3 Stop Loss
+                  %dd.col-sm-9= @strategy.stop_loss_enabled ? "Enabled" : "Disabled"
+                  - if @strategy.stop_loss_enabled
+                    %dt.col-sm-3 Stop Loss %
+                    %dd.col-sm-9= @strategy.stop_loss_percentage
+                    %dt.col-sm-3 Trailing Stop Loss
+                    %dd.col-sm-9= @strategy.trailing_sl_enabled ? "Enabled" : "Disabled"
+                    - if @strategy.trailing_sl_enabled
+                      %dt.col-sm-3 Trail %
+                      %dd.col-sm-9= @strategy.trail_percentage
+                      %dt.col-sm-3 Trail Step %
+                      %dd.col-sm-9= @strategy.trail_step_percentage || "—"
+
+      .card-footer{"data-collapsible-target": "content"}
+        .d-flex.flex-wrap.justify-content-between.gap-2
+          .d-flex.flex-wrap.gap-2
+            = link_to edit_strategy_path(@strategy), class: "btn btn-warning" do
+              %i.fas.fa-edit.me-1
+              Edit
+            = link_to strategies_path, class: "btn btn-secondary" do
+              %i.fas.fa-arrow-left.me-1
+              Back
+          = button_to @strategy, method: :delete, class: "btn btn-danger", form: { style: "display: inline-block;" }, data: { turbo_confirm: "Are you sure you want to delete this strategy?" } do
+            %i.fas.fa-trash.me-1
+            Delete
+
+    .card.mt-3.mt-md-5{"data-controller": "collapsible"}
+      .card-header{"data-action": "click->collapsible#toggle", style: "cursor: pointer;"}
+        .d-flex.justify-content-between.align-items-center
+          %div
+            .card-title.d-inline.mb-0
+              Today's execution
+              %i.fas.fa-chevron-down{"data-collapsible-target": "icon"}
+            %h5.mb-0
+              - if @strategy.todays_execution
+                %strong started at:
+                = @strategy.todays_execution.initiated_at.strftime("%d-%b-%Y, %I:%M %p")
+      .card-body{"data-collapsible-target": "content"}
+        = render 'todays_execution', strategy: @strategy, todays_execution: @todays_execution, entry_rule_executions: @entry_rule_executions, exit_rule_executions: @exit_rule_executions

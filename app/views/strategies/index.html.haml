@@ -1,4 +1,5 @@
-%p{style: "color: green"}= notice
+- if notice
+  %p{style: "color: green"}= notice
 
 - content_for :title, "Strategies"
 
@@ -8,7 +9,10 @@
       .card-header
         .d-flex.justify-content-between.align-items-center
           %h1 Strategies
-          = link_to "Add New Strategy", new_strategy_path, class: "btn btn-primary"
+          = link_to new_strategy_path, class: "btn btn-primary" do
+            %i.fas.fa-plus
+            .d-none.d-md-inline-flex.ms-2
+              New Strategy
       .card-body
         - if @strategies.empty?
           %p No strategies found.
@@ -18,15 +22,15 @@
               %thead
                 %tr
                   %th Name
-                  %th Description
+                  %th.d-none.d-md-table-cell Description
                   %th Status
                   %th Today's Execution
-                  %th{style: "width: 350px;"} Actions
+                  %th Actions
               %tbody
                 - @strategies.each do |strategy|
                   %tr
-                    %td= link_to strategy.name, strategy
-                    %td{style: "white-space: normal; word-wrap: break-word; max-width: 400px;"}
+                    %td= link_to strategy.name, strategy, class: "text-decoration-none"
+                    %td.d-none.d-md-table-cell{style: "white-space: normal; word-wrap: break-word; max-width: 400px;"}
                       = strategy.description.present? ? truncate(strategy.description, length: 100) : "-"
                     %td
                       = render 'status', strategy: strategy
@@ -46,17 +50,17 @@
                                   .spinner-border.text-secondary{role: "status"}
                                     %span.visually-hidden Loading...
                     %td
-                      .d-flex.gap-1
+                      .d-flex.flex-wrap.gap-1
                         - if strategy.may_go_simulation?
-                          = button_to deploy_strategy_path(strategy, mode: "simulation"), method: :patch, class: "btn btn-sm btn-warning", title: "Move to Simulation mode" do
+                          = button_to deploy_strategy_path(strategy, mode: "simulation"), method: :patch, class: "btn btn-sm btn-warning", title: "Move to Simulation mode", data: { turbo_confirm: "Move this strategy to Simulation mode?" } do
                             %i.fas.fa-flask
                         - if strategy.may_go_live?
-                          = button_to deploy_strategy_path(strategy, mode: "live"), method: :patch, class: "btn btn-sm btn-success", title: "Go Live" do
+                          = button_to deploy_strategy_path(strategy, mode: "live"), method: :patch, class: "btn btn-sm btn-success", title: "Go Live", data: { turbo_confirm: "Go Live with this strategy? It will start placing real orders." } do
                             %i.fas.fa-bolt
                         - if strategy.may_deactivate?
-                          = button_to deactivate_strategy_path(strategy), method: :patch, class: "btn btn-sm btn-secondary", title: "Deactivate" do
+                          = button_to deactivate_strategy_path(strategy), method: :patch, class: "btn btn-sm btn-secondary", title: "Deactivate", data: { turbo_confirm: "Deactivate this strategy? It will stop executing." } do
                             %i.fas.fa-stop
                         = link_to edit_strategy_path(strategy), class: "btn btn-sm btn-warning" do
                           %i.fas.fa-edit
-                        = button_to strategy, method: :delete, class: "btn btn-sm btn-danger", form: { style: "display: inline-block;" }, data: { turbo_confirm: "Are you sure?" } do
+                        = button_to strategy, method: :delete, class: "btn btn-sm btn-danger", form: { style: "display: inline-block;" }, data: { turbo_confirm: "Delete this strategy? This action cannot be undone." } do
                           %i.fas.fa-trash
