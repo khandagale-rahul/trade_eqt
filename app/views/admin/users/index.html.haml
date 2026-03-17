@@ -2,10 +2,6 @@
 
 .content
   .container-fluid
-    - if notice.present?
-      .alert.alert-success.alert-dismissible.fade.show{role: "alert"}
-        = notice
-        %button.btn-close{"aria-label" => "Close", "data-bs-dismiss" => "alert", type: "button"}
     .card
       .card-header.py-2
         .d-flex.justify-content-between.align-items-center

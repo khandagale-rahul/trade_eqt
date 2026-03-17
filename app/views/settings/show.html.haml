@@ -3,10 +3,6 @@
 .container-fluid
   .row
     .col-12
-      - if notice.present?
-        .alert.alert-success.alert-dismissible.fade.show#settings-notice{role: "alert"}
-          = notice
-          %button.btn-close{"aria-label" => "Close", "data-bs-dismiss" => "alert", type: "button"}
       .card
         .card-header
           %h3.card-title Settings
