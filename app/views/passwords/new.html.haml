@@ -1,22 +1,9 @@
-!!!
-%html{lang: "en"}
-  %head
-    %meta{content: "text/html; charset=utf-8", "http-equiv" => "Content-Type"}/
-    %title Forgot Password
-    %meta{content: "light dark", name: "supported-color-schemes"}/
-    %link{crossorigin: "anonymous", href: "https://cdn.jsdelivr.net/npm/@fontsource/source-sans-3@5.0.12/index.css", integrity: "sha256-tXJfXfp6Ewt1ilPzLDtQnJV4hclT9XuaZUKyUvmyr+Q=", media: "print", onload: "this.media='all'", rel: "stylesheet"}/
-    %link{crossorigin: "anonymous", href: "https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css", rel: "stylesheet"}/
-    = stylesheet_link_tag :app, "data-turbo-track": "reload"
-    = javascript_importmap_tags
-  %body.login-page.bg-body-secondary
-    .login-box
-      .login-logo
-        %a{href: root_path}
-          %b> Trade EQT
+.landing-main
+  .d-flex.justify-content-center.align-items-center.w-100{style: "min-height: calc(100vh - 110px);"}
+    .col-11.col-sm-8.col-md-6.col-lg-4.col-xl-3
       .card
         .card-body.login-card-body
           %p.login-box-msg Forgot your password? Enter your email to reset it.
-
           - if flash[:alert]
             .alert.alert-danger{role: "alert"}= flash[:alert]
           - if flash[:notice]
@@ -33,4 +20,5 @@
                   = form.submit "Send reset instructions", class: "btn btn-primary"
 
           %p.mt-3.mb-0
-            = link_to "Back to sign in", root_path
+            = link_to new_session_path, class: "text-decoration-none" do
+              Back to sign in

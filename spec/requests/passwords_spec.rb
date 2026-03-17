@@ -16,7 +16,7 @@ RSpec.describe "Passwords", type: :request do
       it "sends a reset email and redirects" do
         expect { post passwords_path, params: { email_address: user.email_address } }
           .to have_enqueued_mail(PasswordsMailer, :reset)
-        expect(response).to redirect_to(root_path)
+        expect(response).to redirect_to(new_session_path)
         follow_redirect!
         expect(response.body).to include("Password reset instructions sent")
       end
@@ -26,7 +26,7 @@ RSpec.describe "Passwords", type: :request do
       it "still redirects without revealing whether the email exists" do
         expect { post passwords_path, params: { email_address: "nobody@example.com" } }
           .not_to have_enqueued_mail(PasswordsMailer, :reset)
-        expect(response).to redirect_to(root_path)
+        expect(response).to redirect_to(new_session_path)
         follow_redirect!
         expect(response.body).to include("Password reset instructions sent")
       end
@@ -64,7 +64,7 @@ RSpec.describe "Passwords", type: :request do
         user.sessions.create!
 
         put password_path(token), params: { password: "NewPass123!", password_confirmation: "NewPass123!" }
-        expect(response).to redirect_to(root_path)
+        expect(response).to redirect_to(new_session_path)
         follow_redirect!
         expect(response.body).to include("Password has been reset")
         expect(user.sessions.reload.count).to eq(0)
