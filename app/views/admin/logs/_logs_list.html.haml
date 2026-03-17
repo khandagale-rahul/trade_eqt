@@ -4,14 +4,14 @@
     No job logs found. Logs will appear here after jobs start running.
 - else
   .table-responsive.mt-3
-    %table.table.table-hover
+    %table.table.table-hover.mb-0
       %thead
         %tr
           %th Job Name
-          %th Size
-          %th Lines
-          %th Log Levels
-          %th Last Modified
+          %th.d-none.d-md-table-cell Size
+          %th.d-none.d-md-table-cell Lines
+          %th.d-none.d-lg-table-cell Log Levels
+          %th.d-none.d-md-table-cell Last Modified
           %th Actions
       %tbody
         - @logs.group_by { |log| log[:namespace] }.each do |namespace, logs|
@@ -23,19 +23,27 @@
           - logs.each do |log|
             %tr
               %td
-                = link_to log[:display_name], admin_log_path(log[:name], active_tab: @active_tab), class: "text-decoration-none"
-              %td
+                .d-flex.gap-1.mt-1.d-lg-none
+                  = link_to log[:display_name], admin_log_path(log[:name], active_tab: @active_tab), class: "text-decoration-none"
+                  - if log[:level_stats].any?
+                    - if log[:level_stats]["ERROR"]&.positive?
+                      %span.badge.bg-danger= log[:level_stats]["ERROR"]
+                    -# - if log[:level_stats]["WARN"]&.positive?
+                    -#   %span.badge.bg-warning.text-dark= log[:level_stats]["WARN"]
+                    -# - if log[:level_stats]["INFO"]&.positive?
+                    -#   %span.badge.bg-info= log[:level_stats]["INFO"]
+              %td.d-none.d-md-table-cell
                 - if log[:metadata][:exists]
                   %span.badge.bg-secondary
                     = "#{log[:metadata][:size_mb]} MB"
                 - else
                   %span.text-muted Not created
-              %td
+              %td.d-none.d-md-table-cell
                 - if log[:metadata][:exists]
                   = number_with_delimiter(log[:metadata][:line_count])
                 - else
                   %span.text-muted -
-              %td
+              %td.d-none.d-lg-table-cell
                 - if log[:level_stats].any?
                   - if log[:level_stats]["ERROR"]&.positive?
                     %span.badge.bg-danger.me-1
@@ -48,7 +56,7 @@
                       = "#{log[:level_stats]['INFO']} INFO"
                 - else
                   %span.text-muted -
-              %td
+              %td.d-none.d-md-table-cell
                 - if log[:metadata][:modified_at]
                   = time_ago_in_words(log[:metadata][:modified_at])
                   ago
@@ -56,8 +64,8 @@
                   %span.text-muted -
               %td
                 - if log[:metadata][:exists]
-                  = link_to download_admin_log_path(log[:name], active_tab: @active_tab), class: "btn btn-sm btn-secondary", data: { turbo: false } do
+                  = link_to download_admin_log_path(log[:name], active_tab: @active_tab), class: "btn btn-sm btn-secondary", data: { turbo: false }, title: "Download" do
                     %i.bi.bi-download
-                    Download
+                    .d-none.d-md-inline-flex.ms-1 Download
                 - else
-                  %span.text-muted No logs yet
+                  %span.text-muted.small No logs yet

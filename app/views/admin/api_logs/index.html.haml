@@ -1,67 +1,66 @@
 - content_for :title, "API Logs"
 
-.container-fluid
-  .row
-    .col-12
-      .card
-        .card-header
-          %h3.card-title
+.content
+  .container-fluid
+    .card
+      .card-header.py-2
+        .d-flex.justify-content-between.align-items-center
+          %h3.card-title.mb-0
             %i.bi.bi-journal-text.me-2
             API Logs
             %small.text-muted.ms-2 (#{@total_count} total)
-        .card-body
-          .card
-            .card-header.filter-box
-              = render "filters"
-            .card-body
-              .table-responsive
-                %table.table.table-sm.table-hover
-                  %thead
-                    %tr
-                      %th Time
-                      %th Direction
-                      %th Endpoint
-                      %th Method
-                      %th Status
-                      %th Duration
-                      %th Level
-                      %th User
-                      %th Order
-                      %th
-                  %tbody
-                    - @api_logs.each do |log|
-                      %tr{class: log_level_row_class(log.log_level)}
-                        %td.text-nowrap= log.created_at&.strftime("%Y-%m-%d %H:%M:%S")
-                        %td
-                          %span.badge{class: log.direction == "incoming" ? "bg-info" : "bg-secondary"}
-                            = log.direction
-                        %td= log.endpoint
-                        %td= log.request_method
-                        %td
-                          - if log.response_status.present?
-                            %span.badge{class: status_badge_class(log.response_status)}
-                              = log.response_status
-                        %td
-                          - if log.duration_ms.present?
-                            = "#{log.duration_ms.round(1)}ms"
-                        %td
-                          %span.badge{class: level_badge_class(log.log_level)}
-                            = log.log_level
-                        %td= log.user_id
-                        %td= log.order_id
-                        %td
-                          = link_to admin_api_log_path(log), class: "btn btn-sm btn-outline-primary" do
-                            %i.bi.bi-eye
+      .card-body
+        .card.mb-3
+          .card-header.filter-box
+            = render "filters"
+        .table-responsive
+          %table.table.table-sm.table-hover.mb-0
+            %thead
+              %tr
+                %th Time
+                %th Direction
+                %th Endpoint
+                %th.d-none.d-md-table-cell Method
+                %th Status
+                %th.d-none.d-md-table-cell Duration
+                %th.d-none.d-md-table-cell Level
+                %th.d-none.d-lg-table-cell User
+                %th.d-none.d-lg-table-cell Order
+                %th
+            %tbody
+              - @api_logs.each do |log|
+                %tr{class: log_level_row_class(log.log_level)}
+                  %td.text-nowrap= log.created_at&.strftime("%Y-%m-%d %H:%M:%S")
+                  %td
+                    %span.badge{class: log.direction == "incoming" ? "bg-info" : "bg-secondary"}
+                      = log.direction
+                  %td= log.endpoint
+                  %td.d-none.d-md-table-cell= log.request_method
+                  %td
+                    - if log.response_status.present?
+                      %span.badge{class: status_badge_class(log.response_status)}
+                        = log.response_status
+                  %td.d-none.d-md-table-cell
+                    - if log.duration_ms.present?
+                      = "#{log.duration_ms.round(1)}ms"
+                  %td.d-none.d-md-table-cell
+                    %span.badge{class: level_badge_class(log.log_level)}
+                      = log.log_level
+                  %td.d-none.d-lg-table-cell= log.user_id
+                  %td.d-none.d-lg-table-cell= log.order_id
+                  %td
+                    = link_to admin_api_log_path(log), class: "btn btn-sm btn-outline-primary", title: "View" do
+                      %i.bi.bi-eye
 
-          - if @total_pages > 1
-            %nav.mt-3
-              %ul.pagination.pagination-sm.justify-content-center
-                - if @page > 1
-                  %li.page-item
-                    = link_to "Prev", admin_api_logs_path(@filters.merge(page: @page - 1)), class: "page-link"
-                - [1, @page - 1, @page, @page + 1, @total_pages].uniq.sort.select { |p| p >= 1 && p <= @total_pages }.each do |p|
-                  %li.page-item{class: ("active" if p == @page)}
-                    = link_to p, admin_api_logs_path(@filters.merge(page: p)), class: "page-link"
-                - if @page < @total_pages
-                  %li.page-item
-                    = link_to "Next", admin_api_logs_path(@filters.merge(page: @page + 1)), class: "page-link"
+        - if @total_pages > 1
+          %nav.mt-3
+            %ul.pagination.pagination-sm.justify-content-center
+              - if @page > 1
+                %li.page-item
+                  = link_to "Prev", admin_api_logs_path(@filters.merge(page: @page - 1)), class: "page-link"
+              - [1, @page - 1, @page, @page + 1, @total_pages].uniq.sort.select { |p| p >= 1 && p <= @total_pages }.each do |p|
+                %li.page-item{class: ("active" if p == @page)}
+                  = link_to p, admin_api_logs_path(@filters.merge(page: p)), class: "page-link"
+              - if @page < @total_pages
+                %li.page-item
+                  = link_to "Next", admin_api_logs_path(@filters.merge(page: @page + 1)), class: "page-link"

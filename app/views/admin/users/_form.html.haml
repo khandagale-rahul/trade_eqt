@@ -1,36 +1,41 @@
 = form_with model: [:admin, user] do |form|
-  - if user.errors.any?
-    .alert.alert-danger
-      %h4.alert-heading
-        %i.fas.fa-exclamation-triangle.me-2
-        = pluralize(user.errors.count, "error")
-        prohibited this user from being saved:
-      %ul.mb-0
-        - user.errors.each do |error|
-          %li= error.full_message
+  .card-body
+    - if user.errors.any?
+      .alert.alert-danger
+        %h4.alert-heading
+          %i.fas.fa-exclamation-triangle.me-2
+          = pluralize(user.errors.count, "error")
+          prohibited this user from being saved:
+        %ul.mb-0
+          - user.errors.each do |error|
+            %li= error.full_message
 
-  .row
-    .col-md-6.mb-3
-      = form.label :full_name, class: "form-label"
-      = form.text_field :full_name, class: "form-control", required: true
+    .row
+      .col-12.mb-3
+        = form.label :full_name, class: "form-label"
+        = form.text_field :full_name, class: "form-control", required: true
 
-  .row
-    .col-md-6.mb-3
-      = form.label :email_address, class: "form-label"
-      = form.email_field :email_address, class: "form-control", required: true
+    .row
+      .col-12.mb-3
+        = form.label :email_address, class: "form-label"
+        = form.email_field :email_address, class: "form-control", required: true
 
-  .row
-    .col-md-6.mb-3
-      = form.label :password, class: "form-label"
-      = form.password_field :password, class: "form-control", required: user.new_record?
-      - unless user.new_record?
-        %small.text-muted Leave blank to keep current password
+    .row
+      .col-12.mb-3
+        = form.label :password, class: "form-label"
+        .input-group{data: {controller: "password-toggle"}}
+          = form.password_field :password, class: "form-control", required: user.new_record?, data: {password_toggle_target: "field"}
+          %button.btn.btn-outline-secondary{type: "button", data: {action: "password-toggle#toggle"}}
+            %i.bi.bi-eye{data: {password_toggle_target: "icon"}}
+        - unless user.new_record?
+          %small.text-muted Leave blank to keep current password
 
-  .row
-    .col-md-6.mb-3
-      = form.label :password_confirmation, class: "form-label"
-      = form.password_field :password_confirmation, class: "form-control", required: user.new_record?
-
-  %div
-    = form.submit class: "btn btn-primary"
-    = link_to "Cancel", admin_users_path, class: "btn btn-secondary ms-2"
+    .row
+      .col-12
+        = form.label :password_confirmation, class: "form-label"
+        = form.password_field :password_confirmation, class: "form-control", required: user.new_record?
+  .card-footer
+    .d-flex.justify-content-between.align-items-center
+      .d-flex.gap-2
+        = form.submit class: "btn btn-primary"
+        = link_to "Cancel", admin_users_path, class: "btn btn-secondary"

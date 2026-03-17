@@ -1,6 +1,6 @@
 .row
   .col-12.mb-3
-    .d-flex.flex-wrap.gap-2.justify-content-end
+    .d-grid.d-sm-flex.gap-2.justify-content-sm-end
       = link_to rails_performance_path, class: "btn btn-info", target: '_blank' do
         %i.bi.bi-cpu.me-1
         Performance
@@ -8,7 +8,5 @@
         %i.fas.fa-tachometer-alt.me-1
         Sidekiq Dashboard
 .row
-  -# .col-4
-  -#   = render 'market_meta'
   .col-12
     = render 'api_configurations'

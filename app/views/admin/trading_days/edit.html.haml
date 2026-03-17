@@ -1,8 +1,10 @@
 - content_for :title, "Edit Trading Day Exception"
 
-.card
-  .card-header
-    %h1
-      Edit Trading Day Exception
-      %small.text-muted= @trading_day.date.strftime("%b %d, %Y")
-  = render "form", trading_day: @trading_day
+.content
+  .container-fluid
+    .card
+      .card-header.py-2
+        %h3.card-title.mb-0
+          Edit Trading Day Exception
+          %small.text-muted.ms-2= @trading_day.date.strftime("%b %d, %Y")
+      = render "form", trading_day: @trading_day

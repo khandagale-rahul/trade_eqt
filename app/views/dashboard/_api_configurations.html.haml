@@ -15,9 +15,9 @@
         No API configured.
         = link_to "Add configuration", new_api_configuration_path, class: "alert-link"
     - else
-      .d-flex.flex-wrap.gap-3
+      .d-flex.flex-column.flex-sm-row.flex-wrap.gap-3
         - @api_configurations.each do |config|
-          .d-flex.align-items-center.gap-2.border.rounded.px-3.py-1.flex-wrap
+          .d-flex.align-items-center.gap-2.border.rounded.px-3.py-2.flex-wrap
             - if config.requires_reauthorization?
               .unauthorized-indicator.d-inline-block.me-2
             %span.fw-semibold= "#{config.api_name.humanize}:"
@@ -27,6 +27,6 @@
                 %i.fas.fa-link.me-1
                 Authorize
             - else
-              = button_to oauth_path_for(config), method: :post, class: "btn btn-secondary btn-sm", form: { data: { turbo: false, turbo_confirm: "Re-authorize this configuration?" } } do
+              = button_to oauth_path_for(config), method: :post, class: "btn btn-secondary btn-sm flex-grow-1", form: { data: { turbo: false, turbo_confirm: "Re-authorize this configuration?" } } do
                 %i.fas.fa-sync.me-1
                 Re-authorize
