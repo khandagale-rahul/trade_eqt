@@ -212,3 +212,13 @@ dialog.modal-dialog .modal-footer {
   border-right: 2px solid rgba(220, 53, 69, 0.3) !important;
 }
 
+@media (max-width: 767.98px) {
+  .col-group-start-entry-mobile {
+    border-left: 2px solid rgba(13, 110, 253, 0.3) !important;
+  }
+
+  .col-group-start-exit-mobile {
+    border-left: 2px solid rgba(220, 53, 69, 0.3) !important;
+  }
+}
+

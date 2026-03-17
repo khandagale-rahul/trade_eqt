@@ -8,7 +8,7 @@ class OrdersController < ApplicationController
 
     base = current_user.orders
       .where(parent_order_id: nil)
-      .includes(:child_orders, :instrument, :strategy)
+      .includes(:child_orders, :instrument, :strategy, :parent_order)
       .order("orders.created_at desc")
 
     if @active_tab == "today"

@@ -1,48 +1,47 @@
 - content_for :title, "Orders"
 
-.container-fluid
-  .row
-    .col-12
-      .card
-        .card-header
-          %h3.card-title
-            %i.bi.bi-receipt.me-2
-            Orders
-        .card-body
-          .page-tabs
-            = link_to orders_path(tab: "today"), class: "page-tab #{'active' if @active_tab == 'today'}" do
-              %i.bi.bi-clock.me-2
-              Today
-            = link_to orders_path(tab: "history"), class: "page-tab #{'active' if @active_tab == 'history'}" do
-              %i.bi.bi-archive.me-2
-              History
+.content
+  .container-fluid
+    .card
+      .card-header.py-2
+        %h3.card-title
+          %i.bi.bi-receipt.me-2
+          Orders
+      .card-body
+        .page-tabs
+          = link_to orders_path(tab: "today"), class: "page-tab #{'active' if @active_tab == 'today'}" do
+            %i.bi.bi-clock.me-2
+            Today
+          = link_to orders_path(tab: "history"), class: "page-tab #{'active' if @active_tab == 'history'}" do
+            %i.bi.bi-archive.me-2
+            History
 
-          .px-2
-            .page-tabs.mt-2
-              = link_to orders_path(tab: @active_tab, sub_tab: "all"),
-                  class: "page-tab #{'active' if @active_sub_tab == 'all'}" do
-                All
-              = link_to orders_path(tab: @active_tab, sub_tab: "live"),
-                  class: "page-tab #{'active' if @active_sub_tab == 'live'}" do
-                %span.live-indicator.me-2
-                Live
-              = link_to orders_path(tab: @active_tab, sub_tab: "simulation"),
-                  class: "page-tab #{'active' if @active_sub_tab == 'simulation'}" do
-                %span.simulation-indicator.me-2
-                Simulation
+        .px-2
+          .page-tabs.mt-2
+            = link_to orders_path(tab: @active_tab, sub_tab: "all"),
+                class: "page-tab #{'active' if @active_sub_tab == 'all'}" do
+              All
+            = link_to orders_path(tab: @active_tab, sub_tab: "live"),
+                class: "page-tab #{'active' if @active_sub_tab == 'live'}" do
+              %span.live-indicator.me-2
+              Live
+            = link_to orders_path(tab: @active_tab, sub_tab: "simulation"),
+                class: "page-tab #{'active' if @active_sub_tab == 'simulation'}" do
+              %span.simulation-indicator.me-2
+              Simulation
 
-            .tab-panel.active
-              - if @orders.empty?
-                .text-center.text-muted.py-5
-                  - if @active_tab == "today"
-                    %p No orders placed today.
-                  - else
-                    %p No historical orders found.
-              - else
-                = render "order_pairs_table", orders: @orders
-                - if @active_tab == "history" && @pagy
-                  .d-flex.justify-content-center.mt-3
-                    != pagy_bootstrap_nav(@pagy)
+          .tab-panel.active
+            - if @orders.empty?
+              .text-center.text-muted.py-5
+                - if @active_tab == "today"
+                  %p No orders placed today.
+                - else
+                  %p No historical orders found.
+            - else
+              = render "order_pairs_table", orders: @orders
+              - if @active_tab == "history" && @pagy
+                .d-flex.justify-content-center.mt-3
+                  != pagy_bootstrap_nav(@pagy)
 
 :css
   .page-tab {
