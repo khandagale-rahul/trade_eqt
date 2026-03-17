@@ -1,33 +1,48 @@
-%p{style: "color: green"}= notice
-
 - content_for :title, "Api configurations"
 
-.card
-  .card-header
-    .row
-      .col-12
+.content
+  .container-fluid
+    - if notice.present?
+      .alert.alert-success.alert-dismissible.fade.show{role: "alert"}
+        = notice
+        %button.btn-close{"aria-label" => "Close", "data-bs-dismiss" => "alert", type: "button"}
+    .card
+      .card-header.py-2
         .d-flex.justify-content-between.align-items-center
-          %h1 Api configurations
-          = link_to "Add New Configuration", new_api_configuration_path, class: "btn btn-primary"
-  .card-body
-    - if @api_configurations.empty?
-      %p No API configurations found.
-    - else
-      %div{id: "api_configurations"}
-        %table.table.table-striped.table-bordered
-          %thead
-            %tr
-              %th API Name
-              %th Created At
-              %th Updated At
-              %th Actions
-          %tbody
-            - @api_configurations.each do |api_configuration|
-              %tr
-                %td= api_configuration.api_name&.humanize
-                %td= l(api_configuration.created_at, format: :short)
-                %td= l(api_configuration.updated_at, format: :short)
-                %td
-                  = link_to "Show", api_configuration, class: "btn btn-sm btn-info"
-                  = link_to "Edit", edit_api_configuration_path(api_configuration), class: "btn btn-sm btn-warning"
-                  = link_to "Destroy", api_configuration, data: { turbo_method: :delete, turbo_confirm: "Are you sure?" }, class: "btn btn-sm btn-danger"
+          %h2.mb-0 Api Configurations
+          = link_to new_api_configuration_path, class: "btn btn-primary" do
+            %i.fas.fa-plus
+            .d-none.d-md-inline-flex.ms-2
+              New Configuration
+      .card-body
+        - if @api_configurations.empty?
+          .text-center.text-muted.py-5
+            %p No API configurations found.
+        - else
+          %div{id: "api_configurations"}
+            .table-responsive
+              %table.table.table-striped.table-bordered.mb-0
+                %thead
+                  %tr
+                    %th API Name
+                    %th.d-none.d-md-table-cell Created At
+                    %th.d-none.d-md-table-cell Updated At
+                    %th Actions
+                %tbody
+                  - @api_configurations.each do |api_configuration|
+                    %tr
+                      %td
+                        = link_to api_configuration, title: "View api config", class: "text-decoration-none" do
+                          = api_configuration.api_name&.humanize
+                      %td.d-none.d-md-table-cell= l(api_configuration.created_at, format: :long)
+                      %td.d-none.d-md-table-cell= l(api_configuration.updated_at, format: :long)
+                      %td
+                        .d-flex.flex-wrap.gap-1
+                          = link_to edit_api_configuration_path(api_configuration), class: "btn btn-sm btn-warning", title: "Edit api config" do
+                            %i.fas.fa-edit
+                            .d-none.d-md-inline-flex.ms-1
+                              Edit
+                          = link_to api_configuration, data: { turbo_method: :delete, turbo_confirm: "Are you sure?" }, class: "btn btn-sm btn-danger", title: "Delete api config" do
+                            %i.fas.fa-trash
+                            .d-none.d-md-inline-flex.ms-1
+                              Delete

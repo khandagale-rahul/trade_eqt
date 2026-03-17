@@ -1,8 +1,8 @@
-- content_for :title, "New api configuration"
+- content_for :title, "New API Configuration"
 
-.row
-  .col-4
-    .card.card-success.card-outline.mb-4
-      .card-header
-        .card-title New api configuration
+.content
+  .container-fluid
+    .card.mb-4
+      .card-header.py-2
+        %h3.card-title.mb-0 New API Configuration
       = render "form", api_configuration: @api_configuration
