@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_03_12_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_03_18_112408) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -94,6 +94,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_12_100000) do
     t.datetime "updated_at", null: false
     t.index ["notifiable_type", "notifiable_id"], name: "index_notifications_on_notifiable"
     t.index ["recipient_type", "recipient_id"], name: "index_notifications_on_recipient"
+  end
+
+  create_table "order_charges", force: :cascade do |t|
+    t.jsonb "broker_data", default: {}
+    t.decimal "brokerage", precision: 12, scale: 4, default: "0.0", null: false
+    t.decimal "clearing_charge", precision: 12, scale: 4, default: "0.0", null: false
+    t.datetime "created_at", null: false
+    t.decimal "exchange_turnover_charge", precision: 12, scale: 4, default: "0.0", null: false
+    t.decimal "gst_cgst", precision: 12, scale: 4, default: "0.0", null: false
+    t.decimal "gst_igst", precision: 12, scale: 4, default: "0.0", null: false
+    t.decimal "gst_sgst", precision: 12, scale: 4, default: "0.0", null: false
+    t.decimal "gst_total", precision: 12, scale: 4, default: "0.0", null: false
+    t.bigint "order_id", null: false
+    t.decimal "sebi_turnover_charge", precision: 12, scale: 4, default: "0.0", null: false
+    t.decimal "stamp_duty", precision: 12, scale: 4, default: "0.0", null: false
+    t.decimal "total", precision: 12, scale: 4, default: "0.0", null: false
+    t.decimal "transaction_tax", precision: 12, scale: 4, default: "0.0", null: false
+    t.string "transaction_tax_type", null: false
+    t.datetime "updated_at", null: false
+    t.index ["order_id"], name: "index_order_charges_on_order_id", unique: true
   end
 
   create_table "order_status_histories", force: :cascade do |t|
@@ -302,6 +322,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_12_100000) do
   add_foreign_key "instruments_historical_candles", "instruments"
   add_foreign_key "market_indices_instruments", "instruments"
   add_foreign_key "market_indices_instruments", "market_indices"
+  add_foreign_key "order_charges", "orders"
   add_foreign_key "order_status_histories", "orders"
   add_foreign_key "orders", "api_configurations"
   add_foreign_key "orders", "instruments"

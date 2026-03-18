@@ -36,7 +36,7 @@
         %th P&L
     %tbody.table-group-divider
       - orders.each do |entry_order|
-        - exit_order = entry_order.child_orders.first
+        - exit_order = entry_order.child_orders.last
         %tr
           %td= order_time_display(entry_order)
           %td
@@ -63,4 +63,6 @@
             %td.bg-exit.col-group-start-exit-mobile -
             %td.bg-exit -
             %td.bg-exit.col-group-end-exit -
-          %td.text-end= pnl_display(entry_order)
+          %td.text-end
+            = pnl_display(entry_order)
+            = charges_modal(entry_order, exit_order)

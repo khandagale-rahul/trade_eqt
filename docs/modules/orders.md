@@ -263,6 +263,21 @@ SyncTradesJob (triggered after filled_quantity increases)
           (reference_number, price, quantity, traded_at, broker_data)
 ```
 
+### Phase 8: Charges Synced (post-market)
+
+```
+Orders::SyncChargesJob (cron: 3:35 PM IST, weekdays)
+  │
+  ├── Query completed today's orders with broker_order_id, no charge yet
+  ├── Group by api_configuration_id
+  └── For each group:
+      ├── POST /charges/orders (batch — one call per api_configuration)
+      └── For each order: create Orders::Charge record
+          (brokerage, transaction_tax, exchange_turnover_charge,
+           sebi_turnover_charge, clearing_charge, stamp_duty,
+           gst breakdown, total, broker_data)
+```
+
 ---
 
 ## Models
@@ -316,7 +331,8 @@ Audited with `paper_trail` — all changes are versioned.
 - `exit_order?` — `parent_order_id.present?`
 - `fully_filled?` / `partially_filled?` — compare filled_quantity vs quantity
 - `paired_order` — returns parent or first child (the other side of the trade)
-- `realized_pnl` — `(sell_avg - buy_avg) × min(buy_filled, sell_filled)`
+- `realized_pnl` — `(sell_avg - buy_avg) × min(buy_filled, sell_filled)` (gross, before charges)
+- `net_pnl` — `realized_pnl - own_charges - paired_order_charges`; returns `nil` if `realized_pnl` is nil (i.e. no paired order or missing prices)
 
 **Unique Constraint**: `(strategies_execution_id, instrument_id, transaction_type)` WHERE `strategies_execution_id IS NOT NULL AND status NOT IN ('cancelled', 'rejected')` — prevents duplicate active orders at the database level while allowing re-creation after cancellation or rejection.
 
@@ -347,6 +363,29 @@ Individual fill records from the exchange.
 | `transaction_type` | buy / sell |
 | `traded_at` | Timestamp of fill |
 | `broker_data` | Full raw trade data (jsonb) |
+
+### Orders::Charge (`app/models/orders/charge.rb`)
+
+Per-order broker and statutory charges fetched post-market via `SyncChargesJob`. 1:1 with Order (unique index on `order_id`).
+
+All monetary columns are `decimal(12, 4)` to handle sub-paisa values (e.g. SEBI turnover fee).
+
+| Column | Description |
+|--------|-------------|
+| `order_id` | FK to order (unique) |
+| `brokerage` | Broker commission |
+| `transaction_tax` | STT (equity) or CTT (commodities) |
+| `transaction_tax_type` | `"stt"` or `"ctt"` |
+| `exchange_turnover_charge` | Exchange transaction charge (includes clearing for Zerodha) |
+| `sebi_turnover_charge` | SEBI regulatory fee |
+| `clearing_charge` | Clearing charge (0 for Zerodha, may be non-zero for other brokers) |
+| `stamp_duty` | State stamp duty |
+| `gst_igst` / `gst_cgst` / `gst_sgst` | GST components |
+| `gst_total` | Total GST |
+| `total` | Sum of all charges |
+| `broker_data` | Raw API response (jsonb) — preserves all broker-specific fields |
+
+Schema is broker-agnostic: STT/CTT, exchange turnover, SEBI fee, and stamp duty are SEBI-mandated charges that all Indian brokers collect. `clearing_charge` is separated out because some brokers (e.g. Upstox, Angel One) report it separately; Zerodha bundles it into `exchange_turnover_charge`.
 
 ---
 
@@ -539,11 +578,13 @@ All order jobs run on the `order_processing` Sidekiq queue.
 | `Orders::TrailingStopLossJob` | order_processing | default | until_executed (global) | Trails SL trigger prices as LTP makes new highs/lows for both live and simulation (cron) |
 | `Orders::SyncFromBrokerJob` | order_processing | default | until_executed (global) | Polls broker for all active orders (cron) |
 | `Orders::Simulation::CheckSlTriggersJob` | order_processing | default | until_executed (global) | Simulation-only: checks LTP against SL trigger prices and fills SL orders locally (cron) |
+| `Orders::SyncChargesJob` | order_processing | default | until_executed (global) | Fetches brokerage and statutory charges for all completed today's orders from broker API; persists as `Orders::Charge` records (cron) |
 
 **Cron schedule** (from `config/schedule.yml`):
 - `TrailingStopLossJob`: every minute, 09:00-15:00 IST — moves SL trigger as price moves favourably
 - `SyncFromBrokerJob`: every minute, 09:00-15:30 IST — polls broker for missed postbacks
 - `Simulation::CheckSlTriggersJob`: every minute, 09:00-15:00 IST — triggers simulation SL orders locally when LTP crosses the trigger price
+- `SyncChargesJob`: 15:35 IST weekdays — fetches charges after market close; groups by api_configuration for one API call per broker credential set
 
 ---
 
@@ -577,6 +618,7 @@ checksum = SHA256(order_id + order_timestamp + api_secret)
 | Get order detail | `GET /api/orders/:order_id` | `get_order_detail` |
 | Get order trades | `GET /api/orders/:order_id/trades` | `get_order_trades` |
 | Quote LTP | `GET /api/quote/ltp` | `quote_ltp` (simulation only) |
+| Get order charges | `POST /charges/orders` | `orders_charges` |
 
 ### Order Tag Convention
 
@@ -828,6 +870,7 @@ The following items are areas where the current implementation may need attentio
 | Area | File |
 |------|------|
 | Order model | `spec/models/order_spec.rb` |
+| Charge model | `spec/models/orders/charge_spec.rb` |
 | Trade model | `spec/models/trade_spec.rb` |
 | StatusHistory model | `spec/models/orders/status_history_spec.rb` |
 | PlaceService | `spec/services/orders/place_service_spec.rb` |
@@ -855,6 +898,7 @@ The following items are areas where the current implementation may need attentio
 | CancelOrphanedSlJob | `spec/sidekiq/orders/cancel_orphaned_sl_job_spec.rb` |
 | Simulation::CheckSlTriggersJob | `spec/sidekiq/orders/simulation/check_sl_triggers_job_spec.rb` |
 | SyncFromBrokerJob | `spec/sidekiq/orders/sync_from_broker_job_spec.rb` |
+| SyncChargesJob | `spec/sidekiq/orders/sync_charges_job_spec.rb` |
 | PostbackController | `spec/requests/zerodha/postback_controller_spec.rb` |
 
 ---

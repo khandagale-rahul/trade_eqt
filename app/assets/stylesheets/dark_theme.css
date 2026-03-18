@@ -1,4 +1,13 @@
 /* Dark mode overrides for custom hardcoded colors */
+dialog.charges-dialog {
+  background-color: var(--bs-body-bg);
+  color: var(--bs-body-color);
+}
+
+.charges-dialog-header {
+  background-color: #343a40;
+}
+
 dialog.modal-dialog {
   background-color: var(--bs-body-bg);
   color: var(--bs-body-color);
