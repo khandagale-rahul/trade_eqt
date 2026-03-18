@@ -3,6 +3,8 @@ class Instruments::Imports::Broker::ZerodhaService
     @api_service = api_service
   end
 
+  NSE_SEGMENT_SUFFIXES = /-(BE|BL|N|W|SM|ST)\z/
+
   def import
     @api_service.instruments
 
@@ -12,7 +14,9 @@ class Instruments::Imports::Broker::ZerodhaService
       CSV.parse(@api_service.response[:data], headers: :first_row) do |row|
         next unless row["exchange"] == "NSE"
 
-        instrument = instruments_by_symbol[row["tradingsymbol"]]
+        tradingsymbol = row["tradingsymbol"].to_s
+        instrument = instruments_by_symbol[tradingsymbol] ||
+                     instruments_by_symbol[tradingsymbol.sub(NSE_SEGMENT_SUFFIXES, "")]
         next unless instrument
 
         instrument.update(
