@@ -1,5 +1,5 @@
 class Instrument < ApplicationRecord
-  enum :status, { active: 1 }, default: :active
+  enum :status, { active: 1, inactive: 2 }, default: :active
   enum :exchange, { nse: 1, bse: 2 }
 
   has_many :historical_candles, class_name: "Instruments::HistoricalCandle", dependent: :delete_all

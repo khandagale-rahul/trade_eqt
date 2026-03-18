@@ -4,16 +4,34 @@ class Instruments::Imports::Exchange::NseService
   end
 
   def import
+    seen_isins = []
+
     CSV.parse(get_csv_data(@url), headers: true, strip: true) do |row|
       series = row[" SERIES"] || row["SERIES"]
-      next unless series == "EQ"
+      # next unless series == "EQ"
 
-      instrument = Instrument.find_or_initialize_by(isin: row["ISIN NUMBER"], exchange: :nse)
+      isin   = row["ISIN NUMBER"].to_s.strip
+      symbol = row["SYMBOL"].to_s.strip
+      name   = row["NAME OF COMPANY"].to_s.strip
 
-      instrument.symbol = row["SYMBOL"]
-      instrument.name = row["NAME OF COMPANY"]
+      seen_isins << isin
+
+      # First try by ISIN; if not found (ISIN changed), fall back to symbol so
+      # we update the existing record instead of creating a duplicate.
+      instrument = Instrument.find_by(isin: isin, exchange: :nse) ||
+                   Instrument.find_or_initialize_by(symbol: symbol, exchange: :nse)
+
+      instrument.isin   = isin
+      instrument.symbol = symbol
+      instrument.name   = name
+      instrument.status = :active
       instrument.save
+    rescue => e
+      Sentry.capture_exception(e, extra: { isin: isin, symbol: symbol }) if defined?(Sentry)
     end
+
+    # Deactivate instruments that no longer appear in the NSE master list
+    Instrument.where(exchange: :nse).where.not(isin: seen_isins).update_all(status: :inactive)
   end
 
   private
