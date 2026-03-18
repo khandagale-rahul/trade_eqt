@@ -46,6 +46,11 @@ Orders::Simulation::CheckSlTriggersJob:
   class: Orders::Simulation::CheckSlTriggersJob
   queue: order_processing
 
+Orders::SyncChargesJob:
+  cron: "35 15 * * 1-5"
+  class: Orders::SyncChargesJob
+  queue: order_processing
+
 # Maintenance Jobs
 trim_tick_stream:
   namespace: maintenance

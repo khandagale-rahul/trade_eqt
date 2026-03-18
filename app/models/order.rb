@@ -13,6 +13,7 @@ class Order < ApplicationRecord
   has_many :status_histories, class_name: "Orders::StatusHistory", dependent: :destroy
   has_many :trades, dependent: :destroy
   has_many :order_notifications, as: :notifiable, class_name: "OrderNotification", dependent: :destroy
+  has_one :charge, class_name: "Orders::Charge", dependent: :destroy
 
   enum :transaction_type, { buy: 1, sell: 2 }, prefix: true
   enum :order_type, { market: 1, limit: 2, sl: 3, sl_m: 4 }, prefix: true
@@ -84,6 +85,15 @@ class Order < ApplicationRecord
 
     pnl_quantity = [ buy_order.filled_quantity, sell_order.filled_quantity ].min
     (sell_order.average_price - buy_order.average_price) * pnl_quantity
+  end
+
+  def net_pnl
+    gross = realized_pnl
+    return nil unless gross
+
+    own_charges = charge&.total || 0
+    paired_charges = paired_order&.charge&.total || 0
+    gross - own_charges - paired_charges
   end
 
   private

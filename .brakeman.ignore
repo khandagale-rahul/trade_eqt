@@ -11,9 +11,9 @@
     {
       "type": "Cross-Site Scripting",
       "message": "Unescaped model attribute",
-      "fingerprint": "80787b578933b8affbc0c38e6278cb374ff89078e56bf4029e09ca3b3d6d11f8",
+      "fingerprint": "19b39878fab7208820dd48b7c8fb182c14cf4c3b9c88a2551bb60327c8cc4562",
       "file": "app/views/admin/api_logs/show.html.haml",
-      "line": 15,
+      "line": 10,
       "note": "level_badge_class helper returns only hardcoded CSS class strings based on a case statement — no user input is passed through."
     },
     {

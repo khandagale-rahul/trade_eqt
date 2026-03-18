@@ -89,12 +89,12 @@ module Instruments
 
     def rsi_point(time, avg_gain, avg_loss)
       val = if avg_gain == 0 && avg_loss == 0 then 50.0
-            elsif avg_loss == 0 then 100.0
-            elsif avg_gain == 0 then 0.0
-            else
+      elsif avg_loss == 0 then 100.0
+      elsif avg_gain == 0 then 0.0
+      else
               rs = avg_gain / avg_loss
               100.0 - (100.0 / (1.0 + rs))
-            end
+      end
       { time: time, value: val.round(4) }
     end
 

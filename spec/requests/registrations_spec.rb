@@ -5,7 +5,7 @@ RSpec.describe "Registrations", type: :request do
     it "renders the signup form" do
       get new_registration_path
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Create your account")
+      expect(response.body).to include("Sign Up")
     end
   end
 

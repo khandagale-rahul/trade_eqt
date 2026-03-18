@@ -76,6 +76,39 @@
   color: red;
 }
 
+/* Charges dialog */
+dialog.charges-dialog {
+  border: none;
+  border-radius: 0.5rem;
+  box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.2);
+  padding: 0;
+  width: 360px;
+  max-width: 95vw;
+}
+
+dialog.charges-dialog::backdrop {
+  background-color: rgba(0, 0, 0, 0.4);
+}
+
+.charges-dialog-content {
+  display: flex;
+  flex-direction: column;
+}
+
+.charges-dialog-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.6rem 1rem;
+  background-color: #495057;
+  color: #fff;
+  border-radius: 0.5rem 0.5rem 0 0;
+}
+
+.charges-dialog-body {
+  padding: 0.75rem 1rem 1rem;
+}
+
 /* Dialog modal styles */
 dialog.modal-dialog {
   border: none;
