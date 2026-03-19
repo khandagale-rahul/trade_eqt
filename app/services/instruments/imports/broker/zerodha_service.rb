@@ -15,6 +15,8 @@ class Instruments::Imports::Broker::ZerodhaService
         next unless row["exchange"] == "NSE"
 
         tradingsymbol = row["tradingsymbol"].to_s
+        next if tradingsymbol.match?(/-RE\z/)
+
         instrument = instruments_by_symbol[tradingsymbol] ||
                      instruments_by_symbol[tradingsymbol.sub(NSE_SEGMENT_SUFFIXES, "")]
         next unless instrument
