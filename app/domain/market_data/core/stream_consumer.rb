@@ -7,6 +7,7 @@ class MarketData::Core::StreamConsumer
 
   def initialize
     @service_name = "tick_stream_consumer"
+    @candle_builder = MarketData::Core::CandleBuilder.new
   end
 
   def self.start
@@ -21,6 +22,9 @@ class MarketData::Core::StreamConsumer
     log_info "Loaded instrument mappings", count: @mapping.size
 
     recover_pending_entries
+
+    MarketData::SeedCandleCacheJob.perform_async
+    log_info "Enqueued SeedCandleCacheJob to backfill Redis candle cache"
 
     messages_processed = 0
     last_log_time = Time.zone.now
@@ -51,6 +55,7 @@ class MarketData::Core::StreamConsumer
         end
 
         MarketData::Core::LtpAggregator.process_batch(ticks)
+        @candle_builder.process_batch(ticks)
         TradeEqt.redis_stream.xack("stream:ticks", GROUP, *ack_ids) if ack_ids.any?
       end
 
@@ -100,6 +105,7 @@ class MarketData::Core::StreamConsumer
         end
 
         MarketData::Core::LtpAggregator.process_batch(ticks)
+        @candle_builder.process_batch(ticks, warmup_only: true)
         TradeEqt.redis_stream.xack("stream:ticks", GROUP, *ack_ids) if ack_ids.any?
       end
 
