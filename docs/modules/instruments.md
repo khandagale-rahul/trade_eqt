@@ -42,7 +42,7 @@ BSE import is disabled — NSE-only for now.
 | `Instruments::ImportService` | `app/services/instruments/import_service.rb` | Facade | Delegates to source.import |
 | `Instruments::Imports::Exchange::NseService` | `app/services/instruments/imports/exchange/nse_service.rb` | NSE CSV | Creates/updates Instrument via find_or_initialize_by(isin:, exchange: :nse), filters SERIES=="EQ" |
 | `Instruments::Imports::Exchange::BseService` | `app/services/instruments/imports/exchange/bse_service.rb` | — | **Disabled** — import body is a no-op |
-| `Instruments::Imports::Broker::ZerodhaService` | `app/services/instruments/imports/broker/zerodha_service.rb` | Zerodha API | Pre-loads all NSE instruments into memory via `index_by(&:symbol)`, then iterates Zerodha CSV updating zerodha_token, exchange_token, lot_size, tick_size directly on Instrument (NSE rows only) |
+| `Instruments::Imports::Broker::ZerodhaService` | `app/services/instruments/imports/broker/zerodha_service.rb` | Zerodha API | Pre-loads all NSE instruments into memory via `index_by(&:symbol)`, then iterates Zerodha CSV updating zerodha_token, exchange_token, lot_size, tick_size directly on Instrument (NSE rows only). Handles NSE segment suffixes (e.g. `-BE`) — tries exact symbol match first, then strips known suffix (`NSE_SEGMENT_SUFFIXES`) as fallback |
 | `Instruments::Imports::DataProvider::UpstoxMisService` | `app/services/instruments/imports/data_provider/upstox_mis_service.rb` | Upstox gzip JSON | Bulk-updates mis_eligible flag for all instruments |
 
 ### Historical Candle Import
@@ -103,3 +103,4 @@ BSE import is disabled — NSE-only for now.
 - **Token resolution**: `instrument.zerodha_token` used directly (no join to broker table)
 - **Candle loader lookback**: Overestimates days needed (adds +10 buffer) to avoid insufficient data at day boundaries
 - **ZerodhaService pre-load**: Pre-loads all NSE instruments into a `symbol → instrument` hash before CSV iteration to avoid N+1 queries during token sync
+- **NSE segment suffix handling**: Zerodha may append NSE settlement-segment suffixes to trading symbols (e.g. `SYMBOL-BE` when a stock moves into Trade-to-Trade / Book Entry). `ZerodhaService` tries an exact symbol match first; if not found, strips any suffix matching `NSE_SEGMENT_SUFFIXES` (`-BE`, `-BL`, `-N`, `-W`, `-SM`, `-ST`) and retries. This ensures tokens stay up-to-date even when NSE reclassifies an instrument's segment.

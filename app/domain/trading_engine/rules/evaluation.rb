@@ -50,10 +50,30 @@ module TradingEngine
       end
 
       def get_candle_data(instrument_ids, dependencies)
-        TradingEngine::CandleLoader.call(
+        return TradingEngine::CandleLoader.call(
           instrument_ids: instrument_ids,
           dependencies: dependencies
         )
+
+        redis_data = TradingEngine::RedisCandleLoader.call(
+          instrument_ids: instrument_ids,
+          dependencies: dependencies
+        )
+
+        intervals_needed = dependencies.keys.map(&:last).uniq
+        missing_ids = instrument_ids.reject do |id|
+          redis_data.key?(id) && intervals_needed.all? { |iv| redis_data[id].key?(iv) }
+        end
+
+        if missing_ids.any?
+          sql_data = TradingEngine::CandleLoader.call(
+            instrument_ids: missing_ids,
+            dependencies: dependencies
+          )
+          redis_data.merge!(sql_data)
+        end
+
+        redis_data
       end
 
       def is_rule_satisfied?(plan, instrument_id, candles)

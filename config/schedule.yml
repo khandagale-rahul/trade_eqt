@@ -9,6 +9,11 @@ sync_historical_candles_from_zerodha:
   class: MarketData::SyncHistoricalCandleJob
   queue: candle_sync
 
+seed_candle_cache:
+  cron: "55 8 * * *"
+  class: MarketData::SeedCandleCacheJob
+  queue: market_data
+
 # Websocket
 start_zerodha_websocket:
   cron: 14 9 * * *
