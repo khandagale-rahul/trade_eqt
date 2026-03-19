@@ -1,4 +1,8 @@
 class Instruments::Imports::Exchange::NseService
+  # RE = Rights Entitlement (temporary during rights issues)
+  # W  = When Issued (pre-listing, short-lived)
+  TEMPORARY_SERIES = %w[RE W].freeze
+
   def initialize
     @url = "https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv"
   end
@@ -8,7 +12,7 @@ class Instruments::Imports::Exchange::NseService
 
     CSV.parse(get_csv_data(@url), headers: true, strip: true) do |row|
       series = row[" SERIES"] || row["SERIES"]
-      # next unless series == "EQ"
+      next if TEMPORARY_SERIES.include?(series)
 
       isin   = row["ISIN NUMBER"].to_s.strip
       symbol = row["SYMBOL"].to_s.strip
