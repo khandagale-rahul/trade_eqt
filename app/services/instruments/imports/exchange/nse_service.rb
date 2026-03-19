@@ -12,10 +12,10 @@ class Instruments::Imports::Exchange::NseService
 
     CSV.parse(get_csv_data(@url), headers: true, strip: true) do |row|
       series = row[" SERIES"] || row["SERIES"]
-      next if TEMPORARY_SERIES.include?(series)
+      symbol = row["SYMBOL"].to_s.strip
+      next if TEMPORARY_SERIES.include?(series) || symbol.end_with?("-RE")
 
       isin   = row["ISIN NUMBER"].to_s.strip
-      symbol = row["SYMBOL"].to_s.strip
       name   = row["NAME OF COMPANY"].to_s.strip
 
       seen_isins << isin

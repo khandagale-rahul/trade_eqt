@@ -30,6 +30,7 @@ class Instruments::Imports::DataProvider::NseIndexImporterService
   def import
     LINK_MAPPING.each do |title, url|
       import_index(title, url)
+      sleep(1)
     end
   end
 
