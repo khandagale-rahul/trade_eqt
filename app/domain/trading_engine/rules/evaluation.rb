@@ -50,11 +50,6 @@ module TradingEngine
       end
 
       def get_candle_data(instrument_ids, dependencies)
-        return TradingEngine::CandleLoader.call(
-          instrument_ids: instrument_ids,
-          dependencies: dependencies
-        )
-
         redis_data = TradingEngine::RedisCandleLoader.call(
           instrument_ids: instrument_ids,
           dependencies: dependencies
