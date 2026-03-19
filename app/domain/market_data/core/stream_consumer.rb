@@ -7,7 +7,6 @@ class MarketData::Core::StreamConsumer
 
   def initialize
     @service_name = "tick_stream_consumer"
-    @candle_builder = MarketData::Core::CandleBuilder.new
   end
 
   def self.start
@@ -55,7 +54,6 @@ class MarketData::Core::StreamConsumer
         end
 
         MarketData::Core::LtpAggregator.process_batch(ticks)
-        @candle_builder.process_batch(ticks)
         TradeEqt.redis_stream.xack("stream:ticks", GROUP, *ack_ids) if ack_ids.any?
       end
 
@@ -104,8 +102,7 @@ class MarketData::Core::StreamConsumer
           recovered += 1
         end
 
-        MarketData::Core::LtpAggregator.process_batch(ticks)
-        @candle_builder.process_batch(ticks, warmup_only: true)
+        MarketData::Core::LtpAggregator.process_batch(ticks, recovery: true)
         TradeEqt.redis_stream.xack("stream:ticks", GROUP, *ack_ids) if ack_ids.any?
       end
 
