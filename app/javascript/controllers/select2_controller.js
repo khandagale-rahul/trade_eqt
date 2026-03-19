@@ -2,6 +2,8 @@ import { Controller } from "@hotwired/stimulus"
 
 // Connects to data-controller="select2"
 export default class extends Controller {
+  static values = { allowClear: { type: Boolean, default: true } }
+
   connect() {
     const $el = $(this.element);
     const isMultiple = this.element.multiple;
@@ -9,9 +11,14 @@ export default class extends Controller {
     $el.select2({
       theme: 'bootstrap-5',
       width: '100%',
-      allowClear: true,
+      allowClear: this.allowClearValue,
       closeOnSelect: !isMultiple,
       selectionCssClass: 'select2-selection--multiple-custom'
+    });
+
+    // Bridge select2 events to a native DOM event so Stimulus can listen
+    $el.on('select2:select select2:unselect', () => {
+      this.element.dispatchEvent(new Event('change', { bubbles: true }))
     });
 
     if (isMultiple) {
