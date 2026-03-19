@@ -76,6 +76,7 @@ Rails.application.routes.draw do
     resources :reports, only: [] do
       collection do
         get :missing_candles
+        get :candle_cache
       end
     end
     resources :trading_days do
