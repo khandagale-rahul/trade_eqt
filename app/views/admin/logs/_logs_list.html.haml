@@ -23,7 +23,9 @@
           - logs.each do |log|
             %tr
               %td
-                .d-flex.gap-1.mt-1.d-lg-none
+                .d-flex.gap-1.mt-1.d-none.d-md-flex
+                  = link_to log[:display_name], admin_log_path(log[:name], active_tab: @active_tab), class: "text-decoration-none"
+                .d-flex.gap-1.mt-1.d-md-none
                   = link_to log[:display_name], admin_log_path(log[:name], active_tab: @active_tab), class: "text-decoration-none"
                   - if log[:level_stats].any?
                     - if log[:level_stats]["ERROR"]&.positive?
