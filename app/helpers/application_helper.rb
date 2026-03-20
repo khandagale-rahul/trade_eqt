@@ -14,7 +14,7 @@ module ApplicationHelper
   end
 
   def current_theme
-    cookies[:theme].presence || "auto"
+    cookies[:theme].presence || "light"
   end
 
   def human_duration(seconds, precision: 2)

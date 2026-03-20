@@ -36,6 +36,11 @@ class Rack::Attack
     req.ip if req.path.start_with?("/passwords/") && req.get?
   end
 
+  # Throttle public screener scan (unauthenticated, stricter)
+  throttle("public_screener/scan", limit: 5, period: 1.minute) do |req|
+    req.ip if req.path == "/public/screener/scan" && req.post?
+  end
+
   # Throttle screener scan operations (expensive)
   throttle("screener/scan", limit: 10, period: 1.hour) do |req|
     if req.path =~ /\/screeners\/\d+\/scan/ && req.get?

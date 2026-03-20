@@ -43,12 +43,11 @@ See [strategies.md](strategies.md) for full integration details.
 
 ## Views
 
-- `app/views/screeners/index.html.haml` — lists user's screeners
-- `app/views/screeners/show.html.haml` — screener details and matched instruments
-- `app/views/screeners/new.html.haml` / `edit.html.haml` — create/edit forms
-- `app/views/screeners/_form.haml` — form partial
-- `app/views/screeners/_raw_rules.html.haml` — rules input partial
-- `app/views/screeners/_screener.html.haml` — list item partial
+- `app/views/screeners/index.html.haml` — numbered list of screeners; each card shows name (links to edit), created date, description (truncated to 80 chars), and last scan summary (stocks matched, execution time, scan date); empty state shows placeholder icon
+- `app/views/screeners/new.html.haml` — simple wrapper rendering `_form` partial with a "Back to Screeners" link
+- `app/views/screeners/edit.html.haml` — renders `_form` partial; below the form shows scan results: OHLCV table (Name, Symbol, Open, High, Low, Close — last day candle) for matched instruments in a scrollable container (`max-height: 50vh`); columns Open/High/Low/Close hidden on mobile; empty state prompts user to run a scan
+- `app/views/screeners/_form.haml` — two-column layout: left (name + description fields), right (Monaco editor for `raw_rules` via `monaco-editor` Stimulus controller with validation URL and indicator auto-suggestions); action buttons: Save, Cancel, and Scan (submit with `value: "Scan"` to trigger immediate evaluation)
+- `app/views/screeners/_screener.html.haml` — minimal partial, renders a `div` with `dom_id(screener)` (used for Turbo frame targeting)
 
 ## Specs
 

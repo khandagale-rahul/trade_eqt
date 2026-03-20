@@ -316,6 +316,69 @@
   z-index: 5;
 }
 
+/* Light theme overrides for .public-main (default CSS has dark gradient) */
+[data-bs-theme="light"] .public-main {
+  background: linear-gradient(135deg, #352a92 0%, #282848 50%, #103765 100%);
+}
+
+/* Dark theme overrides */
+[data-bs-theme="dark"] .public-nav {
+  background: #1a1a2e;
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+[data-bs-theme="dark"] .public-nav-brand {
+  color: #e9ecef;
+}
+
+[data-bs-theme="dark"] .public-nav-link {
+  color: #adb5bd;
+}
+
+[data-bs-theme="dark"] .public-nav-link:hover {
+  color: #60a5fa;
+  background: rgba(96, 165, 250, 0.1);
+}
+
+[data-bs-theme="dark"] .public-nav-link.active {
+  color: #60a5fa;
+  background: rgba(96, 165, 250, 0.15);
+}
+
+[data-bs-theme="dark"] .pricing-page {
+  background: #0f0c29;
+}
+
+[data-bs-theme="dark"] .pricing-title {
+  color: #e9ecef;
+}
+
+[data-bs-theme="dark"] .pricing-subtitle {
+  color: #adb5bd;
+}
+
+[data-bs-theme="dark"] .pricing-card {
+  background: #1a1a2e;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+[data-bs-theme="dark"] .pricing-card h3 {
+  color: #e9ecef;
+}
+
+[data-bs-theme="dark"] .pricing-card ul li {
+  color: #adb5bd;
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+[data-bs-theme="dark"] .password-toggle-btn {
+  color: #adb5bd;
+}
+
+[data-bs-theme="dark"] .public-login .subtitle {
+  color: #adb5bd;
+}
+
 /* Responsive */
 @media (max-width: 768px) {
   .public-nav {

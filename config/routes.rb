@@ -33,7 +33,7 @@ Rails.application.routes.draw do
     member { get :chart }
     resources :historical_candles
   end
-  resources :screeners, except: [:show]
+  resources :screeners, except: [ :show ]
   resources :strategies do
     collection do
       post :validate_rule
@@ -83,6 +83,13 @@ Rails.application.routes.draw do
       member do
         patch :toggle_exception
       end
+    end
+  end
+
+  namespace :public do
+    resource :screener, only: [ :show ] do
+      post :scan, on: :member
+      post :validate_rule, on: :member
     end
   end
 

@@ -1,5 +1,5 @@
 !!!
-%html{lang: "en"}
+%html{lang: "en", "data-bs-theme" => current_theme, "data-controller" => "theme"}
   %head
     %meta{content: "text/html; charset=utf-8", "http-equiv" => "Content-Type"}/
     %title= content_for(:title) || "TradeEqt - Algorithmic Trading Platform"
@@ -16,8 +16,16 @@
     %nav.public-nav
       %a.public-nav-brand{href: root_path} TradeEqt
       .public-nav-links
+        %li.nav-item.d-flex.align-items-center
+          .theme-toggle{"data-action" => "click->theme#toggle", "title" => "Toggle theme", "role" => "button"}
+            .theme-toggle-track
+              %span.theme-icon-sun
+                %i.bi.bi-sun-fill
+              %span.theme-icon-moon
+                %i.bi.bi-moon-fill
+              .theme-toggle-thumb
         %a.public-nav-link{href: root_path, class: ("active" if controller_name == "home" && action_name == "index")} Home
-        %a.public-nav-link{href: screeners_path} Screener
+        %a.public-nav-link{href: public_screener_path, class: ("active" if controller.is_a?(Public::ScreenersController))} Screener
         %a.public-nav-link{href: pricing_path, class: ("active" if controller_name == "home" && action_name == "pricing")} Pricing
         .d-none.d-md-flex
           = link_to new_session_path, class: "hero-btn hero-btn-primary" do
