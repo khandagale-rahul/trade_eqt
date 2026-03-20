@@ -6,6 +6,7 @@ class Screener < ApplicationRecord
   has_many :rule_executions_instruments, through: :rule_execution
   has_many :instruments, through: :rule_executions_instruments
 
+  validates :name, :raw_rules, presence: true
   validate :validate_raw_rules
 
   private

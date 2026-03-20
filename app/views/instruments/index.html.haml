@@ -12,7 +12,7 @@
         = link_to "Reset", instruments_path, class: "btn btn-warning"
   .card-body
     .table-responsive{"data-controller": "sortable-table", style: "max-height: 600px; overflow-y: auto;"}
-      %table.table.table-bordered.table-striped.table-hover{"data-sortable-table-target": "table"}
+      %table.table.table-hover{"data-sortable-table-target": "table"}
         %thead
           %tr
             %th No.
@@ -29,10 +29,9 @@
               - last_candle = @candle_data.dig(instrument.id, "day")[0] rescue nil
               %tr
                 %td= index + 1
-                %td= instrument.name
                 %td
                   .d-flex.justify-content-between.align-items-center
-                    %span.me-1= instrument.symbol
+                    %span.me-1= instrument.name
                     %div{"data-controller": "dropdown"}
                       %button.btn.btn-sm.btn-info.p-0{"data-action": "click->dropdown#toggle"}
                         %i.bi.bi-three-dots-vertical
@@ -41,6 +40,8 @@
                           = link_to instrument_path(instrument), class: "dropdown-item" do
                             %i.bi.bi-bar-chart-fill.me-2
                             Chart
+                %td
+                  = instrument.symbol
                 %td.d-none.d-md-table-cell
                   - if last_candle
                     = last_candle["open"]
