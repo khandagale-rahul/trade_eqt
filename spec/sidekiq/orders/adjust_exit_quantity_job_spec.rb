@@ -330,6 +330,37 @@ RSpec.describe Orders::AdjustExitQuantityJob, type: :job do
       end
     end
 
+    context "when SL was created by a concurrent job with stale filled_quantity" do
+      before do
+        entry_order.update!(filled_quantity: 10)
+        allow(Orders::PlaceService).to receive(:call)
+      end
+
+      it "adjusts the SL quantity after finding the concurrently-created SL" do
+        # Simulate: StopLossOrderCreator returns nil because a concurrent job already created the SL
+        sl_order = create(:order,
+                          user: user,
+                          api_configuration: api_config,
+                          strategy: strategy,
+                          strategies_execution: execution,
+                          instrument: instrument,
+                          transaction_type: "sell",
+                          order_type: "sl_m",
+                          trigger_price: 196.0,
+                          stop_loss: true,
+                          status: "pending",
+                          quantity: 5,
+                          filled_quantity: 0,
+                          parent_order: entry_order)
+
+        allow(Orders::StopLossOrderCreator).to receive(:call).and_return(nil)
+
+        described_class.new.perform(entry_order.id)
+
+        expect(sl_order.reload.quantity).to eq(10)
+      end
+    end
+
     context "when an active SL order exists in pending state" do
       let!(:sl_order) do
         create(:order,

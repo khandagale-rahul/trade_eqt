@@ -29,6 +29,10 @@ class Orders::AdjustExitQuantityJob
 
     if sl_order.nil?
       create_and_place_sl(entry_order)
+      # Re-find in case a concurrent job created the SL with a stale filled_quantity.
+      # adjust_sl_quantity is a no-op when quantities already match.
+      sl_order = find_active_sl_order(entry_order)
+      adjust_sl_quantity(sl_order, entry_order, custom_retries_count) if sl_order
     else
       adjust_sl_quantity(sl_order, entry_order, custom_retries_count)
     end
