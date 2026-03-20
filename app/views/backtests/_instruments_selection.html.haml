@@ -1,0 +1,79 @@
+.form-group{"data-controller": "instrument-picker",
+            "data-instrument-picker-instruments-value": @instruments_json,
+            "data-instrument-picker-selected-ids-value": @selected_instrument_ids.to_json,
+            "data-instrument-picker-field-name-value": "backtest[instrument_ids][]"}
+  .row.g-2
+    .col-12.col-md-2
+      .card
+        .card-header.bg-body-tertiary.py-2
+          %span
+            Filter by Index:
+        .card-body
+          .d-flex.flex-wrap.gap-2.mt-2.filter-index-list
+            - if @market_indices.any?
+              - @market_indices.each do |index|
+                .form-check.form-check-inline
+                  %input.form-check-input{type: "checkbox", id: "bt_index_#{index.id}",
+                                          "data-action": "change->instrument-picker#toggleIndex",
+                                          "data-index-id": index.id}
+                  %label.form-check-label{for: "bt_index_#{index.id}"}= index.title
+    .col-6.col-md-5
+      .card
+        .card-header.d-flex.justify-content-between.align-items-center.bg-body-tertiary.py-2
+          %span
+            Available (
+            %span{"data-instrument-picker-target": "availableCount"} 0
+            )
+          %button.btn.btn-link.btn-sm.p-0{type: "button", "data-action": "click->instrument-picker#selectAll"}
+            Select all
+        .card-body.p-2
+          %input.form-control.form-control-sm.mb-2{type: "text", placeholder: "Search...",
+                                                   "data-instrument-picker-target": "availableSearch",
+                                                   "data-action": "input->instrument-picker#filterAvailable"}
+          .picker-list{"data-instrument-picker-target": "availableList"}
+    .col-6.col-md-5
+      .card
+        .card-header.d-flex.justify-content-between.align-items-center.bg-body-tertiary.py-2
+          %span
+            Selected (
+            %span{"data-instrument-picker-target": "selectedCount"} 0
+            )
+          %button.btn.btn-link.btn-sm.p-0.text-danger{type: "button", "data-action": "click->instrument-picker#deselectAll"} Clear all
+        .card-body.p-2
+          %input.form-control.form-control-sm.mb-2{type: "text", placeholder: "Search...",
+                                                   "data-instrument-picker-target": "selectedSearch",
+                                                   "data-action": "input->instrument-picker#filterSelected"}
+          .picker-list{"data-instrument-picker-target": "selectedList"}
+  %div{"data-instrument-picker-target": "hiddenContainer"}
+
+:css
+  .filter-index-list {
+    height: 150px;
+    overflow-y: auto;
+  }
+
+  .picker-list {
+    height: 250px;
+    overflow-y: auto;
+  }
+
+  @media (min-width: 768px) {
+    .filter-index-list {
+      height: 315px;
+    }
+
+    .picker-list {
+      height: 300px;
+    }
+  }
+
+  .picker-item {
+    padding: 0.35rem 0.5rem;
+    cursor: pointer;
+    border-radius: 4px;
+    font-size: 0.875rem;
+  }
+
+  .picker-item:hover {
+    background-color: var(--bs-secondary-bg);
+  }

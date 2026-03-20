@@ -48,6 +48,11 @@ Rails.application.routes.draw do
       get :todays_execution
     end
   end
+  resources :backtests, only: [ :index, :new, :create, :show, :destroy ] do
+    collection do
+      post :validate_rule
+    end
+  end
   resources :orders, only: [ :index ]
   resources :notifications
 

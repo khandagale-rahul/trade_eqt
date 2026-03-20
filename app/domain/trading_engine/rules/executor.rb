@@ -18,15 +18,15 @@ module TradingEngine
         "%" => ->(left, right) { left % right }
       }.freeze
 
-      def self.call(plan:, instrument_id:, data:)
-        new(plan, instrument_id, data).execute
+      def self.call(plan:, instrument_id:, data:, context: {})
+        new(plan, instrument_id, data, context).execute
       end
 
-      def initialize(plan, instrument_id, data)
+      def initialize(plan, instrument_id, data, context = {})
         @plan = plan
         @instrument_id = instrument_id
         @data = data
-        @context = { indicator_cache: {} }
+        @context = { indicator_cache: {} }.merge(context)
       end
 
       def execute

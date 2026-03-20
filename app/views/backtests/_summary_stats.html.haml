@@ -1,0 +1,103 @@
+.card.card-success.card-outline.mb-4
+  .card-header.py-2.bg-body-tertiary
+    .card-title
+      %i.fas.fa-chart-bar.me-1
+      Summary Statistics
+  .card-body
+    .row.g-3
+      .col-6.col-md-3
+        .card.text-center
+          .card-body.py-2
+            %small.text-muted Total Trades
+            %h4.mb-0= stats["total_trades"]
+      .col-6.col-md-3
+        .card.text-center
+          .card-body.py-2
+            %small.text-muted Win Rate
+            %h4.mb-0= "#{stats["win_rate"]}%"
+      .col-6.col-md-3
+        .card.text-center
+          .card-body.py-2
+            %small.text-muted Total PnL
+            - total_pnl = stats["total_pnl"].to_f
+            %h4.mb-0{class: total_pnl >= 0 ? "text-success" : "text-danger"}
+              = number_with_precision(total_pnl, precision: 2)
+      .col-6.col-md-3
+        .card.text-center
+          .card-body.py-2
+            %small.text-muted Profit Factor
+            %h4.mb-0= stats["profit_factor"]
+
+    .row.g-3.mt-1
+      .col-6.col-md-3
+        .card.text-center
+          .card-body.py-2
+            %small.text-muted Winning
+            %h5.mb-0.text-success= stats["winning_trades"]
+      .col-6.col-md-3
+        .card.text-center
+          .card-body.py-2
+            %small.text-muted Losing
+            %h5.mb-0.text-danger= stats["losing_trades"]
+      .col-6.col-md-3
+        .card.text-center
+          .card-body.py-2
+            %small.text-muted Avg Win
+            %h5.mb-0.text-success= number_with_precision(stats["avg_win"], precision: 2)
+      .col-6.col-md-3
+        .card.text-center
+          .card-body.py-2
+            %small.text-muted Avg Loss
+            %h5.mb-0.text-danger= number_with_precision(stats["avg_loss"], precision: 2)
+
+    .row.g-3.mt-1
+      .col-6.col-md-3
+        .card.text-center
+          .card-body.py-2
+            %small.text-muted Max Win
+            %h5.mb-0.text-success= number_with_precision(stats["max_win"], precision: 2)
+      .col-6.col-md-3
+        .card.text-center
+          .card-body.py-2
+            %small.text-muted Max Loss
+            %h5.mb-0.text-danger= number_with_precision(stats["max_loss"], precision: 2)
+      .col-6.col-md-3
+        .card.text-center
+          .card-body.py-2
+            %small.text-muted Max Drawdown
+            %h5.mb-0.text-danger= number_with_precision(stats["max_drawdown"], precision: 2)
+      .col-6.col-md-3
+        .card.text-center
+          .card-body.py-2
+            %small.text-muted Sharpe Ratio
+            %h5.mb-0= stats["sharpe_ratio"]
+
+    .row.g-3.mt-1
+      .col-6.col-md-3
+        .card.text-center
+          .card-body.py-2
+            %small.text-muted Expectancy
+            %h5.mb-0= number_with_precision(stats["expectancy"], precision: 2)
+      .col-6.col-md-3
+        .card.text-center
+          .card-body.py-2
+            %small.text-muted Total PnL %
+            - total_pnl_pct = stats["total_pnl_percentage"].to_f
+            %h5.mb-0{class: total_pnl_pct >= 0 ? "text-success" : "text-danger"}
+              = "#{number_with_precision(total_pnl_pct, precision: 2)}%"
+      .col-6.col-md-3
+        .card.text-center
+          .card-body.py-2
+            %small.text-muted Max Drawdown %
+            %h5.mb-0.text-danger= "#{number_with_precision(stats["max_drawdown_percentage"], precision: 2)}%"
+      .col-6.col-md-3
+        .card.text-center
+          .card-body.py-2
+            %small.text-muted Avg Duration
+            - duration = stats["avg_trade_duration"].to_i
+            - if duration > 3600
+              %h5.mb-0= "#{(duration / 3600.0).round(1)}h"
+            - elsif duration > 60
+              %h5.mb-0= "#{(duration / 60.0).round(0)}m"
+            - else
+              %h5.mb-0= "#{duration}s"

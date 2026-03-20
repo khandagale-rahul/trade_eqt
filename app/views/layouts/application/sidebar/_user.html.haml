@@ -17,6 +17,10 @@
       %i.nav-icon.bi.bi-lightbulb
       %p Strategy
   %li.nav-item
+    = nav_link(backtests_path, class: 'nav-link') do
+      %i.nav-icon.bi.bi-clock-history
+      %p Backtests
+  %li.nav-item
     = nav_link(orders_path, class: 'nav-link') do
       %i.nav-icon.bi.bi-receipt
       %p Orders

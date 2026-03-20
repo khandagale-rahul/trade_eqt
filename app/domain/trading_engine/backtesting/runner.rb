@@ -1,0 +1,221 @@
+module TradingEngine
+  module Backtesting
+    INTERVAL_ORDER = { "5minute" => 0, "15minute" => 1, "day" => 2 }.freeze
+
+    class Runner
+      def self.call(backtest:)
+        new(backtest).run
+      end
+
+      def initialize(backtest)
+        @backtest = backtest
+        @rule_error_count = 0
+      end
+
+      def run
+        @backtest.update!(status: :running, started_at: Time.current)
+
+        entry_plan, exit_plan, merged_deps = compile_rules
+        iteration_interval = determine_iteration_interval(merged_deps)
+
+        all_trades = []
+
+        @backtest.instruments.find_each do |instrument|
+          trades = process_instrument(
+            instrument: instrument,
+            entry_plan: entry_plan,
+            exit_plan: exit_plan,
+            merged_deps: merged_deps,
+            iteration_interval: iteration_interval
+          )
+          all_trades.concat(trades)
+        end
+
+        persist_trades(all_trades)
+
+        stats = StatsCalculator.call(all_trades)
+        stats[:rule_evaluation_errors] = @rule_error_count if @rule_error_count > 0
+        @backtest.update!(
+          status: :completed,
+          completed_at: Time.current,
+          summary_stats: stats
+        )
+      rescue => e
+        @backtest.update!(
+          status: :failed,
+          completed_at: Time.current,
+          error_message: "#{e.class}: #{e.message}"
+        )
+        raise
+      end
+
+      private
+
+      def compile_rules
+        entry_ast = TradingEngine::Rules::Parser.parse(@backtest.entry_rule)
+        exit_ast = TradingEngine::Rules::Parser.parse(@backtest.exit_rule)
+
+        entry_plan = TradingEngine::Rules::Compiler.call(entry_ast)
+        exit_plan = TradingEngine::Rules::Compiler.call(exit_ast)
+
+        entry_deps = entry_plan.delete(:dependencies)
+        exit_deps = exit_plan.delete(:dependencies)
+
+        merged_deps = merge_dependencies(entry_deps, exit_deps)
+
+        [ entry_plan, exit_plan, merged_deps ]
+      end
+
+      def merge_dependencies(deps_a, deps_b)
+        merged = deps_a.dup
+        deps_b.each do |key, offset|
+          merged[key] = [ merged[key] || 0, offset ].max
+        end
+        merged
+      end
+
+      def determine_iteration_interval(deps)
+        intervals = deps.keys.map { |_, interval| interval }.uniq
+        intervals.min_by { |i| Backtesting::INTERVAL_ORDER.fetch(i, 99) }
+      end
+
+      def process_instrument(instrument:, entry_plan:, exit_plan:, merged_deps:, iteration_interval:)
+        candles_by_interval = load_candles(instrument.id, merged_deps, iteration_interval)
+        return [] if candles_by_interval.empty?
+
+        window = CandleWindow.new(
+          candles_by_interval: candles_by_interval,
+          dependencies: merged_deps
+        )
+
+        tracker = PositionTracker.new(
+          position_type: @backtest.position_type,
+          stop_loss_enabled: @backtest.stop_loss_enabled?,
+          stop_loss_percentage: @backtest.stop_loss_percentage
+        )
+
+        trades = []
+        total_steps = window.iteration_size(iteration_interval)
+        start_step = window.min_start_step(iteration_interval)
+
+        (start_step...total_steps).each do |step|
+          candle = window.candle_at_step(iteration_interval, step)
+          next unless candle
+
+          data = window.data_at(iteration_interval, step)
+          close_price = candle["close"].to_f
+          timestamp = candle["timestamp"]
+
+          context = {
+            backtest_ltp: close_price,
+            backtest_time: timestamp
+          }
+
+          if tracker.open?
+            # Check SL first
+            sl_price = tracker.check_stop_loss(candle)
+            if sl_price
+              trade = tracker.close_position(price: sl_price, timestamp: timestamp, reason: :stop_loss)
+              trades << trade.merge(instrument_id: instrument.id)
+              next
+            end
+
+            # Check exit rule
+            result = evaluate_plan(exit_plan, instrument.id, data, context)
+            if result
+              trade = tracker.close_position(price: close_price, timestamp: timestamp, reason: :rule)
+              trades << trade.merge(instrument_id: instrument.id)
+            end
+          else
+            # Check entry rule
+            result = evaluate_plan(entry_plan, instrument.id, data, context)
+            if result
+              tracker.open_position(price: close_price, timestamp: timestamp)
+            end
+          end
+        end
+
+        # Force-close any open position at end of data
+        if tracker.open?
+          last_candle = window.candle_at_step(iteration_interval, total_steps - 1)
+          if last_candle
+            trade = tracker.close_position(
+              price: last_candle["close"].to_f,
+              timestamp: last_candle["timestamp"],
+              reason: :end_of_data
+            )
+            trades << trade.merge(instrument_id: instrument.id)
+          end
+        end
+
+        trades
+      end
+
+      def load_candles(instrument_id, deps, iteration_interval)
+        intervals_needed = deps.keys.map { |_, interval| interval }.uniq
+        intervals_needed << iteration_interval unless intervals_needed.include?(iteration_interval)
+
+        result = {}
+        intervals_needed.each do |interval|
+          candles = Instruments::HistoricalCandle
+            .where(instrument_id: instrument_id)
+            .where(interval: interval)
+            .where(timestamp: @backtest.start_date.beginning_of_day..@backtest.end_date.end_of_day)
+            .order(timestamp: :asc)
+            .pluck(:timestamp, :open, :high, :low, :close)
+            .map do |ts, o, h, l, c|
+              {
+                "timestamp" => ts,
+                "open" => o.to_f,
+                "high" => h.to_f,
+                "low" => l.to_f,
+                "close" => c.to_f
+              }
+            end
+
+          result[interval] = candles if candles.any?
+        end
+
+        result
+      end
+
+      def evaluate_plan(plan, instrument_id, data, context)
+        TradingEngine::Rules::Executor.call(
+          plan: plan,
+          instrument_id: instrument_id,
+          data: data,
+          context: context
+        )
+      rescue => e
+        @rule_error_count += 1
+        Sentry.capture_exception(e) if defined?(Sentry) && @rule_error_count <= 10
+        false
+      end
+
+      def persist_trades(trades)
+        return if trades.empty?
+
+        now = Time.current
+        rows = trades.map do |t|
+          {
+            backtest_id: @backtest.id,
+            instrument_id: t[:instrument_id],
+            position_type: Backtests::Trade.position_types[@backtest.position_type],
+            entry_price: t[:entry_price],
+            entry_timestamp: t[:entry_timestamp],
+            exit_price: t[:exit_price],
+            exit_timestamp: t[:exit_timestamp],
+            exit_reason: t[:exit_reason] ? Backtests::Trade.exit_reasons[t[:exit_reason]] : nil,
+            stop_loss_trigger_price: t[:stop_loss_trigger_price],
+            pnl: t[:pnl],
+            pnl_percentage: t[:pnl_percentage],
+            created_at: now,
+            updated_at: now
+          }
+        end
+
+        Backtests::Trade.insert_all(rows)
+      end
+    end
+  end
+end
