@@ -236,6 +236,40 @@ RSpec.describe MarketData::SyncHistoricalCandleJob, type: :job do
       end
     end
 
+    context 'when job completes successfully' do
+      let(:frozen_time) { Time.zone.local(2024, 6, 15, 12, 0, 0) }
+      let!(:api_config) do
+        create(:api_configuration,
+          api_name: :zerodha,
+          api_key: 'test_api_key',
+          access_token: 'test_access_token',
+          oauth_authorized_at: frozen_time,
+          token_expires_at: frozen_time + 1.day)
+      end
+
+      around do |example|
+        travel_to(frozen_time) { example.run }
+      end
+
+      before do
+        allow(TradingDay).to receive(:open?).and_return(true)
+        allow_any_instance_of(described_class).to receive(:sleep)
+        allow(Instruments::HistoricalCandles::ZerodhaImportService).to receive(:new)
+          .and_return(instance_double(Instruments::HistoricalCandles::ZerodhaImportService))
+        allow(Instruments::ImportService).to receive(:new)
+          .and_return(instance_double(Instruments::ImportService, call: true))
+      end
+
+      it 'enqueues SeedCandleCacheJob after completing' do
+        expect(MarketData::SeedCandleCacheJob).to receive(:perform_async)
+
+        described_class.new.perform({
+          'from_timestamp' => frozen_time.change(hour: 9, min: 15).to_s,
+          'to_timestamp' => frozen_time.to_s
+        })
+      end
+    end
+
     it 'can be enqueued' do
       Sidekiq::Testing.fake! do
         described_class.jobs.clear

@@ -23,7 +23,7 @@ class MarketData::DailyInstrumentDetailImportJob
     sync_instruments_from_nse
     # sync_instruments_from_bse  # BSE import disabled — NSE-only for now
     sync_instruments_from_zerodha
-    sync_mis_eligibility_from_upstox
+    # sync_mis_eligibility_from_upstox  # MIS eligibility now set by NseService based on series
     sync_nse_index_constituents
 
     log_job_end(start_time: start_time)

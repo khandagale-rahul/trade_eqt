@@ -91,6 +91,9 @@ class MarketData::SyncHistoricalCandleJob
     end
 
     log_job_end(start_time: start_time, instruments_processed: instruments_processed, intervals_synced: intervals_synced)
+
+    job_logger.info({ message: "Triggering candle cache reseed" })
+    MarketData::SeedCandleCacheJob.perform_async
   rescue => e
     log_job_error(e, options: options)
     raise

@@ -25,10 +25,11 @@ class Instruments::Imports::Exchange::NseService
       instrument = Instrument.find_by(isin: isin, exchange: :nse) ||
                    Instrument.find_or_initialize_by(symbol: symbol, exchange: :nse)
 
-      instrument.isin   = isin
-      instrument.symbol = symbol
-      instrument.name   = name
-      instrument.status = :active
+      instrument.isin         = isin
+      instrument.symbol       = symbol
+      instrument.name         = name
+      instrument.status       = :active
+      instrument.mis_eligible = (series == "EQ")
       instrument.save
     rescue => e
       Sentry.capture_exception(e, extra: { isin: isin, symbol: symbol }) if defined?(Sentry)

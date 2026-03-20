@@ -26,7 +26,7 @@ RSpec.describe Instruments::Imports::Exchange::NseService do
     it 'creates new instruments' do
       expect {
         subject.import
-      }.to change { Instrument.count }.by(2)
+      }.to change { Instrument.count }.by(3)
     end
 
     it 'sets correct symbol' do
@@ -50,18 +50,17 @@ RSpec.describe Instruments::Imports::Exchange::NseService do
       expect(Instrument.where(isin: 'INE467B01029').count).to eq(1)
     end
 
-    it 'only imports instruments with EQ series' do
+    it 'sets mis_eligible true for EQ series instruments' do
       subject.import
 
-      expect(Instrument.where(isin: 'INE002A01018').count).to eq(1)
-      expect(Instrument.where(isin: 'INE467B01029').count).to eq(1)
-      expect(Instrument.where(isin: 'INE123B01020').count).to eq(0)
+      expect(Instrument.find_by(isin: 'INE002A01018').mis_eligible).to be(true)
+      expect(Instrument.find_by(isin: 'INE467B01029').mis_eligible).to be(true)
     end
 
-    it 'skips non-EQ series instruments' do
-      expect {
-        subject.import
-      }.to change { Instrument.count }.by(2) # Only RELIANCE and TCS, not TESTBE
+    it 'sets mis_eligible false for non-EQ series instruments' do
+      subject.import
+
+      expect(Instrument.find_by(isin: 'INE123B01020').mis_eligible).to be(false)
     end
 
     context 'when instrument already exists' do
@@ -72,7 +71,7 @@ RSpec.describe Instruments::Imports::Exchange::NseService do
       it 'updates existing instrument' do
         expect {
           subject.import
-        }.to change { Instrument.count }.by(1)
+        }.to change { Instrument.count }.by(2)
 
         instrument = Instrument.find_by(isin: 'INE002A01018')
         expect(instrument.symbol).to eq('RELIANCE')
