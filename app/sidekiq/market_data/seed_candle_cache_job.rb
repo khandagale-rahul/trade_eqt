@@ -11,6 +11,17 @@ class MarketData::SeedCandleCacheJob
   MAX_CANDLES = 100
   INSTRUMENT_BATCH_SIZE = 100
 
+  # Replace any existing member(s) at the same score before inserting, so that
+  # running mid-session doesn't create duplicate entries alongside LtpAggregator data.
+  LUA_SEED_CANDLE = <<~LUA
+    local existing = redis.call('ZRANGEBYSCORE', KEYS[1], ARGV[1], ARGV[1])
+    if #existing > 0 then
+      redis.call('ZREM', KEYS[1], unpack(existing))
+    end
+    redis.call('ZADD', KEYS[1], ARGV[1], ARGV[2])
+    return 1
+  LUA
+
   def perform
     log_job_start
     start_time = Time.zone.now
@@ -80,7 +91,7 @@ class MarketData::SeedCandleCacheJob
               "l" => candle["low"].to_f.round(4),
               "c" => candle["close"].to_f.round(4)
             })
-            pipe.zadd(key, score, member)
+            pipe.eval(LUA_SEED_CANDLE, keys: [ key ], argv: [ score, member ])
           end
           pipe.zremrangebyrank(key, 0, -(MAX_CANDLES + 1))
           total += candles.size

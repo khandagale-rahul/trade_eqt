@@ -72,11 +72,11 @@ class Strategy < ApplicationRecord
             if: :active_mode?
   validates :stop_loss_percentage,
             presence: true,
-            numericality: { greater_than_or_equal_to: 1.0, less_than_or_equal_to: 5.0 },
+            numericality: { greater_than_or_equal_to: 0.1, less_than_or_equal_to: 5.0 },
             if: :stop_loss_enabled?
   validates :trail_percentage,
             presence: true,
-            numericality: { greater_than_or_equal_to: 0.5, less_than_or_equal_to: 5.0 },
+            numericality: { greater_than_or_equal_to: 0.1, less_than_or_equal_to: 5.0 },
             if: :trailing_sl_enabled?
   validates :trail_step_percentage,
             numericality: { greater_than_or_equal_to: 0.1, less_than_or_equal_to: 5.0 },
