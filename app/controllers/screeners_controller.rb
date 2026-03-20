@@ -1,12 +1,9 @@
 class ScreenersController < ApplicationController
   require_non_admin
-  before_action :set_screener, only: %i[ show edit update destroy scan ]
+  before_action :set_screener, only: %i[ edit update destroy ]
 
   def index
-    @screeners = current_user.screeners
-  end
-
-  def show
+    @screeners = current_user.screeners.includes(:rule_execution)
   end
 
   def new
@@ -14,14 +11,19 @@ class ScreenersController < ApplicationController
   end
 
   def edit
+    if @screener.instruments.present?
+      @candle_data = TradingEngine::CandleLoader.call(
+        instrument_ids: @screener.instruments.map(&:id),
+        dependencies: { [ "close", "day" ] => 0 }
+      )
+    end
   end
 
   def create
     @screener = current_user.screeners.new(screener_params)
 
     if @screener.save
-      evaluate_rule
-      redirect_to @screener, notice: "Screener was successfully created."
+      redirect_to edit_screener_path(@screener), notice: "Screener was successfully created."
     else
       render :new, status: :unprocessable_content
     end
@@ -29,8 +31,12 @@ class ScreenersController < ApplicationController
 
   def update
     if @screener.update(screener_params)
-      @screener.status != "active" ? @screener.rule_execution&.destroy : evaluate_rule
-      redirect_to @screener, notice: "Screener was successfully updated.", status: :see_other
+      if params[:commit] == "Scan"
+        evaluate_rule
+        redirect_to edit_screener_path(@screener), notice: "Screener was successfully updated and Scanned.", status: :see_other
+      else
+        redirect_to screeners_path, notice: "Screener was successfully updated.", status: :see_other
+      end
     else
       render :edit, status: :unprocessable_content
     end
@@ -41,11 +47,6 @@ class ScreenersController < ApplicationController
     redirect_to screeners_path, notice: "Screener was successfully Deleted.", status: :see_other
   end
 
-  def scan
-    evaluate_rule
-    redirect_to @screener, notice: "Scanned Successfully"
-  end
-
   private
     def set_screener
       @screener = current_user.screeners.find(params.expect(:id))
@@ -54,7 +55,7 @@ class ScreenersController < ApplicationController
     def screener_params
       params.expect(screener: [
         :name,
-        :status,
+        :description,
         :raw_rules
       ])
     end

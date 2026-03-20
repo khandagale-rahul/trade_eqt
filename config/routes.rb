@@ -33,11 +33,7 @@ Rails.application.routes.draw do
     member { get :chart }
     resources :historical_candles
   end
-  resources :screeners do
-    member do
-      get :scan
-    end
-  end
+  resources :screeners, except: [:show]
   resources :strategies do
     collection do
       post :validate_rule

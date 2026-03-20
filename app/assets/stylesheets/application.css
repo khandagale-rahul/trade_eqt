@@ -215,6 +215,13 @@ dialog.modal-dialog .modal-footer {
   background-color: #f0f2f4
 }
 
+/* Responsive border utility (Bootstrap 5 doesn't ship border-md-0) */
+@media (min-width: 768px) {
+  .border-md-0 {
+    border: 0 !important;
+  }
+}
+
 .monaco-container {
   height: 180px;
   border: 1px solid var(--bs-border-color);
