@@ -3,18 +3,22 @@
 .public-main
   .row.d-flex.justify-content-center.align-items-center.w-100
     .col-12.col-md-9.col-lg-7.col-xl-6
-      %h1.mb-1 Screener
-      %p.text-muted.mb-4 Enter rules using our DSL to find matching instruments in real time.
+      .public-hero-title
+        %h1.mb-1 Screener
+        %p.mb-4.small.hero-highlight Enter rules using our DSL to find matching instruments in real time.
 
       - if flash[:alert]
         .alert.alert-danger= flash[:alert]
 
-      = form_with url: scan_public_screener_path, method: :post, data: { turbo: false } do |form|
-        %div{"data-controller" => "monaco-editor", "data-monaco-editor-validation-url-value" => validate_rule_public_screener_path, "data-monaco-editor-suggestions-value" => @suggestions.to_json}
+      = form_with url: explore_screener_path, method: :post, data: { turbo: false } do |form|
+        %div{"data-controller" => "monaco-editor", "data-monaco-editor-validation-url-value" => validate_rule_explore_screener_path, "data-monaco-editor-suggestions-value" => @suggestions.to_json}
           .monaco-container{"data-monaco-editor-target" => "editor"}
           = form.text_area :raw_rules, class: "d-none", "data-monaco-editor-target" => "textarea", value: @raw_rules
         .mt-2
-          = form.submit "Scan", class: "btn btn-warning"
+          = form.button name: "commit", type: "submit", class: "btn btn-warning" do
+            %i.bi.bi-code.me-1
+            Scan
+            %i.bi.bi-code-slash.ms-1
 
       - if @execution_time
         .mt-5

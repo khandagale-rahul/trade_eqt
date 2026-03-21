@@ -7,13 +7,7 @@ Rails.application.routes.draw do
   mount RailsPerformance::Engine, at: "rails/performance", constraints: SidekiqAdminConstraint.new if defined?(RailsPerformance)
 
   resource :session
-  resources :passwords, param: :token
-  resources :registrations, only: [ :new, :create ] do
-    collection do
-      get :verify
-      post :resend_verification
-    end
-  end
+
   resource :settings, only: [ :show, :update ] do
     post :connect_telegram, on: :member
     delete :disconnect_telegram, on: :member
@@ -86,11 +80,20 @@ Rails.application.routes.draw do
     end
   end
 
-  namespace :public do
-    resource :screener, only: [ :show ] do
-      post :scan, on: :member
+  scope module: :public do
+    resource :explore_screener, only: [ :show ] do
+      post :show, on: :member
       post :validate_rule, on: :member
     end
+
+    resources :registrations, only: [ :new, :create ] do
+      collection do
+        get :verify
+        post :resend_verification
+      end
+    end
+
+    resources :passwords, param: :token, only: [ :new, :create, :edit, :update ]
   end
 
   namespace :docs do
@@ -108,6 +111,6 @@ Rails.application.routes.draw do
   end
 
   get "dashboard", to: "dashboard#index", as: :dashboard
-  get "pricing", to: "home#pricing", as: :pricing
-  root "home#index"
+  get "pricing", to: "public/home#pricing", as: :pricing
+  root "public/home#index"
 end

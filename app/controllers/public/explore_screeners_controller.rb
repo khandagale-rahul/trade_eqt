@@ -1,14 +1,11 @@
-class Public::ScreenersController < ApplicationController
-  allow_unauthenticated_access
-  layout "public"
-
+class Public::ExploreScreenersController < PublicController
   def show
     @suggestions = TradingEngine::TechnicalIndicators::Registry.editor_suggestions
-  end
+    if request.get?
+      return render :show
+    end
 
-  def scan
     @raw_rules = params[:raw_rules].to_s.strip
-    @suggestions = TradingEngine::TechnicalIndicators::Registry.editor_suggestions
 
     if @raw_rules.blank?
       flash.now[:alert] = "Please enter rules to scan."

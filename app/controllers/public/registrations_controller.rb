@@ -1,7 +1,5 @@
-class RegistrationsController < ApplicationController
-  allow_unauthenticated_access
+class Public::RegistrationsController < PublicController
   rate_limit to: 10, within: 1.hour, only: %i[create resend_verification], with: -> { redirect_to new_session_path, alert: "Too many requests. Please try again later." }
-  layout "public"
 
   def new
     @user = User.new
