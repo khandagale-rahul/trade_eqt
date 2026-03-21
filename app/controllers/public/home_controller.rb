@@ -4,5 +4,6 @@ class Public::HomeController < PublicController
   end
 
   def pricing
+    @plans = Plan.active.ordered
   end
 end

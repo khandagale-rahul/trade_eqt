@@ -30,6 +30,7 @@ Stores plan definitions as DB records (3 rows). Key columns:
 | `max_strategies` | integer | `-1` means unlimited |
 | `max_screeners` | integer | `-1` means unlimited |
 | `sort_order` | integer | Pricing page display order |
+| `features` | jsonb | Array of feature description strings shown on the pricing page |
 | `active` | boolean | Soft-disable a plan without deleting it |
 
 **Key methods:**

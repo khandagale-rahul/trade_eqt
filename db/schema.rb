@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_03_21_152658) do
+ActiveRecord::Schema[8.1].define(version: 2026_03_21_171943) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -234,6 +234,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_21_152658) do
     t.boolean "active", default: true, null: false
     t.string "billing_interval", default: "month", null: false
     t.datetime "created_at", null: false
+    t.jsonb "features", default: [], null: false
     t.integer "max_screeners", default: 1, null: false
     t.integer "max_strategies", default: 1, null: false
     t.string "name", null: false

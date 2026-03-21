@@ -3,33 +3,24 @@
   %p.pricing-subtitle Start trading smarter with the plan that fits your needs
 
   .public-pricing
-    .pricing-card
-      %h3 Free
-      .price ₹0
-      %ul
-        %li 1 Strategy
-        %li Basic Screeners
-        %li Manual Execution
-        %li Community Support
-      %a.btn.btn-outline-primary{href: "#"} Get Started
-
-    .pricing-card.featured
-      .badge-popular Popular
-      %h3 Pro
-      .price ₹499/month
-      %ul
-        %li 10 Strategies
-        %li Advanced Screeners
-        %li Auto Execution
-        %li Priority Support
-      %a.btn.btn-primary{href: "#"} Start Free Trial
-
-    .pricing-card
-      %h3 Enterprise
-      .price Custom
-      %ul
-        %li Unlimited Strategies
-        %li Custom Indicators
-        %li Dedicated Infrastructure
-        %li 24/7 Support
-      %a.btn.btn-outline-primary{href: "#"} Contact Us
+    - @plans.each do |plan|
+      .pricing-card{class: ("featured" if plan.slug == "pro")}
+        - if plan.slug == "pro"
+          .badge-popular Popular
+        %h3= plan.name
+        .price
+          - if plan.billing_interval == "custom"
+            Custom
+          - elsif plan.price.zero?
+            ₹0
+          - else
+            = "₹#{plan.price.to_i}/#{plan.billing_interval}"
+        %ul
+          - plan.features.each do |feature|
+            %li= feature
+        - if plan.slug == "pro"
+          %a.btn.btn-primary{href: "#"} Start Free Trial
+        - elsif plan.slug == "enterprise"
+          %a.btn.btn-outline-primary{href: "#"} Contact Us
+        - else
+          %a.btn.btn-outline-primary{href: "#"} Get Started
