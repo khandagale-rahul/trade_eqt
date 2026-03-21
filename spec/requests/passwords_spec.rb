@@ -31,6 +31,22 @@ RSpec.describe "Passwords", type: :request do
         expect(response.body).to include("Password reset instructions sent")
       end
     end
+
+    context "with an OAuth-only user (no local password)" do
+      let!(:user) { create(:user, :oauth, email_address: "oauth@example.com") }
+
+      it "does not send a reset email" do
+        expect { post passwords_path, params: { email_address: user.email_address } }
+          .not_to have_enqueued_mail(PasswordsMailer, :reset)
+      end
+
+      it "shows the same generic message to avoid leaking account type" do
+        post passwords_path, params: { email_address: user.email_address }
+        expect(response).to redirect_to(new_session_path)
+        follow_redirect!
+        expect(response.body).to include("Password reset instructions sent")
+      end
+    end
   end
 
   describe "GET /passwords/:token/edit" do

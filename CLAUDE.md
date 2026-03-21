@@ -51,6 +51,12 @@ bin/importmap audit              # Check for vulnerable JS dependencies
 bin/ci                           # Run full CI pipeline (setup, rubocop, importmap audit, brakeman, rspec, db:seed:replant)
 ```
 
+## Module Documentation
+
+Detailed documentation for individual modules lives in `docs/modules/`:
+
+- **Auth**: `docs/modules/auth.md` — Email/password sign-in, Google OAuth, session management, password reset, registration
+
 ## Architecture
 
 ### Core Domain Models

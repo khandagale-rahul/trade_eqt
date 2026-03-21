@@ -58,6 +58,7 @@ gem "pagy", "~> 9.0"
 gem "ransack", "~> 4.2"
 gem "mongoid", "~> 9.0"
 gem "paper_trail"
+gem "omniauth-google-oauth2", "~> 1.2"
 gem "awesome_print", "~> 1.9.2"
 
 group :development, :test do

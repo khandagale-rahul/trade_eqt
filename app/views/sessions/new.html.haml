@@ -25,6 +25,15 @@
             .d-grid.mb-3
               = form.submit "Sign In", class: "btn btn-primary"
 
-          %p.text-center
+          .d-flex.align-items-center.my-3
+            %hr.flex-grow-1
+            %span.px-3.text-muted or
+            %hr.flex-grow-1
+          .d-grid
+            = link_to "/auth/google_oauth2", class: "btn btn-google", data: { turbo: false } do
+              %i.bi.bi-google.me-2
+              Sign in with Google
+
+          %p.text-center.mt-3
             Don't have an account?
             = link_to "Sign Up", new_registration_path, class: "text-decoration-none"

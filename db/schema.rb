@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_03_18_112408) do
+ActiveRecord::Schema[8.1].define(version: 2026_03_21_093655) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -28,6 +28,55 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_18_112408) do
     t.index ["api_name"], name: "index_api_configurations_on_api_name"
     t.index ["user_id", "api_name"], name: "index_api_configurations_on_user_id_and_api_name", unique: true
     t.index ["user_id"], name: "index_api_configurations_on_user_id"
+  end
+
+  create_table "backtests", force: :cascade do |t|
+    t.datetime "completed_at"
+    t.datetime "created_at", null: false
+    t.date "end_date", null: false
+    t.text "entry_rule", null: false
+    t.text "error_message"
+    t.text "exit_rule", null: false
+    t.string "name", null: false
+    t.integer "position_type", default: 1, null: false
+    t.date "start_date", null: false
+    t.datetime "started_at"
+    t.integer "status", default: 0, null: false
+    t.boolean "stop_loss_enabled", default: false
+    t.decimal "stop_loss_percentage", precision: 5, scale: 2
+    t.jsonb "summary_stats", default: {}
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["user_id"], name: "index_backtests_on_user_id"
+  end
+
+  create_table "backtests_instruments", force: :cascade do |t|
+    t.bigint "backtest_id", null: false
+    t.datetime "created_at", null: false
+    t.bigint "instrument_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["backtest_id", "instrument_id"], name: "index_backtests_instruments_on_backtest_id_and_instrument_id", unique: true
+    t.index ["backtest_id"], name: "index_backtests_instruments_on_backtest_id"
+    t.index ["instrument_id"], name: "index_backtests_instruments_on_instrument_id"
+  end
+
+  create_table "backtests_trades", force: :cascade do |t|
+    t.bigint "backtest_id", null: false
+    t.datetime "created_at", null: false
+    t.decimal "entry_price", precision: 15, scale: 6, null: false
+    t.datetime "entry_timestamp", null: false
+    t.decimal "exit_price", precision: 15, scale: 6
+    t.integer "exit_reason"
+    t.datetime "exit_timestamp"
+    t.bigint "instrument_id", null: false
+    t.decimal "pnl", precision: 15, scale: 6
+    t.decimal "pnl_percentage", precision: 10, scale: 4
+    t.integer "position_type", null: false
+    t.decimal "stop_loss_trigger_price", precision: 15, scale: 6
+    t.datetime "updated_at", null: false
+    t.index ["backtest_id", "instrument_id"], name: "index_backtests_trades_on_backtest_id_and_instrument_id"
+    t.index ["backtest_id"], name: "index_backtests_trades_on_backtest_id"
+    t.index ["instrument_id"], name: "index_backtests_trades_on_instrument_id"
   end
 
   create_table "instruments", force: :cascade do |t|
@@ -297,13 +346,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_18_112408) do
     t.string "email_address", null: false
     t.boolean "email_verified", default: false, null: false
     t.string "full_name", null: false
-    t.string "password_digest", null: false
+    t.string "password_digest"
+    t.string "provider"
     t.string "telegram_chat_id"
     t.string "telegram_connect_token"
     t.boolean "telegram_notification_enabled", default: false, null: false
+    t.string "uid"
     t.datetime "updated_at", null: false
     t.index ["admin"], name: "index_users_on_admin"
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
+    t.index ["provider", "uid"], name: "index_users_on_provider_and_uid", unique: true, where: "(provider IS NOT NULL)"
     t.index ["telegram_connect_token"], name: "index_users_on_telegram_connect_token", unique: true
   end
 
@@ -319,6 +371,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_18_112408) do
   end
 
   add_foreign_key "api_configurations", "users"
+  add_foreign_key "backtests", "users"
+  add_foreign_key "backtests_instruments", "backtests"
+  add_foreign_key "backtests_instruments", "instruments"
+  add_foreign_key "backtests_trades", "backtests"
+  add_foreign_key "backtests_trades", "instruments"
   add_foreign_key "instruments_historical_candles", "instruments"
   add_foreign_key "market_indices_instruments", "instruments"
   add_foreign_key "market_indices_instruments", "market_indices"

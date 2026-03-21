@@ -160,6 +160,83 @@ RSpec.describe User, type: :model do
     end
   end
 
+  describe '#oauth_user?' do
+    it 'returns true when provider is set' do
+      user = build(:user, :oauth)
+      expect(user.oauth_user?).to be true
+    end
+
+    it 'returns false when provider is blank' do
+      user = build(:user)
+      expect(user.oauth_user?).to be false
+    end
+  end
+
+  describe '.find_or_create_from_oauth' do
+    let(:auth) do
+      double(
+        provider: "google_oauth2",
+        uid: "google_uid_999",
+        info: double(email: "oauth@example.com", name: "OAuth User")
+      )
+    end
+
+    context 'when user already exists with matching provider and uid' do
+      let!(:existing) { create(:user, :oauth, uid: "google_uid_999", email_address: "oauth@example.com") }
+
+      it 'returns the existing user without creating a new one' do
+        expect { User.find_or_create_from_oauth(auth) }.not_to change(User, :count)
+        expect(User.find_or_create_from_oauth(auth)).to eq(existing)
+      end
+    end
+
+    context 'when user exists with matching email but registered via email/password' do
+      let!(:existing) { create(:user, email_address: "oauth@example.com") }
+
+      it 'raises EmailPasswordAccountExists' do
+        expect { User.find_or_create_from_oauth(auth) }.to raise_error(User::EmailPasswordAccountExists)
+      end
+
+      it 'does not modify the existing user' do
+        begin
+          User.find_or_create_from_oauth(auth)
+        rescue User::EmailPasswordAccountExists
+          nil
+        end
+        expect(existing.reload.provider).to be_nil
+      end
+    end
+
+    context 'when no user exists' do
+      it 'creates a new user' do
+        expect { User.find_or_create_from_oauth(auth) }.to change(User, :count).by(1)
+      end
+
+      it 'creates user with correct attributes' do
+        user = User.find_or_create_from_oauth(auth)
+
+        expect(user.email_address).to eq("oauth@example.com")
+        expect(user.full_name).to eq("OAuth User")
+        expect(user.provider).to eq("google_oauth2")
+        expect(user.uid).to eq("google_uid_999")
+        expect(user.email_verified).to be true
+        expect(user.password_digest).to be_nil
+      end
+    end
+  end
+
+  describe 'OAuth user password validation' do
+    it 'can be created without a password when provider is set' do
+      user = build(:user, :oauth)
+      expect(user).to be_valid
+    end
+
+    it 'still requires password for non-OAuth users' do
+      user = build(:user, password: nil)
+      expect(user).not_to be_valid
+    end
+  end
+
   describe 'email verification token' do
     let(:user) { create(:user, :unverified) }
 
@@ -221,6 +298,33 @@ RSpec.describe User, type: :model do
     context 'when telegram_connect_token is blank' do
       it 'returns nil' do
         expect(user.telegram_connect_url).to be_nil
+      end
+    end
+  end
+
+  describe '#disconnect_google!' do
+    context 'when user has a password' do
+      let(:user) do
+        create(:user, :oauth).tap do |u|
+          u.update_columns(password_digest: BCrypt::Password.create("ValidPass123!"))
+          u.reload
+        end
+      end
+
+      it 'clears provider and uid' do
+        user.disconnect_google!
+        user.reload
+
+        expect(user.provider).to be_nil
+        expect(user.uid).to be_nil
+      end
+    end
+
+    context 'when user has no password (OAuth-only)' do
+      let(:user) { create(:user, :oauth) }
+
+      it 'raises an error' do
+        expect { user.disconnect_google! }.to raise_error(RuntimeError, /password/)
       end
     end
   end

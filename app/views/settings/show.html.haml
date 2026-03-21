@@ -11,6 +11,9 @@
       = link_to settings_path(tab: "notification"), class: "page-tab #{'active' if @active_tab == 'notification'}", data: { turbo_action: "replace" } do
         %i.bi.bi-bell.me-2
         Notification
+      = link_to settings_path(tab: "linked_accounts"), class: "page-tab #{'active' if @active_tab == 'linked_accounts'}", data: { turbo_action: "replace" } do
+        %i.bi.bi-link-45deg.me-2
+        Linked Accounts
     .tab-panel{ id: "profile-panel", class: ('active' if @active_tab == 'profile') }
       - if @active_tab == 'profile'
         .px-2
@@ -19,3 +22,7 @@
       - if @active_tab == 'notification'
         .px-2
           = render "notification"
+    .tab-panel{ id: "linked-accounts-panel", class: ('active' if @active_tab == 'linked_accounts') }
+      - if @active_tab == 'linked_accounts'
+        .px-2
+          = render "linked_accounts"

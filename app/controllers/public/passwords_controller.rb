@@ -7,7 +7,9 @@ class Public::PasswordsController < PublicController
 
   def create
     if user = User.find_by(email_address: params[:email_address])
-      PasswordsMailer.reset(user).deliver_later
+      # OAuth-only users (no local password) cannot reset via email. Silently skip
+      # rather than showing a different message, to avoid leaking account type.
+      PasswordsMailer.reset(user).deliver_later unless user.oauth_user? && user.password_digest.nil?
     end
 
     redirect_to new_session_path, notice: "Password reset instructions sent (if user with that email address exists)."

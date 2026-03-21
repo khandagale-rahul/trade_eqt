@@ -51,3 +51,32 @@ dialog.modal-dialog .modal-footer {
 [data-bs-theme=dark] .dark-no-bg {
   background-color: unset !important;
 }
+
+/* Google OAuth button */
+.btn-google {
+  background-color: #fff;
+  color: #1a73e8;
+  border: 1.5px solid #1a73e8;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.btn-google:hover,
+.btn-google:focus {
+  background-color: #e8f0fe;
+  color: #1557b0;
+  border-color: #1557b0;
+}
+
+[data-bs-theme="dark"] .btn-google {
+  background-color: #1e2a3a;
+  color: #8ab4f8;
+  border: 1.5px solid #8ab4f8;
+}
+
+[data-bs-theme="dark"] .btn-google:hover,
+[data-bs-theme="dark"] .btn-google:focus {
+  background-color: #263548;
+  color: #aecbfa;
+  border-color: #aecbfa;
+}

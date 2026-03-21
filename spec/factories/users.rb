@@ -17,5 +17,13 @@ FactoryBot.define do
     trait :unverified do
       email_verified { false }
     end
+
+    trait :oauth do
+      provider { "google_oauth2" }
+      sequence(:uid) { |n| "google_uid_#{n}" }
+      password { nil }
+      password_confirmation { nil }
+      email_verified { true }
+    end
   end
 end

@@ -1,5 +1,5 @@
 class User < ApplicationRecord
-  has_secure_password
+  has_secure_password validations: false
   generates_token_for :email_verification, expires_in: 24.hours do
     email_verified
   end
@@ -13,12 +13,13 @@ class User < ApplicationRecord
   validates :full_name, presence: true
   validates :password,
     presence: true,
-    length: { minimum: 8, message: "must be at least 8 characters" },
+    length: { minimum: 8, maximum: ActiveModel::SecurePassword::MAX_PASSWORD_LENGTH_ALLOWED, too_short: "must be at least 8 characters" },
     format: {
       with: /\A(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#])[A-Za-z\d@$!%*?&#]+\z/,
       message: "must include at least one uppercase letter, one lowercase letter, one number, and one special character (@$!%*?&#)"
     },
-    if: :password_digest_changed?
+    if: -> { provider.blank? && (new_record? || password_digest_changed?) }
+  validates_confirmation_of :password, allow_blank: true, if: -> { provider.blank? }
   validates :telegram_chat_id,
     presence: { message: "is required when Telegram notifications are enabled" },
     if: :telegram_notification_enabled?
@@ -31,6 +32,34 @@ class User < ApplicationRecord
   has_many :notifications, as: :recipient, dependent: :delete_all
   has_many :orders, dependent: :destroy
 
+  def oauth_user?
+    provider.present?
+  end
+
+  EmailPasswordAccountExists = Class.new(StandardError)
+
+  def self.find_or_create_from_oauth(auth)
+    user = find_by(provider: auth.provider, uid: auth.uid)
+    return user if user
+
+    user = find_by(email_address: auth.info.email)
+    if user
+      raise EmailPasswordAccountExists unless user.oauth_user?
+      return user
+    end
+
+    create!(
+      provider: auth.provider,
+      uid: auth.uid,
+      email_address: auth.info.email,
+      full_name: auth.info.name,
+      email_verified: true
+    )
+  rescue ActiveRecord::RecordNotUnique
+    # Two concurrent requests raced to create the same OAuth user; find and return the winner.
+    find_by!(provider: auth.provider, uid: auth.uid)
+  end
+
   def generate_telegram_connect_token!
     update!(telegram_connect_token: SecureRandom.urlsafe_base64(32))
     telegram_connect_token
@@ -40,6 +69,11 @@ class User < ApplicationRecord
     return nil if telegram_connect_token.blank?
     bot_username = Rails.application.credentials.dig(:telegram, :bot_username)
     "https://t.me/#{bot_username}?start=#{telegram_connect_token}"
+  end
+
+  def disconnect_google!
+    raise "Cannot disconnect Google without a password set" if password_digest.blank?
+    update!(provider: nil, uid: nil)
   end
 
   def disconnect_telegram!

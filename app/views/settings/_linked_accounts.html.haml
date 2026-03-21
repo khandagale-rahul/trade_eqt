@@ -1,0 +1,23 @@
+.card
+  .card-header.py-2
+    %h5.card-title.mb-0
+      %i.bi.bi-google.me-2
+      Google
+  .card-body
+    - if @user.oauth_user?
+      .d-flex.flex-column.flex-sm-row.align-items-start.align-items-sm-center.gap-2
+        .d-flex.align-items-center.badge.bg-success.p-2
+          %i.bi.bi-check-circle-fill.me-2
+          %span Your Google account is connected.
+        .ms-md-auto
+          - if @user.password_digest.present?
+            = link_to disconnect_google_settings_path, class: "btn btn-danger btn-sm", data: { turbo_method: :delete, turbo_confirm: "Are you sure you want to disconnect Google?" } do
+              %i.bi.bi-x-circle.me-2
+              Disconnect Google
+    - else
+      .alert.alert-info.d-flex.align-items-center.py-2
+        %i.bi.bi-info-circle-fill.me-2
+        %span Connect your Google account to sign in with Google.
+      = link_to connect_google_settings_path, class: "btn btn-google", data: { turbo: false } do
+        %i.bi.bi-google.me-2
+        Connect with Google

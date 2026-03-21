@@ -8,9 +8,15 @@ Rails.application.routes.draw do
 
   resource :session
 
+  get  "auth/:provider/callback", to: "oauth_callbacks#create"
+  post "auth/:provider/callback", to: "oauth_callbacks#create"
+  get  "auth/failure", to: "oauth_callbacks#failure"
+
   resource :settings, only: [ :show, :update ] do
     post :connect_telegram, on: :member
     delete :disconnect_telegram, on: :member
+    get :connect_google, on: :member
+    delete :disconnect_google, on: :member
   end
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 
