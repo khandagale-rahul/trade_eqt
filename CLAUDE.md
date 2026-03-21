@@ -56,6 +56,7 @@ bin/ci                           # Run full CI pipeline (setup, rubocop, importm
 Detailed documentation for individual modules lives in `docs/modules/`:
 
 - **Auth**: `docs/modules/auth.md` — Email/password sign-in, Google OAuth, session management, password reset, registration
+- **Plans**: `docs/modules/plans.md` — Pricing tiers, subscription lifecycle, feature gating (Plannable concern)
 
 ## Architecture
 

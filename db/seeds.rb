@@ -8,6 +8,23 @@
 #     MovieGenre.find_or_create_by!(name: genre_name)
 #   end
 
+# Plans
+[
+  { name: "Free",       slug: "free",       price: 0,      billing_interval: "month",  max_strategies: 1,  max_screeners: 1,  sort_order: 0 },
+  { name: "Pro",        slug: "pro",        price: 499.00, billing_interval: "month",  max_strategies: 10, max_screeners: 10, sort_order: 1 },
+  { name: "Enterprise", slug: "enterprise", price: 0,      billing_interval: "custom", max_strategies: -1, max_screeners: -1, sort_order: 2 }
+].each do |attrs|
+  Plan.find_or_create_by!(slug: attrs[:slug]) do |plan|
+    plan.assign_attributes(attrs)
+  end
+end
+
+# Backfill: give existing users a free subscription if they don't have one
+free_plan = Plan.find_by!(slug: "free")
+User.left_joins(:subscriptions).where(subscriptions: { id: nil }).find_each do |u|
+  u.subscriptions.create!(plan: free_plan, status: :active, started_at: u.created_at)
+end
+
 # Create an initial admin user if it doesn't exist
 user = User.find_or_initialize_by(email_address: "admin@example.com")
 

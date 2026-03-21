@@ -1,4 +1,6 @@
 class User < ApplicationRecord
+  include Plannable
+
   has_secure_password validations: false
   generates_token_for :email_verification, expires_in: 24.hours do
     email_verified
@@ -31,6 +33,12 @@ class User < ApplicationRecord
   has_many :strategies, dependent: :destroy
   has_many :notifications, as: :recipient, dependent: :delete_all
   has_many :orders, dependent: :destroy
+  has_many :subscriptions, dependent: :destroy
+  has_one :current_subscription, -> { current.order(created_at: :desc) }, class_name: "Subscription"
+
+  def current_plan
+    current_subscription&.plan || Plan.free
+  end
 
   def oauth_user?
     provider.present?
@@ -84,7 +92,15 @@ class User < ApplicationRecord
     )
   end
 
+  after_create :assign_free_plan
+
   private
+
+  def assign_free_plan
+    free_plan = Plan.find_by(slug: "free")
+    return unless free_plan
+    subscriptions.create!(plan: free_plan, status: :active, started_at: Time.current)
+  end
 
   def deactivating_admin?
     admin? && active_changed? && !active?

@@ -6,6 +6,12 @@ FactoryBot.define do
     active { true }
     email_verified { true }
 
+    before(:create) do
+      Plan.find_or_create_by!(slug: "free") do |p|
+        p.name = "Free"; p.price = 0; p.max_strategies = 1; p.max_screeners = 1; p.sort_order = 0
+      end
+    end
+
     trait :admin do
       admin { true }
     end
@@ -24,6 +30,27 @@ FactoryBot.define do
       password { nil }
       password_confirmation { nil }
       email_verified { true }
+    end
+
+    trait :pro_plan do
+      after(:create) do |user|
+        pro = Plan.find_or_create_by!(slug: "pro") do |p|
+          p.name = "Pro"; p.price = 499.00; p.max_strategies = 10; p.max_screeners = 10; p.sort_order = 1
+        end
+        user.subscriptions.current.update_all(status: :cancelled, cancelled_at: Time.current)
+        user.subscriptions.create!(plan: pro, status: :active, started_at: Time.current)
+      end
+    end
+
+    trait :enterprise_plan do
+      after(:create) do |user|
+        enterprise = Plan.find_or_create_by!(slug: "enterprise") do |p|
+          p.name = "Enterprise"; p.price = 0; p.billing_interval = "custom"
+          p.max_strategies = -1; p.max_screeners = -1; p.sort_order = 2
+        end
+        user.subscriptions.current.update_all(status: :cancelled, cancelled_at: Time.current)
+        user.subscriptions.create!(plan: enterprise, status: :active, started_at: Time.current)
+      end
     end
   end
 end

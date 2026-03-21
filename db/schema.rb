@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_03_21_093655) do
+ActiveRecord::Schema[8.1].define(version: 2026_03_21_152658) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -230,6 +230,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_21_093655) do
     t.index ["user_id"], name: "index_orders_on_user_id"
   end
 
+  create_table "plans", force: :cascade do |t|
+    t.boolean "active", default: true, null: false
+    t.string "billing_interval", default: "month", null: false
+    t.datetime "created_at", null: false
+    t.integer "max_screeners", default: 1, null: false
+    t.integer "max_strategies", default: 1, null: false
+    t.string "name", null: false
+    t.decimal "price", precision: 10, scale: 2, default: "0.0", null: false
+    t.string "slug", null: false
+    t.integer "sort_order", default: 0, null: false
+    t.datetime "updated_at", null: false
+    t.index ["slug"], name: "index_plans_on_slug", unique: true
+  end
+
   create_table "rule_executions", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.text "executed_raw_rule", null: false
@@ -314,6 +328,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_21_093655) do
     t.index ["strategy_id"], name: "index_strategies_executions_on_strategy_id"
   end
 
+  create_table "subscriptions", force: :cascade do |t|
+    t.string "cancellation_reason"
+    t.datetime "cancelled_at"
+    t.datetime "created_at", null: false
+    t.datetime "expires_at"
+    t.bigint "plan_id", null: false
+    t.string "razorpay_subscription_id"
+    t.datetime "started_at", null: false
+    t.integer "status", default: 0, null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["plan_id"], name: "index_subscriptions_on_plan_id"
+    t.index ["user_id", "status"], name: "index_subscriptions_on_user_id_and_status"
+    t.index ["user_id"], name: "index_subscriptions_on_user_id"
+  end
+
   create_table "trades", force: :cascade do |t|
     t.jsonb "broker_data", default: {}
     t.datetime "created_at", null: false
@@ -396,5 +426,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_21_093655) do
   add_foreign_key "strategies", "screeners"
   add_foreign_key "strategies", "users"
   add_foreign_key "strategies_executions", "strategies"
+  add_foreign_key "subscriptions", "plans"
+  add_foreign_key "subscriptions", "users"
   add_foreign_key "trades", "orders"
 end
