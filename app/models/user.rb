@@ -1,4 +1,5 @@
 class User < ApplicationRecord
+  include PublicIdentifiable
   include Plannable
 
   has_secure_password validations: false

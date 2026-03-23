@@ -91,7 +91,7 @@ class StrategiesController < ApplicationController
     end
 
     def set_strategy
-      @strategy = @strategies.find(params.expect(:id))
+      @strategy = @strategies.find_by!(public_uid: params.expect(:id))
     end
 
     def set_prerequisites

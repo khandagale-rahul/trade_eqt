@@ -1,4 +1,6 @@
 class Notification < ApplicationRecord
+  include PublicIdentifiable
+
   belongs_to :recipient, polymorphic: true, optional: true
   belongs_to :notifiable, polymorphic: true
 

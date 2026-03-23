@@ -40,7 +40,7 @@ class ApiConfigurationsController < ApplicationController
 
   private
     def set_api_configuration
-      @api_configuration = current_user.api_configurations.find(params.expect(:id))
+      @api_configuration = current_user.api_configurations.find_by!(public_uid: params.expect(:id))
     end
 
     def api_configuration_params

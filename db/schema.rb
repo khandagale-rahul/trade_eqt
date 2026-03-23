@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_03_21_152658) do
+ActiveRecord::Schema[8.1].define(version: 2026_03_23_143216) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -22,10 +22,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_21_152658) do
     t.datetime "created_at", null: false
     t.datetime "oauth_authorized_at"
     t.string "oauth_state"
+    t.string "public_uid", limit: 16, null: false
     t.datetime "token_expires_at"
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
     t.index ["api_name"], name: "index_api_configurations_on_api_name"
+    t.index ["public_uid"], name: "index_api_configurations_on_public_uid", unique: true
     t.index ["user_id", "api_name"], name: "index_api_configurations_on_user_id_and_api_name", unique: true
     t.index ["user_id"], name: "index_api_configurations_on_user_id"
   end
@@ -87,6 +89,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_21_152658) do
     t.integer "lot_size"
     t.boolean "mis_eligible", default: false, null: false
     t.string "name", null: false
+    t.string "public_uid", limit: 16, null: false
     t.integer "status", default: 1, null: false
     t.string "symbol", null: false
     t.decimal "tick_size", precision: 10, scale: 2
@@ -94,6 +97,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_21_152658) do
     t.string "zerodha_token"
     t.index ["isin", "exchange"], name: "index_instruments_on_isin_and_exchange", unique: true
     t.index ["mis_eligible"], name: "index_instruments_on_mis_eligible"
+    t.index ["public_uid"], name: "index_instruments_on_public_uid", unique: true
     t.index ["zerodha_token"], name: "index_instruments_on_zerodha_token"
   end
 
@@ -136,12 +140,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_21_152658) do
     t.text "message"
     t.bigint "notifiable_id", null: false
     t.string "notifiable_type", null: false
+    t.string "public_uid", limit: 16, null: false
     t.bigint "recipient_id"
     t.string "recipient_type"
     t.string "status"
     t.string "type", null: false
     t.datetime "updated_at", null: false
     t.index ["notifiable_type", "notifiable_id"], name: "index_notifications_on_notifiable"
+    t.index ["public_uid"], name: "index_notifications_on_public_uid", unique: true
     t.index ["recipient_type", "recipient_id"], name: "index_notifications_on_recipient"
   end
 
@@ -279,10 +285,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_21_152658) do
     t.datetime "created_at", null: false
     t.text "description"
     t.string "name", null: false
+    t.string "public_uid", limit: 16, null: false
     t.text "raw_rules"
     t.string "status"
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
+    t.index ["public_uid"], name: "index_screeners_on_public_uid", unique: true
     t.index ["user_id"], name: "index_screeners_on_user_id"
   end
 
@@ -309,6 +317,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_21_152658) do
     t.integer "position_type", default: 1, null: false
     t.string "pre_scan_type"
     t.integer "product_type", null: false
+    t.string "public_uid", limit: 16, null: false
     t.integer "quantity"
     t.integer "quantity_mode", default: 1, null: false
     t.time "run_screener_at"
@@ -322,6 +331,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_21_152658) do
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
     t.index ["api_configuration_id"], name: "index_strategies_on_api_configuration_id"
+    t.index ["public_uid"], name: "index_strategies_on_public_uid", unique: true
     t.index ["screener_id"], name: "index_strategies_on_screener_id"
     t.index ["user_id"], name: "index_strategies_on_user_id"
   end
@@ -389,6 +399,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_21_152658) do
     t.string "full_name", null: false
     t.string "password_digest"
     t.string "provider"
+    t.string "public_uid", limit: 16, null: false
     t.string "telegram_chat_id"
     t.string "telegram_connect_token"
     t.boolean "telegram_notification_enabled", default: false, null: false
@@ -397,6 +408,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_21_152658) do
     t.index ["admin"], name: "index_users_on_admin"
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
     t.index ["provider", "uid"], name: "index_users_on_provider_and_uid", unique: true, where: "(provider IS NOT NULL)"
+    t.index ["public_uid"], name: "index_users_on_public_uid", unique: true
     t.index ["telegram_connect_token"], name: "index_users_on_telegram_connect_token", unique: true
   end
 

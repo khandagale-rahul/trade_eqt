@@ -52,7 +52,7 @@ class InstrumentsController < ApplicationController
   private
 
   def find_instrument
-    @instrument = Instrument.find(params[:id])
+    @instrument = Instrument.find_by!(public_uid: params[:id])
   end
 
   def fetch_candle_data(interval, limit)

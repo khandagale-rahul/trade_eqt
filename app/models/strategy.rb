@@ -1,4 +1,5 @@
 class Strategy < ApplicationRecord
+  include PublicIdentifiable
   include AASM
   has_paper_trail
 

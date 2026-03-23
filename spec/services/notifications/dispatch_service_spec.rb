@@ -19,6 +19,7 @@ RSpec.describe Notifications::DispatchService do
           notifiable_id: user.id,
           message: 'Test',
           type: 'Notification',
+          public_uid: SecureRandom.hex(8),
           created_at: Time.current,
           updated_at: Time.current
         } ], returning: [ :id ])
@@ -42,6 +43,7 @@ RSpec.describe Notifications::DispatchService do
           notifiable_id: user.id,
           message: 'Test',
           type: 'Notification',
+          public_uid: SecureRandom.hex(8),
           created_at: Time.current,
           updated_at: Time.current
         } ], returning: [ :id ])

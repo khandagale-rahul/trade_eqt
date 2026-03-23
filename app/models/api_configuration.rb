@@ -1,4 +1,6 @@
 class ApiConfiguration < ApplicationRecord
+  include PublicIdentifiable
+
   belongs_to :user
 
   has_many :orders, dependent: :restrict_with_error

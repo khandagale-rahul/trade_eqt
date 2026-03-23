@@ -55,7 +55,7 @@ class ScreenersController < ApplicationController
 
   private
     def set_screener
-      @screener = current_user.screeners.find(params.expect(:id))
+      @screener = current_user.screeners.find_by!(public_uid: params.expect(:id))
     end
 
     def screener_params

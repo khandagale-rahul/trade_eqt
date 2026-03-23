@@ -76,7 +76,7 @@ module Zerodha
     private
 
     def set_api_configuration
-      @api_configuration = current_user.api_configurations.find_by(id: params[:id])
+      @api_configuration = current_user.api_configurations.find_by(public_uid: params[:id])
       record_not_found unless @api_configuration
     end
   end

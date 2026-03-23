@@ -1,4 +1,6 @@
 class Instrument < ApplicationRecord
+  include PublicIdentifiable
+
   enum :status, { active: 1, inactive: 2 }, default: :active
   enum :exchange, { nse: 1, bse: 2 }
 

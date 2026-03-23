@@ -14,6 +14,6 @@ class NotificationsController < ApplicationController
     end
 
     def set_notification
-      @notification = @notifications.find(params.expect(:id))
+      @notification = @notifications.find_by!(public_uid: params.expect(:id))
     end
 end

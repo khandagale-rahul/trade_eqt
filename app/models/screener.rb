@@ -1,4 +1,6 @@
 class Screener < ApplicationRecord
+  include PublicIdentifiable
+
   belongs_to :user
 
   has_one :rule_execution, as: :source, dependent: :destroy
