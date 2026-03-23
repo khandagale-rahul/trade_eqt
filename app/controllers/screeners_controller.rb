@@ -61,6 +61,8 @@ class ScreenersController < ApplicationController
     end
 
     def evaluate_rule
+      @screener.rule_execution&.destroy
+
       start_time = Time.zone.now
 
       instrument_ids = TradingEngine::Rules::Evaluation.new(
