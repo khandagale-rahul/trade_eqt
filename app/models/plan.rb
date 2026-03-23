@@ -3,7 +3,9 @@ class Plan < ApplicationRecord
 
   validates :name, :slug, presence: true
   validates :slug, uniqueness: true
-  validates :max_strategies, :max_screeners, numericality: { only_integer: true }
+  validates :max_strategies, :max_live_strategies, :max_simulation_strategies,
+            :max_screeners, :max_api_configurations, :max_orders_per_day,
+            :historical_data_days, numericality: { only_integer: true }
 
   scope :active, -> { where(active: true) }
   scope :ordered, -> { order(:sort_order) }
@@ -16,7 +18,27 @@ class Plan < ApplicationRecord
     max_strategies == -1
   end
 
+  def unlimited_live_strategies?
+    max_live_strategies == -1
+  end
+
+  def unlimited_simulation_strategies?
+    max_simulation_strategies == -1
+  end
+
   def unlimited_screeners?
     max_screeners == -1
+  end
+
+  def unlimited_api_configurations?
+    max_api_configurations == -1
+  end
+
+  def unlimited_orders_per_day?
+    max_orders_per_day == -1
+  end
+
+  def unlimited_historical_data?
+    historical_data_days == -1
   end
 end

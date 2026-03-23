@@ -31,10 +31,64 @@
             = plan.unlimited_strategies? ? "Unlimited" : plan.max_strategies
 
       %tr
+        %td.col-feature Live Strategies
+        - plans.each do |plan|
+          %td.col-plan{class: ("col-plan--current" if current_plan == plan)}
+            = plan.unlimited_live_strategies? ? "Unlimited" : plan.max_live_strategies
+
+      %tr
+        %td.col-feature Simulation Strategies
+        - plans.each do |plan|
+          %td.col-plan{class: ("col-plan--current" if current_plan == plan)}
+            = plan.unlimited_simulation_strategies? ? "Unlimited" : plan.max_simulation_strategies
+
+      %tr
         %td.col-feature Max Screeners
         - plans.each do |plan|
           %td.col-plan{class: ("col-plan--current" if current_plan == plan)}
             = plan.unlimited_screeners? ? "Unlimited" : plan.max_screeners
+
+      %tr
+        %td.col-feature API Configurations
+        - plans.each do |plan|
+          %td.col-plan{class: ("col-plan--current" if current_plan == plan)}
+            = plan.unlimited_api_configurations? ? "Unlimited" : plan.max_api_configurations
+
+      %tr
+        %td.col-feature Orders per Day
+        - plans.each do |plan|
+          %td.col-plan{class: ("col-plan--current" if current_plan == plan)}
+            = plan.unlimited_orders_per_day? ? "Unlimited" : plan.max_orders_per_day
+
+      %tr
+        %td.col-feature Historical Data
+        - plans.each do |plan|
+          %td.col-plan{class: ("col-plan--current" if current_plan == plan)}
+            = plan.unlimited_historical_data? ? "Unlimited" : "#{plan.historical_data_days} days"
+
+      %tr
+        %td.col-feature Notifications
+        - plans.each do |plan|
+          %td.col-plan{class: ("col-plan--current" if current_plan == plan)}
+            = plan.notifications_enabled ? "✓" : "—"
+
+      %tr
+        %td.col-feature Telegram Alerts
+        - plans.each do |plan|
+          %td.col-plan{class: ("col-plan--current" if current_plan == plan)}
+            = plan.telegram_notifications_enabled ? "✓" : "—"
+
+      %tr
+        %td.col-feature Email Alerts
+        - plans.each do |plan|
+          %td.col-plan{class: ("col-plan--current" if current_plan == plan)}
+            = plan.email_notifications_enabled ? "✓" : "—"
+
+      %tr
+        %td.col-feature Push Notifications
+        - plans.each do |plan|
+          %td.col-plan{class: ("col-plan--current" if current_plan == plan)}
+            = plan.push_notifications_enabled ? "✓" : "—"
 
     %tfoot
       %tr

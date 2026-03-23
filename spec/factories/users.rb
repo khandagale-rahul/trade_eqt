@@ -32,6 +32,18 @@ FactoryBot.define do
       email_verified { true }
     end
 
+    trait :paper_plan do
+      after(:create) do |user|
+        paper = Plan.find_or_create_by!(slug: "paper") do |p|
+          p.name = "Paper"; p.price = 100.00; p.max_strategies = 10
+          p.max_live_strategies = 0; p.max_simulation_strategies = 10
+          p.max_orders_per_day = 50; p.max_screeners = 1; p.sort_order = 1
+        end
+        user.subscriptions.current.update_all(status: :cancelled, cancelled_at: Time.current)
+        user.subscriptions.create!(plan: paper, status: :active, started_at: Time.current)
+      end
+    end
+
     trait :pro_plan do
       after(:create) do |user|
         pro = Plan.find_or_create_by!(slug: "pro") do |p|

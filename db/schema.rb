@@ -234,13 +234,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_21_152658) do
     t.boolean "active", default: true, null: false
     t.string "billing_interval", default: "month", null: false
     t.datetime "created_at", null: false
+    t.boolean "email_notifications_enabled", default: false, null: false
+    t.integer "historical_data_days", default: 30, null: false
+    t.integer "max_api_configurations", default: 1, null: false
+    t.integer "max_live_strategies", default: 1, null: false
+    t.integer "max_orders_per_day", default: 5, null: false
     t.integer "max_screeners", default: 1, null: false
+    t.integer "max_simulation_strategies", default: 1, null: false
     t.integer "max_strategies", default: 1, null: false
     t.string "name", null: false
+    t.boolean "notifications_enabled", default: false, null: false
     t.decimal "price", precision: 10, scale: 2, default: "0.0", null: false
+    t.boolean "push_notifications_enabled", default: false, null: false
     t.string "slug", null: false
     t.integer "sort_order", default: 0, null: false
     t.integer "subscriptions_count", default: 0, null: false
+    t.boolean "telegram_notifications_enabled", default: false, null: false
     t.datetime "updated_at", null: false
     t.index ["slug"], name: "index_plans_on_slug", unique: true
   end

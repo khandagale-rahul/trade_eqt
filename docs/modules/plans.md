@@ -6,13 +6,15 @@ Covers pricing tiers, subscription lifecycle, and feature gating based on a user
 
 ## Overview
 
-Three plans exist: **Free**, **Pro**, and **Enterprise**. Every user gets a free subscription automatically on registration. Enterprise is admin-assigned only (no self-service).
+Five plans exist: **Free**, **Paper**, **Pro**, **Pro +**, and **Enterprise**. Every user gets a free subscription automatically on registration. Paper is a simulation-only paid plan. Enterprise is admin-assigned only (no self-service).
 
-| Plan | Price | max_strategies | max_screeners |
-|------|-------|----------------|---------------|
-| Free | ₹0 | 1 | 1 |
-| Pro | ₹499/month | 10 | 10 |
-| Enterprise | Custom | Unlimited | Unlimited |
+| Plan | Price | max_strategies | max_live_strategies | max_simulation_strategies | max_screeners |
+|------|-------|----------------|---------------------|---------------------------|---------------|
+| Free | ₹0 | 1 | 1 | 1 | 1 |
+| Paper | ₹100/month | 10 | 0 | 10 | 1 |
+| Pro | ₹149/month | 5 | 3 | 5 | 5 |
+| Pro + | ₹249/month | 10 | 5 | 10 | 10 |
+| Enterprise | Custom | Unlimited | Unlimited | Unlimited | Unlimited |
 
 ---
 
@@ -24,21 +26,34 @@ Stores plan definitions as DB records (3 rows). Key columns:
 
 | Column | Type | Notes |
 |--------|------|-------|
-| `slug` | string, unique | Stable code identifier: `"free"`, `"pro"`, `"enterprise"` |
+| `slug` | string, unique | Stable code identifier: `"free"`, `"pro"`, `"pro plus"`, `"enterprise"` |
 | `price` | decimal(10,2) | GST-exclusive price; `0` for free and enterprise (custom billing) |
 | `billing_interval` | string | `"month"`, `"year"`, `"custom"` |
-| `max_strategies` | integer | `-1` means unlimited |
-| `max_screeners` | integer | `-1` means unlimited |
+| `max_strategies` | integer | Total cap (live + simulation combined); `-1` = unlimited |
+| `max_live_strategies` | integer | Cap on strategies in `live` status; `-1` = unlimited |
+| `max_simulation_strategies` | integer | Cap on strategies in `simulation` status; `-1` = unlimited |
+| `max_screeners` | integer | `-1` = unlimited |
+| `max_api_configurations` | integer | Broker API config limit; `-1` = unlimited |
+| `max_orders_per_day` | integer | Daily order placement cap; `-1` = unlimited |
+| `historical_data_days` | integer | Days of historical candle data accessible; `-1` = unlimited |
+| `notifications_enabled` | boolean | Master toggle for all notifications |
+| `telegram_notifications_enabled` | boolean | Telegram channel toggle |
+| `email_notifications_enabled` | boolean | Email channel toggle |
+| `push_notifications_enabled` | boolean | Push notification channel toggle |
 | `sort_order` | integer | Pricing page display order |
-| `features` | jsonb | Array of feature description strings shown on the pricing page |
 | `active` | boolean | Soft-disable a plan without deleting it |
 
 **Key methods:**
 
 ```ruby
-Plan.free                   # find_by!(slug: "free") — raises if not seeded
-plan.unlimited_strategies?  # max_strategies == -1
-plan.unlimited_screeners?   # max_screeners == -1
+Plan.free                          # find_by!(slug: "free") — raises if not seeded
+plan.unlimited_strategies?         # max_strategies == -1
+plan.unlimited_live_strategies?    # max_live_strategies == -1
+plan.unlimited_simulation_strategies? # max_simulation_strategies == -1
+plan.unlimited_screeners?          # max_screeners == -1
+plan.unlimited_api_configurations? # max_api_configurations == -1
+plan.unlimited_orders_per_day?     # max_orders_per_day == -1
+plan.unlimited_historical_data?    # historical_data_days == -1
 ```
 
 **Scopes:** `Plan.active`, `Plan.ordered`
@@ -92,10 +107,19 @@ Creates a free `active` subscription for every new user. Skips silently if the f
 `app/models/concerns/plannable.rb` — included in `User`.
 
 ```ruby
-user.can_create_strategy?     # false when strategy count >= plan.max_strategies
-user.can_create_screener?     # false when screener count >= plan.max_screeners
-user.on_free_plan?            # current_plan.slug == "free"
-user.on_plan?(:pro)           # current_plan.slug == "pro"
+user.can_create_strategy?              # false when total strategy count >= plan.max_strategies
+user.can_create_live_strategy?         # false when live strategy count >= plan.max_live_strategies
+user.can_create_simulation_strategy?   # false when simulation strategy count >= plan.max_simulation_strategies
+user.can_create_screener?              # false when screener count >= plan.max_screeners
+user.can_create_api_configuration?     # false when api_configurations count >= plan.max_api_configurations
+user.can_place_order_today?            # false when today's order count >= plan.max_orders_per_day
+user.historical_data_days              # delegates to plan.historical_data_days
+user.notifications_enabled?            # delegates to plan.notifications_enabled
+user.telegram_notifications_enabled?   # delegates to plan.telegram_notifications_enabled
+user.email_notifications_enabled?      # delegates to plan.email_notifications_enabled
+user.push_notifications_enabled?       # delegates to plan.push_notifications_enabled
+user.on_free_plan?                     # current_plan.slug == "free"
+user.on_plan?(:pro)                    # current_plan.slug == "pro"
 ```
 
 Unlimited plans (`max_strategies == -1`) always return `true` from the `can_create_*?` methods.
@@ -143,6 +167,7 @@ A `Subscriptions::ChangePlanService` will encapsulate this logic when payment in
 
 ```ruby
 create(:plan)              # free plan (default)
+create(:plan, :paper)
 create(:plan, :pro)
 create(:plan, :enterprise)
 
@@ -152,6 +177,7 @@ create(:subscription, :expired)
 create(:subscription, :cancelled)
 
 create(:user)                  # auto-gets free subscription (factory ensures free plan exists)
+create(:user, :paper_plan)     # user with active paper (simulation) subscription
 create(:user, :pro_plan)       # user with active pro subscription
 create(:user, :enterprise_plan)
 ```

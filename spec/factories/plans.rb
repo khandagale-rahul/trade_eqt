@@ -5,16 +5,43 @@ FactoryBot.define do
     price { 0 }
     billing_interval { "month" }
     max_strategies { 1 }
+    max_live_strategies { 1 }
+    max_simulation_strategies { 1 }
     max_screeners { 1 }
+    max_api_configurations { 1 }
+    max_orders_per_day { 5 }
+    historical_data_days { 30 }
+    notifications_enabled { false }
+    telegram_notifications_enabled { false }
+    email_notifications_enabled { false }
+    push_notifications_enabled { false }
     sort_order { 0 }
     active { true }
+
+    trait :paper do
+      name { "Paper" }
+      slug { "paper" }
+      price { 100.00 }
+      max_strategies { 10 }
+      max_live_strategies { 0 }
+      max_simulation_strategies { 10 }
+      max_orders_per_day { 50 }
+      sort_order { 1 }
+    end
 
     trait :pro do
       name { "Pro" }
       slug { "pro" }
       price { 499.00 }
-      max_strategies { 10 }
-      max_screeners { 10 }
+      max_strategies { 5 }
+      max_live_strategies { 3 }
+      max_simulation_strategies { 5 }
+      max_screeners { 5 }
+      max_api_configurations { 2 }
+      max_orders_per_day { 50 }
+      historical_data_days { 365 }
+      notifications_enabled { true }
+      telegram_notifications_enabled { true }
       sort_order { 1 }
     end
 
@@ -24,7 +51,16 @@ FactoryBot.define do
       price { 0 }
       billing_interval { "custom" }
       max_strategies { -1 }
+      max_live_strategies { -1 }
+      max_simulation_strategies { -1 }
       max_screeners { -1 }
+      max_api_configurations { -1 }
+      max_orders_per_day { -1 }
+      historical_data_days { -1 }
+      notifications_enabled { true }
+      telegram_notifications_enabled { true }
+      email_notifications_enabled { true }
+      push_notifications_enabled { true }
       sort_order { 2 }
     end
 

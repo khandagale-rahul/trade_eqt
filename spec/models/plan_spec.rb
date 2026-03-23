@@ -8,7 +8,12 @@ RSpec.describe Plan, type: :model do
     it { is_expected.to validate_presence_of(:slug) }
     it { is_expected.to validate_uniqueness_of(:slug) }
     it { is_expected.to validate_numericality_of(:max_strategies).only_integer }
+    it { is_expected.to validate_numericality_of(:max_live_strategies).only_integer }
+    it { is_expected.to validate_numericality_of(:max_simulation_strategies).only_integer }
     it { is_expected.to validate_numericality_of(:max_screeners).only_integer }
+    it { is_expected.to validate_numericality_of(:max_api_configurations).only_integer }
+    it { is_expected.to validate_numericality_of(:max_orders_per_day).only_integer }
+    it { is_expected.to validate_numericality_of(:historical_data_days).only_integer }
   end
 
   describe "associations" do
@@ -60,6 +65,26 @@ RSpec.describe Plan, type: :model do
     end
   end
 
+  describe "#unlimited_live_strategies?" do
+    it "returns true when max_live_strategies is -1" do
+      expect(build(:plan, :enterprise).unlimited_live_strategies?).to be true
+    end
+
+    it "returns false when max_live_strategies is a positive number" do
+      expect(build(:plan).unlimited_live_strategies?).to be false
+    end
+  end
+
+  describe "#unlimited_simulation_strategies?" do
+    it "returns true when max_simulation_strategies is -1" do
+      expect(build(:plan, :enterprise).unlimited_simulation_strategies?).to be true
+    end
+
+    it "returns false when max_simulation_strategies is a positive number" do
+      expect(build(:plan).unlimited_simulation_strategies?).to be false
+    end
+  end
+
   describe "#unlimited_screeners?" do
     it "returns true when max_screeners is -1" do
       plan = build(:plan, :enterprise)
@@ -69,6 +94,36 @@ RSpec.describe Plan, type: :model do
     it "returns false when max_screeners is a positive number" do
       plan = build(:plan)
       expect(plan.unlimited_screeners?).to be false
+    end
+  end
+
+  describe "#unlimited_api_configurations?" do
+    it "returns true when max_api_configurations is -1" do
+      expect(build(:plan, :enterprise).unlimited_api_configurations?).to be true
+    end
+
+    it "returns false when max_api_configurations is a positive number" do
+      expect(build(:plan).unlimited_api_configurations?).to be false
+    end
+  end
+
+  describe "#unlimited_orders_per_day?" do
+    it "returns true when max_orders_per_day is -1" do
+      expect(build(:plan, :enterprise).unlimited_orders_per_day?).to be true
+    end
+
+    it "returns false when max_orders_per_day is a positive number" do
+      expect(build(:plan).unlimited_orders_per_day?).to be false
+    end
+  end
+
+  describe "#unlimited_historical_data?" do
+    it "returns true when historical_data_days is -1" do
+      expect(build(:plan, :enterprise).unlimited_historical_data?).to be true
+    end
+
+    it "returns false when historical_data_days is a positive number" do
+      expect(build(:plan).unlimited_historical_data?).to be false
     end
   end
 end

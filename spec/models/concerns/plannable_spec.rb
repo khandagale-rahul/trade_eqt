@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe Plannable, type: :model do
-  let!(:free_plan) { create(:plan, slug: "free", max_strategies: 1, max_screeners: 1) }
+  let!(:free_plan) { create(:plan, slug: "free", max_strategies: 1, max_live_strategies: 1, max_simulation_strategies: 1, max_screeners: 1, max_api_configurations: 1, max_orders_per_day: 5) }
   let!(:pro_plan) { create(:plan, :pro) }
   let!(:enterprise_plan) { create(:plan, :enterprise) }
 
@@ -58,6 +58,135 @@ RSpec.describe Plannable, type: :model do
         create_list(:screener, 15, user: user)
         expect(user.can_create_screener?).to be true
       end
+    end
+  end
+
+  describe "#can_create_live_strategy?" do
+    context "on free plan (limit: 1)" do
+      let(:user) { create(:user) }
+      let(:api_config) { create(:api_configuration, user: user) }
+
+      it "returns true when under the limit" do
+        expect(user.can_create_live_strategy?).to be true
+      end
+
+      it "returns false when at the limit" do
+        create(:strategy, :live, user: user, api_configuration: api_config)
+        expect(user.can_create_live_strategy?).to be false
+      end
+    end
+
+    context "on enterprise plan (unlimited)" do
+      let(:user) { create(:user, :enterprise_plan) }
+      let(:api_config) { create(:api_configuration, user: user) }
+
+      it "returns true regardless of live strategy count" do
+        create_list(:strategy, 5, :live, user: user, api_configuration: api_config)
+        expect(user.can_create_live_strategy?).to be true
+      end
+    end
+  end
+
+  describe "#can_create_simulation_strategy?" do
+    context "on free plan (limit: 1)" do
+      let(:user) { create(:user) }
+      let(:api_config) { create(:api_configuration, user: user) }
+
+      it "returns true when under the limit" do
+        expect(user.can_create_simulation_strategy?).to be true
+      end
+
+      it "returns false when at the limit" do
+        create(:strategy, :simulation, user: user, api_configuration: api_config)
+        expect(user.can_create_simulation_strategy?).to be false
+      end
+    end
+
+    context "on enterprise plan (unlimited)" do
+      let(:user) { create(:user, :enterprise_plan) }
+      let(:api_config) { create(:api_configuration, user: user) }
+
+      it "returns true regardless of simulation strategy count" do
+        create_list(:strategy, 5, :simulation, user: user, api_configuration: api_config)
+        expect(user.can_create_simulation_strategy?).to be true
+      end
+    end
+  end
+
+  describe "#can_create_api_configuration?" do
+    context "on free plan (limit: 1)" do
+      let(:user) { create(:user) }
+
+      it "returns true when under the limit" do
+        expect(user.can_create_api_configuration?).to be true
+      end
+
+      it "returns false when at the limit" do
+        create(:api_configuration, user: user)
+        expect(user.can_create_api_configuration?).to be false
+      end
+    end
+
+    context "on enterprise plan (unlimited)" do
+      let(:user) { create(:user, :enterprise_plan) }
+
+      it "returns true regardless of api configuration count" do
+        create(:api_configuration, user: user)
+        expect(user.can_create_api_configuration?).to be true
+      end
+    end
+  end
+
+  describe "#can_place_order_today?" do
+    context "on free plan (limit: 5)" do
+      let(:user) { create(:user) }
+
+      it "returns true when under the daily limit" do
+        expect(user.can_place_order_today?).to be true
+      end
+
+      it "returns false when at the daily limit" do
+        create_list(:order, 5, user: user)
+        expect(user.can_place_order_today?).to be false
+      end
+    end
+
+    context "on enterprise plan (unlimited)" do
+      let(:user) { create(:user, :enterprise_plan) }
+
+      it "returns true regardless of order count" do
+        create_list(:order, 10, user: user)
+        expect(user.can_place_order_today?).to be true
+      end
+    end
+  end
+
+  describe "notification delegation methods" do
+    it "delegates notifications_enabled? to the current plan" do
+      user = create(:user)
+      expect(user.notifications_enabled?).to eq(user.current_plan.notifications_enabled)
+    end
+
+    it "delegates telegram_notifications_enabled? to the current plan" do
+      user = create(:user, :pro_plan)
+      expect(user.telegram_notifications_enabled?).to eq(user.current_plan.telegram_notifications_enabled)
+    end
+
+    it "delegates email_notifications_enabled? to the current plan" do
+      user = create(:user, :pro_plan)
+      expect(user.email_notifications_enabled?).to eq(user.current_plan.email_notifications_enabled)
+    end
+
+    it "delegates push_notifications_enabled? to the current plan" do
+      user = create(:user, :enterprise_plan)
+      expect(user.push_notifications_enabled?).to eq(user.current_plan.push_notifications_enabled)
+    end
+  end
+
+  describe "#historical_data_days" do
+    it "returns the plan's historical_data_days" do
+      user = create(:user)
+      expect(user.historical_data_days).to eq(user.current_plan.historical_data_days)
     end
   end
 
