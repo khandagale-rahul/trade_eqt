@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_03_21_152658) do
+ActiveRecord::Schema[8.1].define(version: 2026_03_23_090053) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -239,6 +239,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_21_152658) do
     t.integer "max_api_configurations", default: 1, null: false
     t.integer "max_live_strategies", default: 1, null: false
     t.integer "max_orders_per_day", default: 5, null: false
+    t.integer "max_screener_scan_interval", default: 60, null: false
+    t.integer "max_screener_scans", default: 5, null: false
     t.integer "max_screeners", default: 1, null: false
     t.integer "max_simulation_strategies", default: 1, null: false
     t.integer "max_strategies", default: 1, null: false

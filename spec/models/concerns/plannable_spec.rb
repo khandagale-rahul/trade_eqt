@@ -61,6 +61,41 @@ RSpec.describe Plannable, type: :model do
     end
   end
 
+  describe "#can_scan_screener? / #increment_screener_scan_count!" do
+    let(:memory_cache) { ActiveSupport::Cache::MemoryStore.new }
+
+    before { allow(Rails).to receive(:cache).and_return(memory_cache) }
+
+    context "on free plan (limit: 5 scans per 60 minutes)" do
+      let(:user) { create(:user) }
+
+      it "returns true when no scans have occurred" do
+        expect(user.can_scan_screener?).to be true
+      end
+
+      it "returns false when at the limit" do
+        5.times { user.increment_screener_scan_count! }
+        expect(user.can_scan_screener?).to be false
+      end
+
+      it "returns true when scans are in a different time window" do
+        plan = user.current_plan
+        past_window = (Time.now.to_i / (plan.max_screener_scan_interval * 60)) - 1
+        Rails.cache.write("screener_scans:#{user.id}:#{past_window}", 5)
+        expect(user.can_scan_screener?).to be true
+      end
+    end
+
+    context "on enterprise plan (unlimited)" do
+      let(:user) { create(:user, :enterprise_plan) }
+
+      it "returns true regardless of scan count" do
+        20.times { user.increment_screener_scan_count! }
+        expect(user.can_scan_screener?).to be true
+      end
+    end
+  end
+
   describe "#can_create_live_strategy?" do
     context "on free plan (limit: 1)" do
       let(:user) { create(:user) }

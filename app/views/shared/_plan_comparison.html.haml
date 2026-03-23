@@ -49,6 +49,15 @@
             = plan.unlimited_screeners? ? "Unlimited" : plan.max_screeners
 
       %tr
+        %td.col-feature Screener Scans
+        - plans.each do |plan|
+          %td.col-plan{class: ("col-plan--current" if current_plan == plan)}
+            - if plan.unlimited_screener_scans?
+              Unlimited
+            - else
+              = "#{plan.max_screener_scans} / #{plan.max_screener_scan_interval} min"
+
+      %tr
         %td.col-feature API Configurations
         - plans.each do |plan|
           %td.col-plan{class: ("col-plan--current" if current_plan == plan)}

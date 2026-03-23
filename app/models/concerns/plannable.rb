@@ -31,6 +31,22 @@ module Plannable
     api_configurations.count < plan.max_api_configurations
   end
 
+  def can_scan_screener?
+    plan = current_plan
+    return true if plan.unlimited_screener_scans?
+    window = Time.now.to_i / (plan.max_screener_scan_interval * 60)
+    Rails.cache.read("screener_scans:#{id}:#{window}").to_i < plan.max_screener_scans
+  end
+
+  def increment_screener_scan_count!
+    plan = current_plan
+    return if plan.unlimited_screener_scans?
+    window = Time.now.to_i / (plan.max_screener_scan_interval * 60)
+    cache_key = "screener_scans:#{id}:#{window}"
+    new_count = Rails.cache.read(cache_key).to_i + 1
+    Rails.cache.write(cache_key, new_count, expires_in: plan.max_screener_scan_interval.minutes)
+  end
+
   def can_place_order_today?
     plan = current_plan
     return true if plan.unlimited_orders_per_day?

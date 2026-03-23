@@ -14,6 +14,8 @@ RSpec.describe Plan, type: :model do
     it { is_expected.to validate_numericality_of(:max_api_configurations).only_integer }
     it { is_expected.to validate_numericality_of(:max_orders_per_day).only_integer }
     it { is_expected.to validate_numericality_of(:historical_data_days).only_integer }
+    it { is_expected.to validate_numericality_of(:max_screener_scans).only_integer }
+    it { is_expected.to validate_numericality_of(:max_screener_scan_interval).only_integer }
   end
 
   describe "associations" do
@@ -124,6 +126,16 @@ RSpec.describe Plan, type: :model do
 
     it "returns false when historical_data_days is a positive number" do
       expect(build(:plan).unlimited_historical_data?).to be false
+    end
+  end
+
+  describe "#unlimited_screener_scans?" do
+    it "returns true when max_screener_scans is -1" do
+      expect(build(:plan, :enterprise).unlimited_screener_scans?).to be true
+    end
+
+    it "returns false when max_screener_scans is a positive number" do
+      expect(build(:plan).unlimited_screener_scans?).to be false
     end
   end
 end

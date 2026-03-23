@@ -32,8 +32,14 @@ class ScreenersController < ApplicationController
   def update
     if @screener.update(screener_params)
       if params[:commit] == "Scan"
-        evaluate_rule
-        redirect_to edit_screener_path(@screener), notice: "Screener was successfully updated and Scanned.", status: :see_other
+        if current_user.can_scan_screener?
+          evaluate_rule
+          current_user.increment_screener_scan_count!
+          redirect_to edit_screener_path(@screener), notice: "Screener was successfully updated and Scanned.", status: :see_other
+        else
+          plan = current_user.current_plan
+          redirect_to edit_screener_path(@screener), alert: "Scan limit reached. Your plan allows #{plan.max_screener_scans} scans per #{plan.max_screener_scan_interval} minutes.", status: :see_other
+        end
       else
         redirect_to screeners_path, notice: "Screener was successfully updated.", status: :see_other
       end

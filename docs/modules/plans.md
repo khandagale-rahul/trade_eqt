@@ -8,13 +8,13 @@ Covers pricing tiers, subscription lifecycle, and feature gating based on a user
 
 Five plans exist: **Free**, **Paper**, **Pro**, **Pro +**, and **Enterprise**. Every user gets a free subscription automatically on registration. Paper is a simulation-only paid plan. Enterprise is admin-assigned only (no self-service).
 
-| Plan | Price | max_strategies | max_live_strategies | max_simulation_strategies | max_screeners |
-|------|-------|----------------|---------------------|---------------------------|---------------|
-| Free | ₹0 | 1 | 1 | 1 | 1 |
-| Paper | ₹100/month | 10 | 0 | 10 | 1 |
-| Pro | ₹149/month | 5 | 3 | 5 | 5 |
-| Pro + | ₹249/month | 10 | 5 | 10 | 10 |
-| Enterprise | Custom | Unlimited | Unlimited | Unlimited | Unlimited |
+| Plan | Price | max_strategies | max_live_strategies | max_simulation_strategies | max_screeners | max_screener_scans / interval |
+|------|-------|----------------|---------------------|---------------------------|---------------|-------------------------------|
+| Free | ₹0 | 1 | 1 | 1 | 1 | 5 / 60 min |
+| Paper | ₹100/month | 10 | 0 | 10 | 1 | 10 / 60 min |
+| Pro | ₹149/month | 5 | 3 | 5 | 5 | 25 / 60 min |
+| Pro + | ₹249/month | 10 | 5 | 10 | 10 | 50 / 60 min |
+| Enterprise | Custom | Unlimited | Unlimited | Unlimited | Unlimited | Unlimited |
 
 ---
 
@@ -36,6 +36,8 @@ Stores plan definitions as DB records (3 rows). Key columns:
 | `max_api_configurations` | integer | Broker API config limit; `-1` = unlimited |
 | `max_orders_per_day` | integer | Daily order placement cap; `-1` = unlimited |
 | `historical_data_days` | integer | Days of historical candle data accessible; `-1` = unlimited |
+| `max_screener_scans` | integer | Screener scan count cap within the interval; `-1` = unlimited |
+| `max_screener_scan_interval` | integer | Rolling window in minutes for the scan count cap |
 | `notifications_enabled` | boolean | Master toggle for all notifications |
 | `telegram_notifications_enabled` | boolean | Telegram channel toggle |
 | `email_notifications_enabled` | boolean | Email channel toggle |
@@ -54,6 +56,7 @@ plan.unlimited_screeners?          # max_screeners == -1
 plan.unlimited_api_configurations? # max_api_configurations == -1
 plan.unlimited_orders_per_day?     # max_orders_per_day == -1
 plan.unlimited_historical_data?    # historical_data_days == -1
+plan.unlimited_screener_scans?     # max_screener_scans == -1
 ```
 
 **Scopes:** `Plan.active`, `Plan.ordered`
@@ -112,6 +115,7 @@ user.can_create_live_strategy?         # false when live strategy count >= plan.
 user.can_create_simulation_strategy?   # false when simulation strategy count >= plan.max_simulation_strategies
 user.can_create_screener?              # false when screener count >= plan.max_screeners
 user.can_create_api_configuration?     # false when api_configurations count >= plan.max_api_configurations
+user.can_scan_screener?                # false when scans in last max_screener_scan_interval minutes >= max_screener_scans
 user.can_place_order_today?            # false when today's order count >= plan.max_orders_per_day
 user.historical_data_days              # delegates to plan.historical_data_days
 user.notifications_enabled?            # delegates to plan.notifications_enabled
