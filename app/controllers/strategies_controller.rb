@@ -5,6 +5,7 @@ class StrategiesController < ApplicationController
   before_action :set_rule_executions, only: %i[ show todays_execution ]
 
   def index
+    @strategies = @strategies.where(status: params[:status]) if params[:status].present?
   end
 
   def show

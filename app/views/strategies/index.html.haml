@@ -9,6 +9,15 @@
         .d-none.d-md-inline-flex.ms-2
           New Strategy
 
+.d-flex.justify-content-center
+  .btn-group.mb-3.gap-2
+    = link_to strategies_path, class: "btn btn-sm #{params[:status].blank? ? 'btn-primary' : 'btn-outline-primary'}" do
+      All
+    = link_to strategies_path(status: "live"), class: "btn btn-sm #{params[:status] == 'live' ? 'btn-success' : 'btn-outline-success'}" do
+      Live
+    = link_to strategies_path(status: "simulation"), class: "btn btn-sm #{params[:status] == 'simulation' ? 'btn-warning' : 'btn-outline-warning'}" do
+      Simulation
+
 - if @strategies.empty?
   .text-center.py-5
     %i.fas.fa-layer-group.fa-3x.text-muted.mb-3
@@ -26,6 +35,15 @@
                 %p.mt-3.mb-0.text-muted.small
                   Created At:
                   = strategy.created_at.strftime("%b %d, %Y")
+                .align-items-center
+                  - if strategy.position_type == "long"
+                    %span.badge.bg-success
+                      %i.bi.bi-arrow-up.me-1
+                      Long
+                  - elsif strategy.position_type == "short"
+                    %span.badge.bg-danger
+                      %i.bi.bi-arrow-down.me-1
+                      Short
               .col-12.col-md-3.d-flex.flex-column.align-items-start.align-items-md-center.justify-content-center
                 = render 'status', strategy: strategy
                 %div.mt-2{"data-controller": "modal", "data-modal-frame-url-value": todays_execution_strategy_path(strategy)}
