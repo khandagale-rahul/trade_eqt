@@ -84,14 +84,13 @@ class MarketData::Timeframe::Flush5mJob
 
   def trigger_aggregation_jobs
     current_time = Time.zone.now
+    Strategies::ScheduleExecutionJob.perform_async
 
     threads = [
       Thread.new { MarketData::Timeframe::BuildDailyJob.new.perform },
       Thread.new { MarketData::Timeframe::Build15mJob.new.perform }
     ]
     threads.each(&:join)
-
-    Strategies::ScheduleExecutionJob.perform_async
 
     if current_time.min == 0
       MarketData::SyncHistoricalCandleJob.perform_in(1.minutes, { from_timestamp: Time.zone.now.change(hour: 9, min: 15).to_s }.stringify_keys)
