@@ -12,6 +12,10 @@
         %p.mb-0 No simulation strategies
     - else
       %ul.list-group.list-group-flush
-        - @simulation_strategies.each do |strategy|
-          %li.list-group-item.px-0
+        - max_show = 2
+        - @simulation_strategies.limit(max_show).each do |strategy|
+          %li.list-group-item
             = link_to strategy.name, strategy, class: "text-decoration-none"
+        - if @simulation_strategies.count > max_show
+          %li.list-group-item.text-center.text-muted
+            and #{@simulation_strategies.count - max_show} more...

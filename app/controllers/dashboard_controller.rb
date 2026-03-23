@@ -4,6 +4,6 @@ class DashboardController < ApplicationController
     @live_strategies = current_user.strategies.where(status: :live)
     @simulation_strategies = current_user.strategies.where(status: :simulation)
     @today_orders = current_user.orders.today.includes(:charge, :instrument, :strategy, :parent_order).where(parent_order_id: nil)
-                                 .order(created_at: :desc).limit(5)
+                                 .order(created_at: :desc).limit(4)
   end
 end

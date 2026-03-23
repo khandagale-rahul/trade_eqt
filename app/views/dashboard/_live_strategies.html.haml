@@ -12,6 +12,10 @@
         %p.mb-0 No live strategies
     - else
       %ol.list-group.list-group-flush
-        - @live_strategies.each do |strategy|
+        - max_show = 2
+        - @live_strategies.limit(max_show).each do |strategy|
           %li.list-group-item
             = link_to strategy.name, strategy, class: "text-decoration-none"
+        - if @live_strategies.count > max_show
+          %li.list-group-item.text-center.text-muted
+            and #{@live_strategies.count - max_show} more...
