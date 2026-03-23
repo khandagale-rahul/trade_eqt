@@ -1,6 +1,6 @@
 class Subscription < ApplicationRecord
   belongs_to :user
-  belongs_to :plan
+  belongs_to :plan, counter_cache: true
 
   enum :status, { active: 0, trialing: 1, expired: 2, cancelled: 3 }
 

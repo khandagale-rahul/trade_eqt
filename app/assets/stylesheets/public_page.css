@@ -138,6 +138,250 @@
   margin-right: 0.5rem;
 }
 
+/* Plan Comparison Table */
+.plan-comparison-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: 0 auto;
+  max-width: 960px;
+  border-radius: 12px;
+  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.08);
+}
+
+.plan-comparison-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  font-size: 0.9rem;
+}
+
+.plan-comparison-table .col-feature {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: #f8f9fa;
+  min-width: 180px;
+  width: 220px;
+  padding: 0.85rem 1rem;
+  text-align: left;
+  font-weight: 500;
+  color: #343a40;
+  border-bottom: 1px solid #e9ecef;
+  border-right: 1px solid #e9ecef;
+}
+
+.plan-comparison-table thead .col-feature {
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #6c757d;
+  vertical-align: bottom;
+}
+
+.plan-comparison-table .col-feature-price {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #212529;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.plan-comparison-table .col-plan {
+  min-width: 130px;
+  padding: 0.85rem 1rem;
+  text-align: center;
+  border-bottom: 1px solid #e9ecef;
+  border-right: 1px solid #e9ecef;
+  color: #495057;
+}
+
+.plan-comparison-table .col-plan:last-child {
+  border-right: none;
+}
+
+.plan-comparison-table .col-feature:last-child {
+  border-right: 1px solid #e9ecef;
+}
+
+/* Highlighted current/featured column */
+.plan-comparison-table .col-plan--current {
+  background: rgba(13, 110, 253, 0.04);
+}
+
+.plan-comparison-table thead .col-plan {
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #212529;
+  vertical-align: bottom;
+  padding-top: 1.25rem;
+  padding-bottom: 1.25rem;
+}
+
+.plan-comparison-table thead .col-plan--current {
+  border-top: 3px solid #0d6efd;
+}
+
+/* Alternating rows */
+.plan-comparison-table tbody tr:nth-child(even) .col-feature,
+.plan-comparison-table tbody tr:nth-child(even) .col-plan {
+  background: #f8f9fa;
+}
+
+.plan-comparison-table tbody tr:nth-child(even) .col-plan--current {
+  background: rgba(13, 110, 253, 0.06);
+}
+
+/* Price display */
+.plan-price {
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: #0d6efd;
+  line-height: 1.2;
+  margin-top: 0.25rem;
+}
+
+.plan-price-interval {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: #6c757d;
+}
+
+/* Icons */
+.plan-check {
+  color: #198754;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.plan-cross {
+  color: #dc3545;
+  font-size: 0.95rem;
+}
+
+/* Current plan badge */
+.plan-current-badge {
+  display: inline-block;
+  background: #0d6efd;
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 0.15rem 0.6rem;
+  border-radius: 20px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 0.3rem;
+}
+
+/* CTA row */
+.plan-comparison-table tfoot .col-feature,
+.plan-comparison-table tfoot .col-plan-cta {
+  padding: 1.25rem 1rem;
+  border-bottom: none;
+}
+
+/* Buttons */
+.plan-btn {
+  display: inline-block;
+  padding: 0.5rem 1.25rem;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.plan-btn--primary {
+  background: #0d6efd;
+  color: #fff;
+  border: none;
+}
+
+.plan-btn--primary:hover {
+  background: #0b5ed7;
+  color: #fff;
+  transform: translateY(-1px);
+}
+
+.plan-btn--outline {
+  background: transparent;
+  color: #0d6efd;
+  border: 1.5px solid #0d6efd;
+}
+
+.plan-btn--outline:hover {
+  background: rgba(13, 110, 253, 0.08);
+  color: #0d6efd;
+}
+
+.plan-btn--current {
+  background: #e9ecef;
+  color: #6c757d;
+  border: none;
+  cursor: default;
+}
+
+/* Dark theme */
+[data-bs-theme="dark"] .plan-comparison-wrap {
+  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.4);
+}
+
+[data-bs-theme="dark"] .plan-comparison-table {
+  background: #1a1a2e;
+}
+
+[data-bs-theme="dark"] .plan-comparison-table .col-feature {
+  background: #12122a;
+  color: #dee2e6;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+[data-bs-theme="dark"] .plan-comparison-table .col-plan {
+  border-color: rgba(255, 255, 255, 0.08);
+  color: #adb5bd;
+}
+
+[data-bs-theme="dark"] .plan-comparison-table thead .col-plan {
+  color: #e9ecef;
+}
+
+[data-bs-theme="dark"] .plan-comparison-table .col-plan--current {
+  background: rgba(13, 110, 253, 0.1);
+}
+
+[data-bs-theme="dark"] .plan-comparison-table tbody tr:nth-child(even) .col-feature,
+[data-bs-theme="dark"] .plan-comparison-table tbody tr:nth-child(even) .col-plan {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+[data-bs-theme="dark"] .plan-comparison-table tbody tr:nth-child(even) .col-plan--current {
+  background: rgba(13, 110, 253, 0.12);
+}
+
+[data-bs-theme="dark"] .plan-comparison-table tfoot .col-feature,
+[data-bs-theme="dark"] .plan-comparison-table tfoot .col-plan-cta {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+[data-bs-theme="dark"] .plan-price {
+  color: #60a5fa;
+}
+
+[data-bs-theme="dark"] .plan-price-interval {
+  color: #6c757d;
+}
+
+[data-bs-theme="dark"] .plan-comparison-table .col-feature-price {
+  color: #e9ecef;
+}
+
+[data-bs-theme="dark"] .plan-btn--current {
+  background: rgba(255, 255, 255, 0.08);
+  color: #6c757d;
+}
+
 /* Split Screen Main */
 .public-main {
   display: flex;

@@ -1,26 +1,7 @@
+- content_for :title, "Pricing"
+
 .pricing-page
   %h1.pricing-title Choose Your Plan
   %p.pricing-subtitle Start trading smarter with the plan that fits your needs
 
-  .public-pricing
-    - @plans.each do |plan|
-      .pricing-card{class: ("featured" if plan.slug == "pro")}
-        - if plan.slug == "pro"
-          .badge-popular Popular
-        %h3= plan.name
-        .price
-          - if plan.billing_interval == "custom"
-            Custom
-          - elsif plan.price.zero?
-            ₹0
-          - else
-            = "₹#{plan.price.to_i}/#{plan.billing_interval}"
-        %ul
-          - plan.features.each do |feature|
-            %li= feature
-        - if plan.slug == "pro"
-          %a.btn.btn-primary{href: "#"} Start Free Trial
-        - elsif plan.slug == "enterprise"
-          %a.btn.btn-outline-primary{href: "#"} Contact Us
-        - else
-          %a.btn.btn-outline-primary{href: "#"} Get Started
+  = render "shared/plan_comparison", plans: @plans, current_plan: nil

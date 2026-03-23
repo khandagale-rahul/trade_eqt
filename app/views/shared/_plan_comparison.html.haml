@@ -1,0 +1,65 @@
+-# Locals:
+-#   plans        - Array<Plan>, ordered
+-#   current_plan - Plan or nil (nil = public/logged-out page)
+- all_features = plans.flat_map(&:features).uniq
+
+.plan-comparison-wrap
+  %table.plan-comparison-table
+    %thead
+      %tr
+        %th.col-feature
+          Features / Plans
+          %br
+          %strong.col-feature-price Price
+        - plans.each do |plan|
+          %th.col-plan{class: ("col-plan--current" if current_plan == plan)}
+            - if current_plan == plan
+              .plan-current-badge Current
+            = plan.name
+            %br
+            .plan-price
+              - if plan.billing_interval == "custom"
+                Custom
+              - elsif plan.price.zero?
+                ₹0
+              - else
+                = "₹#{plan.price.to_i}"
+                %span.plan-price-interval /#{plan.billing_interval}
+
+    %tbody
+      %tr
+        %td.col-feature Max Strategies
+        - plans.each do |plan|
+          %td.col-plan{class: ("col-plan--current" if current_plan == plan)}
+            = plan.unlimited_strategies? ? "Unlimited" : plan.max_strategies
+
+      %tr
+        %td.col-feature Max Screeners
+        - plans.each do |plan|
+          %td.col-plan{class: ("col-plan--current" if current_plan == plan)}
+            = plan.unlimited_screeners? ? "Unlimited" : plan.max_screeners
+
+      - all_features.each do |feature|
+        %tr
+          %td.col-feature= feature
+          - plans.each do |plan|
+            %td.col-plan{class: ("col-plan--current" if current_plan == plan)}
+              - if plan.features.include?(feature)
+                %i.plan-check.bi.bi-check-lg
+              - else
+                %i.plan-cross.bi.bi-x-lg
+
+    %tfoot
+      %tr
+        %td.col-feature
+        - plans.each do |plan|
+          %td.col-plan.col-plan-cta{class: ("col-plan--current" if current_plan == plan)}
+            - if current_plan.nil?
+              - if plan.slug == "enterprise"
+                %a.btn.plan-btn.plan-btn--outline{href: "#"} Contact Us
+              - else
+                = link_to "Get Started", new_registration_path, class: "btn plan-btn plan-btn--primary"
+            - elsif current_plan == plan
+              %button.btn.plan-btn.plan-btn--current{disabled: true} Current Plan
+            - else
+              %a.btn.plan-btn.plan-btn--primary{href: "#"} Upgrade

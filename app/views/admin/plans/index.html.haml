@@ -1,0 +1,49 @@
+- content_for :title, "Plans"
+
+.card
+  .card-header.py-2
+    .d-flex.justify-content-between.align-items-center
+      %h3.card-title.mb-0 Plans
+      = link_to new_admin_plan_path, class: "btn btn-primary" do
+        %i.fas.fa-plus
+        .d-none.d-md-inline-flex.ms-2 New Plan
+  .card-body
+    - if @plans.empty?
+      .text-center.text-muted.py-5
+        %p No plans found.
+    - else
+      .table-responsive
+        %table.table.table-striped.table-bordered.table-hover.mb-0
+          %thead
+            %tr
+              %th Name
+              %th.d-none.d-md-table-cell Slug
+              %th Price
+              %th.d-none.d-md-table-cell Billing
+              %th.d-none.d-md-table-cell Strategies
+              %th.d-none.d-md-table-cell Screeners
+              %th Subscribers
+              %th Status
+              %th Actions
+          %tbody
+            - @plans.each do |plan|
+              %tr
+                %td= plan.name
+                %td.d-none.d-md-table-cell
+                  %code= plan.slug
+                %td= number_to_currency(plan.price, unit: "₹", precision: 0)
+                %td.d-none.d-md-table-cell= plan.billing_interval.capitalize
+                %td.d-none.d-md-table-cell
+                  = plan.unlimited_strategies? ? "Unlimited" : plan.max_strategies
+                %td.d-none.d-md-table-cell
+                  = plan.unlimited_screeners? ? "Unlimited" : plan.max_screeners
+                %td= plan.subscriptions.size
+                %td
+                  - if plan.active?
+                    %span.badge.bg-success Active
+                  - else
+                    %span.badge.bg-secondary Inactive
+                %td
+                  = link_to edit_admin_plan_path(plan), class: "btn btn-sm btn-warning", title: "Edit" do
+                    %i.fas.fa-edit
+                    .d-none.d-md-inline-flex.ms-1 Edit

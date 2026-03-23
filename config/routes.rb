@@ -48,6 +48,7 @@ Rails.application.routes.draw do
   resources :notifications
 
   namespace :admin do
+    resources :plans, except: [ :show, :destroy ]
     resources :users, except: [ :show, :destroy ] do
       member do
         patch :deactivate
