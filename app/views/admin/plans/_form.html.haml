@@ -1,140 +1,138 @@
 = form_with model: [:admin, plan] do |form|
-  .card-body
-    - if plan.errors.any?
-      .alert.alert-danger
-        %h4.alert-heading
-          %i.fas.fa-exclamation-triangle.me-2
-          = pluralize(plan.errors.count, "error")
-          prohibited this plan from being saved:
-        %ul.mb-0
-          - plan.errors.each do |error|
-            %li= error.full_message
+  - if plan.errors.any?
+    .alert.alert-danger
+      %h4.alert-heading
+        %i.fas.fa-exclamation-triangle.me-2
+        = pluralize(plan.errors.count, "error")
+        prohibited this plan from being saved:
+      %ul.mb-0
+        - plan.errors.each do |error|
+          %li= error.full_message
 
-    .card.mb-3
-      .card-header.bg-body-secondary.py-2
-        %h3.card-title.mb-0 Naming & Billing
-      .card-body
-        .row
-          .col-12.col-md-4.mb-3
-            = form.label :name, class: "form-label"
-            = form.text_field :name, class: "form-control", required: true
+  .card.mb-3
+    .card-header.bg-body-secondary.py-2
+      %h3.card-title.mb-0 Naming & Billing
+    .card-body
+      .row
+        .col-12.col-md-4.mb-3
+          = form.label :name, class: "form-label"
+          = form.text_field :name, class: "form-control", required: true
 
-          .col-12.col-md-4.mb-3
-            = form.label :slug, class: "form-label"
-            = form.text_field :slug, class: "form-control", required: true
-            %small.text-muted Unique identifier (e.g. "free", "pro", "enterprise"). Cannot be changed once users have subscriptions.
+        .col-12.col-md-4.mb-3
+          = form.label :slug, class: "form-label"
+          = form.text_field :slug, class: "form-control", required: true
+          %small.text-muted Unique identifier (e.g. "free", "pro", "enterprise"). Cannot be changed once users have subscriptions.
 
-        .row
-          .col-12.col-md-4.mb-3
-            = form.label :price, class: "form-label"
-            .input-group
-              %span.input-group-text ₹
-              = form.number_field :price, class: "form-control", min: 0, step: "0.01"
+      .row
+        .col-12.col-md-4.mb-3
+          = form.label :price, class: "form-label"
+          .input-group
+            %span.input-group-text ₹
+            = form.number_field :price, class: "form-control", min: 0, step: "0.01"
 
-          .col-12.col-md-4.mb-3
-            = form.label :billing_interval, class: "form-label"
-            = form.select :billing_interval, [["Monthly", "month"], ["Yearly", "year"], ["Custom", "custom"]], {}, class: "form-select"
+        .col-12.col-md-4.mb-3
+          = form.label :billing_interval, class: "form-label"
+          = form.select :billing_interval, [["Monthly", "month"], ["Yearly", "year"], ["Custom", "custom"]], {}, class: "form-select"
 
-          .col-12.col-md-4.mb-3
-            = form.label :sort_order, class: "form-label"
-            = form.number_field :sort_order, class: "form-control", min: 0
+        .col-12.col-md-4.mb-3
+          = form.label :sort_order, class: "form-label"
+          = form.number_field :sort_order, class: "form-control", min: 0
 
-    .card.mb-3
-      .card-header.bg-body-secondary.py-2
-        %h3.card-title.mb-0 Strategy Limits
-      .card-body
-        .row
-          .col-12.col-md-4.mb-3
-            = form.label :max_strategies, class: "form-label"
-            = form.number_field :max_strategies, class: "form-control"
-            %small.text-muted Use -1 for unlimited
+  .card.mb-3
+    .card-header.bg-body-secondary.py-2
+      %h3.card-title.mb-0 Strategy Limits
+    .card-body
+      .row
+        .col-12.col-md-4.mb-3
+          = form.label :max_strategies, class: "form-label"
+          = form.number_field :max_strategies, class: "form-control"
+          %small.text-muted Use -1 for unlimited
 
-          .col-12.col-md-4.mb-3
-            = form.label :max_live_strategies, class: "form-label"
-            = form.number_field :max_live_strategies, class: "form-control"
-            %small.text-muted Use -1 for unlimited
+        .col-12.col-md-4.mb-3
+          = form.label :max_live_strategies, class: "form-label"
+          = form.number_field :max_live_strategies, class: "form-control"
+          %small.text-muted Use -1 for unlimited
 
-          .col-12.col-md-4.mb-3
-            = form.label :max_simulation_strategies, class: "form-label"
-            = form.number_field :max_simulation_strategies, class: "form-control"
-            %small.text-muted Use -1 for unlimited
+        .col-12.col-md-4.mb-3
+          = form.label :max_simulation_strategies, class: "form-label"
+          = form.number_field :max_simulation_strategies, class: "form-control"
+          %small.text-muted Use -1 for unlimited
 
-    .card.mb-3
-      .card-header.bg-body-secondary.py-2
-        %h3.card-title.mb-0 Screener &amp; API Limits
-      .card-body
-        .row
-          .col-12.col-md-4.mb-3
-            = form.label :max_screeners, class: "form-label"
-            = form.number_field :max_screeners, class: "form-control"
-            %small.text-muted Use -1 for unlimited
+  .card.mb-3
+    .card-header.bg-body-secondary.py-2
+      %h3.card-title.mb-0 Screener &amp; API Limits
+    .card-body
+      .row
+        .col-12.col-md-4.mb-3
+          = form.label :max_screeners, class: "form-label"
+          = form.number_field :max_screeners, class: "form-control"
+          %small.text-muted Use -1 for unlimited
 
-          .col-12.col-md-4.mb-3
-            = form.label :max_screener_scans, class: "form-label"
-            = form.number_field :max_screener_scans, class: "form-control"
-            %small.text-muted Scans allowed per interval. Use -1 for unlimited
+        .col-12.col-md-4.mb-3
+          = form.label :max_screener_scans, class: "form-label"
+          = form.number_field :max_screener_scans, class: "form-control"
+          %small.text-muted Scans allowed per interval. Use -1 for unlimited
 
-          .col-12.col-md-4.mb-3
-            = form.label :max_screener_scan_interval, "Scan Interval (minutes)", class: "form-label"
-            = form.number_field :max_screener_scan_interval, class: "form-control", min: 1
-            %small.text-muted Rolling window in minutes for the scan count
+        .col-12.col-md-4.mb-3
+          = form.label :max_screener_scan_interval, "Scan Interval (minutes)", class: "form-label"
+          = form.number_field :max_screener_scan_interval, class: "form-control", min: 1
+          %small.text-muted Rolling window in minutes for the scan count
 
-        .row
-          .col-12.col-md-4.mb-3
-            = form.label :max_api_configurations, class: "form-label"
-            = form.number_field :max_api_configurations, class: "form-control"
-            %small.text-muted Use -1 for unlimited
+      .row
+        .col-12.col-md-4.mb-3
+          = form.label :max_api_configurations, class: "form-label"
+          = form.number_field :max_api_configurations, class: "form-control"
+          %small.text-muted Use -1 for unlimited
 
-          .col-12.col-md-4.mb-3
-            = form.label :max_orders_per_day, class: "form-label"
-            = form.number_field :max_orders_per_day, class: "form-control"
-            %small.text-muted Use -1 for unlimited
+        .col-12.col-md-4.mb-3
+          = form.label :max_orders_per_day, class: "form-label"
+          = form.number_field :max_orders_per_day, class: "form-control"
+          %small.text-muted Use -1 for unlimited
 
-    .card.mb-3
-      .card-header.bg-body-secondary.py-2
-        %h3.card-title.mb-0 Data Access
-      .card-body
-        .row
-          .col-12.col-md-4.mb-3
-            = form.label :historical_data_days, class: "form-label"
-            = form.number_field :historical_data_days, class: "form-control"
-            %small.text-muted Days of historical candle data. Use -1 for unlimited
+  .card.mb-3
+    .card-header.bg-body-secondary.py-2
+      %h3.card-title.mb-0 Data Access
+    .card-body
+      .row
+        .col-12.col-md-4.mb-3
+          = form.label :historical_data_days, class: "form-label"
+          = form.number_field :historical_data_days, class: "form-control"
+          %small.text-muted Days of historical candle data. Use -1 for unlimited
 
-    .card.mb-3
-      .card-header.bg-body-secondary.py-2
-        %h3.card-title.mb-0 Notifications
-      .card-body
-        .row
-          .col-12.col-md-3.mb-3
-            .form-check
-              = form.check_box :notifications_enabled, class: "form-check-input"
-              = form.label :notifications_enabled, class: "form-check-label"
+  .card.mb-3
+    .card-header.bg-body-secondary.py-2
+      %h3.card-title.mb-0 Notifications
+    .card-body
+      .row
+        .col-12.col-md-3.mb-3
+          .form-check
+            = form.check_box :notifications_enabled, class: "form-check-input"
+            = form.label :notifications_enabled, class: "form-check-label"
 
-          .col-12.col-md-3.mb-3
-            .form-check
-              = form.check_box :telegram_notifications_enabled, class: "form-check-input"
-              = form.label :telegram_notifications_enabled, class: "form-check-label"
+        .col-12.col-md-3.mb-3
+          .form-check
+            = form.check_box :telegram_notifications_enabled, class: "form-check-input"
+            = form.label :telegram_notifications_enabled, class: "form-check-label"
 
-          .col-12.col-md-3.mb-3
-            .form-check
-              = form.check_box :email_notifications_enabled, class: "form-check-input"
-              = form.label :email_notifications_enabled, class: "form-check-label"
+        .col-12.col-md-3.mb-3
+          .form-check
+            = form.check_box :email_notifications_enabled, class: "form-check-input"
+            = form.label :email_notifications_enabled, class: "form-check-label"
 
-          .col-12.col-md-3.mb-3
-            .form-check
-              = form.check_box :push_notifications_enabled, class: "form-check-input"
-              = form.label :push_notifications_enabled, class: "form-check-label"
+        .col-12.col-md-3.mb-3
+          .form-check
+            = form.check_box :push_notifications_enabled, class: "form-check-input"
+            = form.label :push_notifications_enabled, class: "form-check-label"
 
-    %hr
+  %hr
 
-    .row
-      .col-12.mb-3
-        .form-check
-          = form.check_box :active, class: "form-check-input"
-          = form.label :active, class: "form-check-label"
+  .row
+    .col-12.mb-3
+      .form-check
+        = form.check_box :active, class: "form-check-input"
+        = form.label :active, class: "form-check-label"
 
-  .card-footer
-    .d-flex.justify-content-between.align-items-center
-      .d-flex.gap-2
-        = form.submit class: "btn btn-primary"
-        = link_to "Cancel", admin_plans_path, class: "btn btn-secondary"
+  .d-flex.justify-content-between.align-items-center
+    .d-flex.gap-2
+      = form.submit class: "btn btn-primary"
+      = link_to "Cancel", admin_plans_path, class: "btn btn-secondary"
