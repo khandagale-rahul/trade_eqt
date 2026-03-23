@@ -44,7 +44,7 @@ module Admin
         :max_strategies, :max_live_strategies, :max_simulation_strategies,
         :max_screeners, :max_api_configurations, :max_orders_per_day,
         :historical_data_days, :max_screener_scans, :max_screener_scan_interval,
-        :notifications_enabled, :telegram_notifications_enabled,
+        :telegram_notifications_enabled,
         :email_notifications_enabled, :push_notifications_enabled
       )
     end

@@ -57,10 +57,6 @@ module Plannable
     current_plan.historical_data_days
   end
 
-  def notifications_enabled?
-    current_plan.notifications_enabled
-  end
-
   def telegram_notifications_enabled?
     current_plan.telegram_notifications_enabled
   end

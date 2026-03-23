@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_03_23_090053) do
+ActiveRecord::Schema[8.1].define(version: 2026_03_21_152658) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -245,7 +245,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_23_090053) do
     t.integer "max_simulation_strategies", default: 1, null: false
     t.integer "max_strategies", default: 1, null: false
     t.string "name", null: false
-    t.boolean "notifications_enabled", default: false, null: false
     t.decimal "price", precision: 10, scale: 2, default: "0.0", null: false
     t.boolean "push_notifications_enabled", default: false, null: false
     t.string "slug", null: false

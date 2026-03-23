@@ -12,13 +12,14 @@ class CreatePlansAndSubscriptions < ActiveRecord::Migration[8.1]
       t.integer :max_api_configurations,       null: false, default: 1
       t.integer :max_orders_per_day,           null: false, default: 5
       t.integer :historical_data_days,         null: false, default: 30
-      t.boolean :notifications_enabled,        null: false, default: false
       t.boolean :telegram_notifications_enabled, null: false, default: false
       t.boolean :email_notifications_enabled,  null: false, default: false
       t.boolean :push_notifications_enabled,   null: false, default: false
       t.integer :sort_order,                   null: false, default: 0
       t.boolean :active,                       null: false, default: true
       t.integer :subscriptions_count,          null: false, default: 0
+      t.integer :max_screener_scans,           null: false, default: 5
+      t.integer :max_screener_scan_interval,   null: false, default: 60
       t.timestamps
 
       t.index :slug, unique: true

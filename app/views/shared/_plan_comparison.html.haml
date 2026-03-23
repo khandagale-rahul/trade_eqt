@@ -25,31 +25,33 @@
 
     %tbody
       %tr
-        %td.col-feature Max Strategies
+        %td.col-feature Max No. Strategies can be created
         - plans.each do |plan|
           %td.col-plan{class: ("col-plan--current" if current_plan == plan)}
             = plan.unlimited_strategies? ? "Unlimited" : plan.max_strategies
 
       %tr
-        %td.col-feature Live Strategies
-        - plans.each do |plan|
-          %td.col-plan{class: ("col-plan--current" if current_plan == plan)}
-            = plan.unlimited_live_strategies? ? "Unlimited" : plan.max_live_strategies
-
-      %tr
-        %td.col-feature Simulation Strategies
+        %td.col-feature No. of Strategies can be Simulated (Paper Trading)
         - plans.each do |plan|
           %td.col-plan{class: ("col-plan--current" if current_plan == plan)}
             = plan.unlimited_simulation_strategies? ? "Unlimited" : plan.max_simulation_strategies
 
       %tr
-        %td.col-feature Max Screeners
+        %td.col-feature No. of Strategies can be Live (Auto Execution)
+        - plans.each do |plan|
+          %td.col-plan{class: ("col-plan--current" if current_plan == plan)}
+            = plan.unlimited_live_strategies? ? "Unlimited" : plan.max_live_strategies
+
+      %tr
+        %td.col-feature Max No. of Screeners
         - plans.each do |plan|
           %td.col-plan{class: ("col-plan--current" if current_plan == plan)}
             = plan.unlimited_screeners? ? "Unlimited" : plan.max_screeners
 
       %tr
-        %td.col-feature Screener Scans
+        %td.col-feature
+          %i.bi.bi-arrow-return-right
+          Screener Scans
         - plans.each do |plan|
           %td.col-plan{class: ("col-plan--current" if current_plan == plan)}
             - if plan.unlimited_screener_scans?
@@ -79,25 +81,11 @@
         %td.col-feature Notifications
         - plans.each do |plan|
           %td.col-plan{class: ("col-plan--current" if current_plan == plan)}
-            = plan.notifications_enabled ? "✓" : "—"
-
-      %tr
-        %td.col-feature Telegram Alerts
-        - plans.each do |plan|
-          %td.col-plan{class: ("col-plan--current" if current_plan == plan)}
-            = plan.telegram_notifications_enabled ? "✓" : "—"
-
-      %tr
-        %td.col-feature Email Alerts
-        - plans.each do |plan|
-          %td.col-plan{class: ("col-plan--current" if current_plan == plan)}
-            = plan.email_notifications_enabled ? "✓" : "—"
-
-      %tr
-        %td.col-feature Push Notifications
-        - plans.each do |plan|
-          %td.col-plan{class: ("col-plan--current" if current_plan == plan)}
-            = plan.push_notifications_enabled ? "✓" : "—"
+            - notifications = []
+            - notifications << "Telegram" if plan.telegram_notifications_enabled?
+            - notifications << "Email" if plan.email_notifications_enabled?
+            - notifications << "Push Notification" if plan.push_notifications_enabled?
+            = notifications.present? ? notifications.join(", ") : "—"
 
     %tfoot
       %tr
@@ -107,7 +95,7 @@
             - if current_plan.nil?
               - if plan.slug == "enterprise"
                 %a.btn.plan-btn.plan-btn--outline{href: "#"} Contact Us
-              - else
+              - elsif !plan.price.zero?
                 = link_to "Get Started", new_registration_path, class: "btn plan-btn plan-btn--primary"
             - elsif current_plan == plan
               %button.btn.plan-btn.plan-btn--current{disabled: true} Current Plan

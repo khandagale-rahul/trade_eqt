@@ -197,11 +197,6 @@ RSpec.describe Plannable, type: :model do
   end
 
   describe "notification delegation methods" do
-    it "delegates notifications_enabled? to the current plan" do
-      user = create(:user)
-      expect(user.notifications_enabled?).to eq(user.current_plan.notifications_enabled)
-    end
-
     it "delegates telegram_notifications_enabled? to the current plan" do
       user = create(:user, :pro_plan)
       expect(user.telegram_notifications_enabled?).to eq(user.current_plan.telegram_notifications_enabled)

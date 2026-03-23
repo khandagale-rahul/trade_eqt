@@ -118,7 +118,6 @@ user.can_create_api_configuration?     # false when api_configurations count >= 
 user.can_scan_screener?                # false when scans in last max_screener_scan_interval minutes >= max_screener_scans
 user.can_place_order_today?            # false when today's order count >= plan.max_orders_per_day
 user.historical_data_days              # delegates to plan.historical_data_days
-user.notifications_enabled?            # delegates to plan.notifications_enabled
 user.telegram_notifications_enabled?   # delegates to plan.telegram_notifications_enabled
 user.email_notifications_enabled?      # delegates to plan.email_notifications_enabled
 user.push_notifications_enabled?       # delegates to plan.push_notifications_enabled
