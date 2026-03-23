@@ -37,19 +37,47 @@
                             %span.badge.bg-primary.ms-2= @strategy.pre_rule_execution.instruments.count
                           %button.btn-close{"data-action": "modal#close", "aria-label": "Close"}
                         .modal-body
-                          .table-responsive
-                            %table.table.table-sm.table-bordered.table-striped.table-hover
-                              %thead.table-light
+                          .table-responsive{"data-controller": "sortable-table"}
+                            %table.table.table-sm{"data-sortable-table-target": "table"}
+                              %thead
                                 %tr
-                                  %th No.
+                                  %th{"data-sort-disable": true} No.
                                   %th Name
-                                  %th Symbol
-                              %tbody
+                                  %th Close
+                                  %th Change
+                                  %th %
+                              %tbody.table-group-divider
                                 - @strategy.pre_rule_execution.instruments.each_with_index do |instrument, index|
+                                  - last_candle = @pre_rule_candle_data&.dig(instrument.id, "day")&.first
+                                  - ltp = @pre_rule_ltp_mapping&.dig(instrument.id)
+                                  - open = last_candle&.dig("open")
+                                  - if ltp && open && open != 0
+                                    - change = ltp.to_f - open.to_f
+                                    - change_pct = (change / open.to_f) * 100
+                                    - css_class = change >= 0 ? "text-success" : "text-danger"
                                   %tr
                                     %td= index + 1
-                                    %td= instrument.name
-                                    %td= instrument.symbol
+                                    %td
+                                      .d-flex.justify-content-between.align-items-center
+                                        %span.me-1= instrument.name
+                                        %div{"data-controller": "dropdown"}
+                                          %button.btn.btn-sm.btn-info.p-0{"data-action": "click->dropdown#toggle"}
+                                            %i.bi.bi-three-dots-vertical
+                                          %ul.dropdown-menu.bg-body-tertiary{"data-dropdown-target": "menu"}
+                                            %li
+                                              = link_to instrument_path(instrument, { interval: "5minute"}), target: "_blank", class: "dropdown-item" do
+                                                %i.bi.bi-bar-chart-fill.me-2
+                                                Chart
+                                                %i.bi.bi-box-arrow-up-right.ms-2.small
+                                    %td= ltp
+                                    %td
+                                      - if change
+                                        %span{class: css_class}
+                                          = "#{change >= 0 ? '+' : ''}#{'%.2f' % change}"
+                                    %td
+                                      - if change_pct
+                                        %span{class: css_class}
+                                          = "#{'%.2f' % change_pct}%"
                         .modal-footer
                           %button.btn.btn-secondary{"data-action": "modal#close"} Close
                 - elsif @strategy.is_screener_based?

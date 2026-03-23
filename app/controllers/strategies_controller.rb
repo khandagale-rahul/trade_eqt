@@ -8,6 +8,7 @@ class StrategiesController < ApplicationController
   end
 
   def show
+    load_pre_rule_instrument_data if @strategy.is_custom? && @strategy.pre_rule_execution&.instruments&.any?
   end
 
   def todays_execution
@@ -109,6 +110,23 @@ class StrategiesController < ApplicationController
 
       @entry_rule_executions = @todays_execution.entry_rule_executions.order(id: :desc).includes(:instruments)
       @exit_rule_executions = @todays_execution.exit_rule_executions.order(id: :desc).includes(:instruments)
+    end
+
+    def load_pre_rule_instrument_data
+      instruments = @strategy.pre_rule_execution.instruments
+      instrument_ids = instruments.map(&:id)
+
+      @pre_rule_candle_data = TradingEngine::CandleLoader.call(
+        instrument_ids: instrument_ids,
+        dependencies: { [ "close", "day" ] => 0 }
+      )
+
+      @pre_rule_ltp_mapping = {}
+      instruments.each do |instrument|
+        @pre_rule_ltp_mapping[instrument.id] = TradingEngine::TechnicalIndicators::Ltp
+          .new(instrument_id: instrument.id, data: @pre_rule_candle_data[instrument.id], context: { indicator_cache: {} })
+          .value
+      end
     end
 
     def strategy_params

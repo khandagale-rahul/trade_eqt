@@ -290,3 +290,16 @@ dialog.modal-dialog .modal-footer {
   background-color: var(--bs-body-bg);
 }
 
+/* Sortable table headers */
+th[data-sort-dir]::after {
+  margin-left: 0.25rem;
+}
+
+th[data-sort-dir="asc"]::after {
+  content: "\2191";
+}
+
+th[data-sort-dir="desc"]::after {
+  content: "\2193";
+}
+

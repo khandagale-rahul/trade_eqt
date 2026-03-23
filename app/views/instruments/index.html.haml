@@ -1,32 +1,54 @@
 - content_for :title, "Stocks"
 
+.card.bg-body-secondary.mb-3
+  .card-body.py-2
+    .d-flex.justify-content-between.align-items-center
+      %h4 Stocks
+
 .card
-  .card-header
-    %h4.mb-0 Stocks
-    %hr
-    = search_form_for @q, url: instruments_path, method: :get do |f|
-      .d-flex.gap-2
-        .col-md-6
-          = f.search_field :name_cont, class: "form-control", placeholder: "Search by name or symbol..."
-        = f.submit "Search", class: "btn btn-primary"
-        = link_to "Reset", instruments_path, class: "btn btn-warning"
   .card-body
+    .d-flex.justify-content-between.align-items-center
+      .justify-content-start.mb-4
+        = search_form_for @q, url: instruments_path, method: :get do |f|
+          .d-flex.gap-2
+            = f.search_field :name_cont, class: "form-control w-100", placeholder: "Search by name or symbol..."
+            = f.submit "Search", class: "btn btn-primary"
+            = link_to "Reset", instruments_path, class: "btn btn-warning"
+      .justify-content-end.mb-4
+        .d-flex.align-items-center.gap-2
+          %small.text-muted Show
+          - per_page_options = [10, 25, 50, 100, 500]
+          - current_limit = @pagy.limit
+          - per_page_options.each do |n|
+            - if n == current_limit
+              %span.badge.bg-primary= n
+            - else
+              = link_to n, request.params.merge(limit: n, page: 1), class: "btn btn-sm btn-outline-secondary"
+          %small.text-muted per page
     .table-responsive{"data-controller": "sortable-table", style: "max-height: 600px; overflow-y: auto;"}
       %table.table.table-hover{"data-sortable-table-target": "table"}
-        %thead
+        %thead.sticky-top.bg-body
           %tr
-            %th No.
+            %th{"data-sort-disable": true} No.
             %th Company Name
             %th Symbol
             %th.d-none.d-md-table-cell Open
             %th.d-none.d-md-table-cell High
             %th.d-none.d-md-table-cell Low
             %th Close(LTP)
+            %th Change
+            %th %
             %th.d-none.d-sm-table-cell Exchanges
         %tbody.table-group-divider
           - if @instruments.any?
             - @instruments.each.with_index(@pagy.offset) do |instrument, index|
               - last_candle = @candle_data.dig(instrument.id, "day")[0] rescue nil
+              - ltp = @instrument_ltp_mapping&.dig(instrument.id)
+              - open = last_candle&.dig("open")
+              - if ltp && open && open != 0
+                - change = ltp.to_f - open.to_f
+                - change_pct = (change / open.to_f) * 100
+                - css_class = change >= 0 ? "text-success" : "text-danger"
               %tr
                 %td= index + 1
                 %td
@@ -52,10 +74,18 @@
                   - if last_candle
                     = last_candle["low"]
                 %td= @instrument_ltp_mapping[instrument.id]
+                %td
+                  - if change
+                    %span{class: css_class}
+                      = "#{change >= 0 ? '+' : ''}#{'%.2f' % change}"
+                %td
+                  - if change_pct
+                    %span{class: css_class}
+                      = "#{'%.2f' % change_pct}%"
                 %td.d-none.d-sm-table-cell= instrument.exchange.upcase
           - else
             %tr
-              %td.text-center{colspan: 8}
+              %td.text-center{colspan: 9}
                 %em No instruments found
     %hr
     .d-flex.justify-content-center.mt-3
