@@ -48,12 +48,6 @@
 
     .row
       .col-12.mb-3
-        = form.label :features_text, "Features (one per line)", class: "form-label"
-        = form.text_area :features_text, class: "form-control", rows: 5, value: plan.features.join("\n"), placeholder: "Up to 10 strategies\nReal-time alerts\nPriority support"
-        %small.text-muted Each line will appear as a bullet point on the pricing page.
-
-    .row
-      .col-12.mb-3
         .form-check
           = form.check_box :active, class: "form-check-input"
           = form.label :active, class: "form-check-label"

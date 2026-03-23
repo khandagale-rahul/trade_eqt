@@ -27,7 +27,7 @@
         %a.public-nav-link{href: root_path, class: ("active" if controller_name == "home" && action_name == "index")} Home
         %a.public-nav-link{href: explore_screener_path, class: ("active" if controller.is_a?(Public::ExploreScreenersController))} Screener
         %a.public-nav-link{href: pricing_path, class: ("active" if controller_name == "home" && action_name == "pricing")} Pricing
-        .d-none.d-md-flex
+        .d-none.d-md-flex.gap-1
           = link_to new_session_path, class: "hero-btn hero-btn-primary" do
             %i.bi.bi-box-arrow-in-right
             Sign in

@@ -1,14 +1,15 @@
 class CreatePlansAndSubscriptions < ActiveRecord::Migration[8.1]
   def change
     create_table :plans do |t|
-      t.string  :name,             null: false
-      t.string  :slug,             null: false
-      t.decimal :price,            null: false, default: 0, precision: 10, scale: 2
-      t.string  :billing_interval, null: false, default: "month"
-      t.integer :max_strategies,   null: false, default: 1
-      t.integer :max_screeners,    null: false, default: 1
-      t.integer :sort_order,       null: false, default: 0
-      t.boolean :active,           null: false, default: true
+      t.string  :name,                null: false
+      t.string  :slug,                null: false
+      t.decimal :price,               null: false, default: 0, precision: 10, scale: 2
+      t.string  :billing_interval,    null: false, default: "month"
+      t.integer :max_strategies,      null: false, default: 1
+      t.integer :max_screeners,       null: false, default: 1
+      t.integer :sort_order,          null: false, default: 0
+      t.boolean :active,              null: false, default: true
+      t.integer :subscriptions_count, null: false, default: 0
       t.timestamps
 
       t.index :slug, unique: true

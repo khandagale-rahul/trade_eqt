@@ -39,13 +39,10 @@ module Admin
     end
 
     def plan_params
-      permitted = params.require(:plan).permit(
+      params.require(:plan).permit(
         :name, :slug, :price, :billing_interval,
-        :max_strategies, :max_screeners, :sort_order, :active,
-        :features_text
+        :max_strategies, :max_screeners, :sort_order, :active
       )
-      features = permitted.delete(:features_text).to_s.split("\n").map(&:strip).reject(&:blank?)
-      permitted.merge(features: features)
     end
   end
 end

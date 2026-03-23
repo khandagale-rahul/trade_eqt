@@ -12,7 +12,8 @@ AST (nested hash with :op/:fn/:parameters or :type/:condition/:true_branch/:fals
 Validated AST
     ↓ Compiler (AST → execution plan + dependencies)
 Execution Plan + Dependencies hash
-    ↓ CandleLoader (SQL + Redis → candle data)
+    ↓ RedisCandleLoader (Redis → candle data for instruments present in cache)
+    ↓ CandleLoader (SQL → candle data for instruments missing from Redis cache)
 Candle Data per instrument
     ↓ Executor (walks plan tree, evaluates per instrument)
 Array of matched instrument IDs
@@ -218,8 +219,11 @@ end
 - **Entry**: `.call` (instance method, returns Array of matched instrument IDs)
 - **Orchestrator** — ties the full pipeline together:
   1. Parse → Validate → Compile
-  2. Load candle data via `MarketData::CandleLoader` with compiled dependencies
-  3. Evaluate per instrument in batches of 1500
+  2. Load candle data in batches of 1500 using a two-tier strategy:
+     - `TradingEngine::RedisCandleLoader` fetches data for all instruments from Redis
+     - `TradingEngine::CandleLoader` (SQL) fetches only the instruments missing any required intervals from Redis
+     - Results are merged — Redis data is preferred, SQL fills the gaps
+  3. Evaluate each instrument in the batch; instruments with no candle data are skipped
   4. Return array of matching instrument IDs
 - Catches per-instrument errors and reports to Sentry
 
