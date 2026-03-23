@@ -26,8 +26,9 @@
     features: [ "Unlimited Strategies", "Custom Indicators", "Dedicated Infrastructure", "24/7 Support" ]
   }
 ].each do |attrs|
-  plan = Plan.find_or_create_by!(slug: attrs[:slug])
-  plan.update!(attrs)
+  plan = Plan.find_or_initialize_by(slug: attrs[:slug])
+  plan.assign_attributes(attrs)
+  plan.save
 end
 
 # Backfill: give existing users a free subscription if they don't have one
