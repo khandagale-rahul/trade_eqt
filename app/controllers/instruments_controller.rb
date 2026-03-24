@@ -27,7 +27,7 @@ class InstrumentsController < ApplicationController
     @pagy, @instruments = pagy(@instruments)
     @candle_data = TradingEngine::CandleLoader.call(
       instrument_ids: @instruments.map(&:id),
-      dependencies: { [ "close", "day" ] => 0 }
+      dependencies: { [ "close", "day" ] => 1 }
     )
 
     @instrument_ltp_mapping = {}

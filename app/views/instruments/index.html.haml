@@ -42,12 +42,13 @@
         %tbody.table-group-divider
           - if @instruments.any?
             - @instruments.each.with_index(@pagy.offset) do |instrument, index|
-              - last_candle = @candle_data.dig(instrument.id, "day")[0] rescue nil
+              - candles = @candle_data.dig(instrument.id, "day") rescue nil
+              - last_candle = candles[0] rescue nil
               - ltp = @instrument_ltp_mapping&.dig(instrument.id)
-              - open = last_candle&.dig("open")
-              - if ltp && open && open != 0
-                - change = ltp.to_f - open.to_f
-                - change_pct = (change / open.to_f) * 100
+              - prev_close = candles&.dig(1, "close")
+              - if ltp && prev_close && prev_close != 0
+                - change = ltp.to_f - prev_close.to_f
+                - change_pct = (change / prev_close.to_f) * 100
                 - css_class = change >= 0 ? "text-success" : "text-danger"
               %tr
                 %td= index + 1

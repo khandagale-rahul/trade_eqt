@@ -119,7 +119,7 @@ class StrategiesController < ApplicationController
 
       @pre_rule_candle_data = TradingEngine::CandleLoader.call(
         instrument_ids: instrument_ids,
-        dependencies: { [ "close", "day" ] => 0 }
+        dependencies: { [ "close", "day" ] => 1 }
       )
 
       @pre_rule_ltp_mapping = {}

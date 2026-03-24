@@ -48,12 +48,12 @@
                                   %th %
                               %tbody.table-group-divider
                                 - @strategy.pre_rule_execution.instruments.each_with_index do |instrument, index|
-                                  - last_candle = @pre_rule_candle_data&.dig(instrument.id, "day")&.first
+                                  - candles = @pre_rule_candle_data&.dig(instrument.id, "day")
                                   - ltp = @pre_rule_ltp_mapping&.dig(instrument.id)
-                                  - open = last_candle&.dig("open")
-                                  - if ltp && open && open != 0
-                                    - change = ltp.to_f - open.to_f
-                                    - change_pct = (change / open.to_f) * 100
+                                  - prev_close = candles&.dig(1, "close")
+                                  - if ltp && prev_close && prev_close != 0
+                                    - change = ltp.to_f - prev_close.to_f
+                                    - change_pct = (change / prev_close.to_f) * 100
                                     - css_class = change >= 0 ? "text-success" : "text-danger"
                                   %tr
                                     %td= index + 1
