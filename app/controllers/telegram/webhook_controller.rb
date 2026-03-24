@@ -12,7 +12,7 @@ class Telegram::WebhookController < ApplicationController
     head :ok
   rescue => e
     Rails.logger.error("[Telegram Webhook Error] #{e.message}")
-    Sentry.capture_exception(e) if defined?(Sentry)
+    ExceptionNotifier.notify(e)
     head :ok  # Always return 200 to Telegram
   end
 

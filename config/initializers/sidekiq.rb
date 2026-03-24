@@ -2,6 +2,7 @@ require "sidekiq"
 require "sidekiq-cron"
 require "sidekiq-unique-jobs"
 require Rails.root.join("app/sidekiq/middleware/job_logger_middleware").to_s
+require Rails.root.join("app/sidekiq/middleware/exception_logger_middleware").to_s
 
 # Configure SidekiqUniqueJobs
 SidekiqUniqueJobs.configure do |config|
@@ -29,6 +30,7 @@ Sidekiq.configure_server do |config|
 
   config.server_middleware do |chain|
     chain.add SidekiqUniqueJobs::Middleware::Server
+    chain.add Middleware::ExceptionLoggerMiddleware
     chain.add Middleware::JobLoggerMiddleware
   end
 

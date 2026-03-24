@@ -51,7 +51,7 @@ class Notifications::Telegram::SendJob
     job_logger.warn({ message: "Notification not found", notification_id: notification_id })
   rescue => e
     log_job_error(e, notification_id: notification_id)
-    Sentry.capture_exception(e) if defined?(Sentry)
+    ExceptionNotifier.notify(e)
     raise
   end
 

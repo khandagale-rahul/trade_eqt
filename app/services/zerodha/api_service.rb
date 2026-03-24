@@ -393,7 +393,7 @@ module Zerodha
       end
 
       Rails.logger.error("[Zerodha API Error] #{error_details.to_json}")
-      Sentry.capture_exception(exception, extra: error_details) if defined?(Sentry)
+      ExceptionNotifier.notify(exception, extra: error_details)
     end
   end
 end

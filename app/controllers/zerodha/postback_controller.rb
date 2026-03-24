@@ -14,7 +14,7 @@ module Zerodha
       render json: { status: "ok" }
     rescue => e
       Rails.logger.error "Postback processing error: #{e.class} - #{e.message}"
-      Sentry.capture_exception(e) if defined?(Sentry)
+      ExceptionNotifier.notify(e)
       render json: { status: "error" }, status: :internal_server_error
     end
 

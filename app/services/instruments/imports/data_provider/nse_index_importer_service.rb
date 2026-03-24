@@ -72,7 +72,7 @@ class Instruments::Imports::DataProvider::NseIndexImporterService
     )
     response.body
   rescue RestClient::Exception, SocketError, Errno::ECONNREFUSED, Timeout::Error => e
-    Sentry.capture_exception(e, extra: { index: title, url: url })
+    ExceptionNotifier.notify(e, extra: { index: title, url: url })
     Rails.logger.error("NseIndexImporterService: failed to fetch '#{title}': #{e.message}")
     nil
   end

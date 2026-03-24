@@ -32,7 +32,7 @@ class Instruments::Imports::Exchange::NseService
       instrument.mis_eligible = (series == "EQ")
       instrument.save
     rescue => e
-      Sentry.capture_exception(e, extra: { isin: isin, symbol: symbol }) if defined?(Sentry)
+      ExceptionNotifier.notify(e, extra: { isin: isin, symbol: symbol })
     end
 
     # Deactivate instruments that no longer appear in the NSE master list

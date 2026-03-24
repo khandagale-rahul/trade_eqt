@@ -44,7 +44,7 @@ class Orders::Simulation::CheckSlTriggersJob
     rescue => e
       failed += 1
       log_job_error(e, sl_order_id: sl_order.id)
-      Sentry.capture_exception(e) if defined?(Sentry)
+      ExceptionNotifier.notify(e)
     end
 
     log_job_end(start_time: start_time, total: sl_orders.size, triggered: triggered, skipped: skipped, failed: failed)

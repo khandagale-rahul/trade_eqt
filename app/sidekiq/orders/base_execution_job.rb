@@ -82,14 +82,14 @@ class Orders::BaseExecutionJob
     true
   rescue ::Orders::PlaceService::PlacementError => e
     job_logger.error({ message: "Order placement failed", order_id: order.id, error: e.message })
-    Sentry.capture_exception(e) if defined?(Sentry)
+    ExceptionNotifier.notify(e)
     false
   rescue => e
     if order.pending?
       order.update(status: "rejected", status_message: "Internal error: #{e.message}", status_changed_at: Time.current)
     end
     job_logger.error({ message: "Unexpected placement error", order_id: order.id, error: e.message })
-    Sentry.capture_exception(e) if defined?(Sentry)
+    ExceptionNotifier.notify(e)
     false
   end
 end

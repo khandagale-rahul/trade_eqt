@@ -89,7 +89,7 @@ class MarketData::DailyInstrumentDetailImportJob
     Instruments::ImportService.new(upstox_mis_service).call
     job_logger.info({ message: "Upstox MIS sync completed" })
   rescue RestClient::ExceptionWithResponse, Zlib::GzipFile::Error, JSON::ParserError => e
-    Sentry.capture_exception(e, extra: { service: "UpstoxMisService" })
+    ExceptionNotifier.notify(e, extra: { service: "UpstoxMisService" })
     job_logger.error({ message: "Failed to sync MIS eligibility from Upstox", error: e.message })
   end
 end

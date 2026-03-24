@@ -35,7 +35,7 @@ class Orders::TrailingStopLossJob
     rescue => e
       failed += 1
       log_job_error(e, sl_order_id: sl_order.id)
-      Sentry.capture_exception(e) if defined?(Sentry)
+      ExceptionNotifier.notify(e)
     end
 
     log_job_end(start_time: start_time, total: sl_orders.size, trailed: trailed, skipped: skipped, failed: failed)
@@ -149,7 +149,7 @@ class Orders::TrailingStopLossJob
     :trailed
   rescue Orders::ModifyService::ModificationError => e
     job_logger.warn({ message: "Trail modification failed", sl_order_id: sl_order.id, error: e.message })
-    Sentry.capture_exception(e) if defined?(Sentry)
+    ExceptionNotifier.notify(e)
     :skipped
   end
 

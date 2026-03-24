@@ -1,0 +1,14 @@
+= form_with url: admin_exception_logs_path, method: :get, local: true do |f|
+  .row.g-2.align-items-end
+    .col-sm-4
+      = f.label :exception_class, "Exception Class", class: "form-label form-label-sm mb-1"
+      = f.text_field :exception_class, value: @filters[:exception_class], class: "form-control form-control-sm", placeholder: "e.g. RuntimeError"
+    .col-sm-3
+      = f.label :date_from, "From", class: "form-label form-label-sm mb-1"
+      = f.date_field :date_from, value: @filters[:date_from], class: "form-control form-control-sm"
+    .col-sm-3
+      = f.label :date_to, "To", class: "form-label form-label-sm mb-1"
+      = f.date_field :date_to, value: @filters[:date_to], class: "form-control form-control-sm"
+    .col-sm-2.d-flex.gap-1
+      = f.submit "Filter", class: "btn btn-sm btn-primary flex-fill"
+      = link_to "Clear", admin_exception_logs_path, class: "btn btn-sm btn-outline-secondary flex-fill"

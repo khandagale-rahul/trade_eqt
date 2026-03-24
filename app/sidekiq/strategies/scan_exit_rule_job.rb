@@ -100,7 +100,7 @@ class Strategies::ScanExitRuleJob
       job_logger.info({ message: "SL order recovered and placed", sl_order_id: sl_order.id })
     rescue ::Orders::PlaceService::PlacementError => e
       job_logger.error({ message: "SL order recovery failed — broker rejected again", sl_order_id: sl_order.id, error: e.message })
-      Sentry.capture_exception(e) if defined?(Sentry)
+      ExceptionNotifier.notify(e)
     end
   end
 

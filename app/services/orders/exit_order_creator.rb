@@ -86,7 +86,7 @@ module Orders
     rescue ActiveRecord::RecordNotUnique
       nil
     rescue => e
-      Sentry.capture_exception(e) if defined?(Sentry)
+      ExceptionNotifier.notify(e)
       nil
     end
 
@@ -118,7 +118,7 @@ module Orders
         Orders::StopLoss::ConvertToMarketService.call(order: sl_order, quantity: entry_order.filled_quantity)
       end
     rescue => e
-      Sentry.capture_exception(e) if defined?(Sentry)
+      ExceptionNotifier.notify(e)
       logger.error("[ExitOrderCreator] SL conversion failed for order #{sl_order.id}: #{e.message}")
       notify_sl_conversion_failure(sl_order, e)
     end
@@ -142,7 +142,7 @@ module Orders
       Orders::CancelService.call(order: entry_order)
     rescue Orders::CancelService::CancellationError => e
       logger.error("[ExitOrderCreator] Failed to cancel entry order #{entry_order.id}: #{e.message}")
-      Sentry.capture_exception(e) if defined?(Sentry)
+      ExceptionNotifier.notify(e)
     end
 
     def prefetch_ltps(instrument_ids)

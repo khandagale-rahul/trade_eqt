@@ -28,7 +28,7 @@ class Instruments::Imports::Broker::ZerodhaService
           tick_size:      row["tick_size"]
         )
       rescue => e
-        Sentry.capture_exception(e, extra: { instrument_id: instrument&.id, csv_row: row }) if defined?(Sentry)
+        ExceptionNotifier.notify(e, extra: { instrument_id: instrument&.id, csv_row: row })
       end
 
       @api_service = nil

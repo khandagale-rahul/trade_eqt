@@ -26,7 +26,7 @@ module TradingEngine
                 end
               rescue => e
                 error_details = { instrument_id: instrument_id }
-                Sentry.capture_exception(e, extra: error_details) if defined?(Sentry)
+                ExceptionNotifier.notify(e, extra: error_details)
               end
             end
           end

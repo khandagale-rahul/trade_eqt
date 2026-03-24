@@ -83,7 +83,7 @@ module Orders
     rescue ActiveRecord::RecordNotUnique
       nil
     rescue => e
-      Sentry.capture_exception(e) if defined?(Sentry)
+      ExceptionNotifier.notify(e)
       nil
     end
 

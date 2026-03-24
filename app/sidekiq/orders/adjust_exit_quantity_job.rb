@@ -84,7 +84,7 @@ class Orders::AdjustExitQuantityJob
     seed_trailing_hwm(sl_order, entry_order) if entry_order.strategy&.trailing_sl_active?
   rescue Orders::PlaceService::PlacementError => e
     job_logger.error({ message: "SL placement failed — broker rejected", entry_order_id: entry_order.id, error: e.message })
-    Sentry.capture_exception(e) if defined?(Sentry)
+    ExceptionNotifier.notify(e)
   end
 
   def adjust_sl_quantity(sl_order, entry_order, placed_retry_count = 0)
@@ -113,7 +113,7 @@ class Orders::AdjustExitQuantityJob
     end
   rescue Orders::ModifyService::ModificationError => e
     job_logger.warn({ message: "SL modification failed", sl_order_id: sl_order.id, error: e.message })
-    Sentry.capture_exception(e) if defined?(Sentry)
+    ExceptionNotifier.notify(e)
     notify_sl_adjustment_failure(sl_order, e)
   end
 

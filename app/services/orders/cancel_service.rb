@@ -66,7 +66,7 @@ module Orders
 
     def handle_error(error)
       logger.error("[Orders::CancelService] Error cancelling order #{@order.id}: #{error.message}")
-      Sentry.capture_exception(error) if defined?(Sentry)
+      ExceptionNotifier.notify(error)
       raise
     end
   end

@@ -50,6 +50,10 @@
     = nav_link(admin_api_logs_path, class: 'nav-link') do
       %i.nav-icon.bi.bi-journal-text
       %p API Logs
+  %li.nav-item
+    = nav_link(admin_exception_logs_path, class: 'nav-link') do
+      %i.nav-icon.bi.bi-bug
+      %p Exception Logs
   %li.nav-item.mt-auto
     = nav_link(admin_setting_path, class: 'nav-link') do
       %i.nav-icon.bi.bi-gear

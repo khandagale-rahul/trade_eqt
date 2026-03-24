@@ -20,7 +20,7 @@ class Orders::CancelParentEntryJob
   rescue Orders::CancelService::CancellationError => e
     job_logger.warn({ message: "Failed to cancel parent entry",
                       entry_order_id: entry_order&.id, error: e.message })
-    Sentry.capture_exception(e) if defined?(Sentry)
+    ExceptionNotifier.notify(e)
   rescue ActiveRecord::RecordNotFound
     job_logger.warn({ message: "Order not found", exit_order_id: exit_order_id })
   end

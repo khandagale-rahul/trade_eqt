@@ -96,7 +96,7 @@ module TradingEngine
           message: exception.message,
           instrument_id: @instrument_id
         }
-        Sentry.capture_exception(exception, extra: error_details) if defined?(Sentry)
+        ExceptionNotifier.notify(exception, extra: error_details)
       end
     end
   end

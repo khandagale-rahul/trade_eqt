@@ -63,7 +63,7 @@ module Orders
 
     def handle_error(error)
       logger.error("[Orders::ModifyService] Error modifying order #{@order.id}: #{error.message}")
-      Sentry.capture_exception(error) if defined?(Sentry)
+      ExceptionNotifier.notify(error)
       raise
     end
   end

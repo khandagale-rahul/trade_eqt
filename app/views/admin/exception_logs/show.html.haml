@@ -1,0 +1,77 @@
+- content_for :title, "Exception Log Detail"
+
+.card
+  .card-header.py-2
+    .d-flex.justify-content-between.align-items-center.flex-wrap.gap-2
+      .d-flex.align-items-center.flex-wrap.gap-1
+        %h3.card-title.mb-0
+          %i.bi.bi-bug.me-2
+          Exception Log Detail
+        %span.badge.bg-danger.ms-1= @exception_log.exception_class
+        - if @exception_log.count > 1
+          %span.badge.bg-warning.text-dark.ms-1= "×#{@exception_log.count} occurrences"
+      .d-flex.align-items-center.gap-2.flex-wrap
+        %small.text-muted.text-nowrap
+          = @exception_log.occurred_at&.strftime("%Y-%m-%d %H:%M:%S")
+        %small.fw-bold.text-danger.text-nowrap
+          Expires: #{@exception_log.expires_at&.strftime("%Y-%m-%d")}
+        = link_to admin_exception_logs_path, class: "btn btn-sm btn-secondary", title: "Back to Exception Logs" do
+          %i.bi.bi-arrow-left
+          .d-none.d-md-inline-flex.ms-1 Back
+
+  .card-body
+    .card.mb-3
+      .card-body
+        .row
+          .col-md-6
+            %h5 Exception Info
+            %table.table.table-sm
+              %tbody
+                %tr
+                  %th.w-25 Class
+                  %td
+                    %code= @exception_log.exception_class
+                %tr
+                  %th Message
+                  %td= @exception_log.exception_message
+                %tr
+                  %th Source
+                  %td
+                    %small.text-muted= @exception_log.source
+                %tr
+                  %th Occurred At
+                  %td= @exception_log.occurred_at&.strftime("%Y-%m-%d %H:%M:%S")
+                %tr
+                  %th Occurrences
+                  %td= @exception_log.count
+
+          .col-md-6
+            %h5 Context
+            %table.table.table-sm
+              %tbody
+                %tr
+                  %th.w-25 Environment
+                  %td
+                    %span.badge.bg-dark= @exception_log.environment
+                %tr
+                  %th Date
+                  %td= @exception_log.date&.strftime("%Y-%m-%d")
+                %tr
+                  %th Expires At
+                  %td= @exception_log.expires_at&.strftime("%Y-%m-%d")
+
+    - if @exception_log.backtrace.present?
+      .card.mb-3
+        .card-header
+          %h5.mb-0 Backtrace
+        .card-body
+          %pre.bg-dark.text-white.p-3.rounded{style: "max-height: 400px; overflow-y: auto; overflow-x: auto; font-size: 0.8rem;"}
+            %code= @exception_log.backtrace.join("\n")
+
+    - if @exception_log.extra.present?
+      .card.mb-3
+        .card-header
+          %h5.mb-0 Extra Context
+        .card-body
+          %pre.bg-light.p-3.rounded{style: "overflow-x: auto;"}
+            %code= JSON.pretty_generate(@exception_log.extra) rescue @exception_log.extra.to_s

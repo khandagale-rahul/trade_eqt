@@ -64,12 +64,12 @@ module Zerodha
         redirect_to root_path, notice: "Successfully authorized with Zerodha!"
       else
         Rails.logger.error "OAuth authorization failed: #{result[:error]}"
-        Sentry.capture_message("OAuth authorization failed", extra: { error: result[:error] }) if defined?(Sentry)
+        ExceptionNotifier.notify_message("OAuth authorization failed", extra: { error: result[:error] })
         redirect_to root_path, alert: "Authorization failed. Please try again."
       end
     rescue => e
       Rails.logger.error "OAuth exception: #{e.class} - #{e.message}"
-      Sentry.capture_exception(e) if defined?(Sentry)
+      ExceptionNotifier.notify(e)
       redirect_to root_path, alert: "An error occurred. Please try again."
     end
 

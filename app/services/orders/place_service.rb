@@ -97,7 +97,7 @@ module Orders
       raise
     rescue => e
       logger.error("[Orders::PlaceService] Reconciliation error for order #{@order.id}: #{e.message}")
-      Sentry.capture_exception(e) if defined?(Sentry)
+      ExceptionNotifier.notify(e)
       handle_failure(original_result)
     end
 
@@ -124,7 +124,7 @@ module Orders
 
     def handle_error(error)
       logger.error("[Orders::PlaceService] Error placing order #{@order.id}: #{error.message}")
-      Sentry.capture_exception(error) if defined?(Sentry)
+      ExceptionNotifier.notify(error)
       raise
     end
 
@@ -143,7 +143,7 @@ module Orders
       details += " broker_order_id=#{broker_order_id}" if broker_order_id
 
       logger.warn("[Orders::PlaceService] Reconciliation #{action} | #{details}")
-      Sentry.capture_message("Order reconciliation: #{action}", level: :warning, extra: { order_id: @order.id, tag: @order.tag, broker_order_id: broker_order_id }) if defined?(Sentry)
+      ExceptionNotifier.notify_message("Order reconciliation: #{action}", level: :warning, extra: { order_id: @order.id, tag: @order.tag, broker_order_id: broker_order_id })
     end
 
     def dispatch_notification(event)

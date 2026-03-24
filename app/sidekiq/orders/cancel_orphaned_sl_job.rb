@@ -41,7 +41,7 @@ class Orders::CancelOrphanedSlJob
                       entry_order_id: entry_order.id, symbol: symbol })
   rescue Orders::CancelService::CancellationError => e
     job_logger.warn({ message: "Failed to cancel orphaned SL order", sl_order_id: sl_order.id, error: e.message })
-    Sentry.capture_exception(e) if defined?(Sentry)
+    ExceptionNotifier.notify(e)
     notify_sl(sl_order, symbol, "Failed to cancel SL order for #{symbol} after entry cancellation. Please cancel manually.")
   end
 

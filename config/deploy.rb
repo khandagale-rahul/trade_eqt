@@ -170,12 +170,24 @@ namespace :deploy do
       end
     end
   end
+
+  desc "Create MongoDB indexes via Mongoid"
+  task :mongoid_create_indexes do
+    on roles(:app), in: :sequence, wait: 1 do
+      within release_path do
+        with rails_env: fetch(:rails_env) do
+          execute :bundle, :exec, :rails, "db:mongoid:create_indexes"
+        end
+      end
+    end
+  end
 end
 
 # =============================================================================
 # Post-deploy hooks
 # =============================================================================
 after "deploy:publishing", "deploy:migrate_all"
+after "deploy:migrate_all", "deploy:mongoid_create_indexes"
 after "deploy:publishing", "deploy:restart_puma"
 
 after "deploy:publishing", "deploy:restart_trading_services"

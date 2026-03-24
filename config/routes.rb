@@ -64,6 +64,7 @@ Rails.application.routes.draw do
       end
     end
     resources :api_logs, only: [ :index, :show ]
+    resources :exception_logs, only: [ :index, :show ]
     resources :logs, only: [ :index, :show ] do
       member do
         get :download
