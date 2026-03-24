@@ -10,6 +10,8 @@ class MarketData::Timeframe::Flush5mJob
                   on_conflict: { client: :log, server: :reject }
 
   def perform
+    # Strategies::ScheduleExecutionJob.perform_async
+
     time = Time.zone.now
     unless TradingDay.active?(time: time, end_time: time.change(hour: 15, min: 31))
       job_logger.warn "Market session is closed"
@@ -84,13 +86,14 @@ class MarketData::Timeframe::Flush5mJob
 
   def trigger_aggregation_jobs
     current_time = Time.zone.now
-    Strategies::ScheduleExecutionJob.perform_async
 
     threads = [
       Thread.new { MarketData::Timeframe::BuildDailyJob.new.perform },
       Thread.new { MarketData::Timeframe::Build15mJob.new.perform }
     ]
     threads.each(&:join)
+
+    Strategies::ScheduleExecutionJob.perform_async
 
     if current_time.min == 0
       MarketData::SyncHistoricalCandleJob.perform_in(1.minutes, { from_timestamp: Time.zone.now.change(hour: 9, min: 15).to_s }.stringify_keys)
