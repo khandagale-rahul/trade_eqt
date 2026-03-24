@@ -55,27 +55,39 @@ set :rvm_ruby_version, "ruby-4.0.1"
 # =============================================================================
 namespace :deploy do
   task :restart_puma do
-    on roles(:app) { execute :sudo, :systemctl, :restart, :puma }
+    on roles(:app) do
+      execute :sudo, :systemctl, :restart, :puma
+    end
   end
 
   task :restart_sidekiq_default do
-    on roles(:app) { execute :sudo, :systemctl, :restart, "sidekiq-default" }
+    on roles(:app) do
+      execute :sudo, :systemctl, :restart, "sidekiq-default"
+    end
   end
 
   task :restart_sidekiq_order_processing do
-    on roles(:app) { execute :sudo, :systemctl, :restart, "sidekiq-order-processing" }
+    on roles(:app) do
+      execute :sudo, :systemctl, :restart, "sidekiq-order-processing"
+    end
   end
 
   task :restart_sidekiq_strategy_execution do
-    on roles(:app) { execute :sudo, :systemctl, :restart, "sidekiq-strategy-execution" }
+    on roles(:app) do
+      execute :sudo, :systemctl, :restart, "sidekiq-strategy-execution"
+    end
   end
 
   task :restart_sidekiq_market_data do
-    on roles(:app) { execute :sudo, :systemctl, :restart, "sidekiq-market-data" }
+    on roles(:app) do
+      execute :sudo, :systemctl, :restart, "sidekiq-market-data"
+    end
   end
 
   task :restart_sidekiq_candle_sync do
-    on roles(:app) { execute :sudo, :systemctl, :restart, "sidekiq-candle-sync" }
+    on roles(:app) do
+      execute :sudo, :systemctl, :restart, "sidekiq-candle-sync"
+    end
   end
 
   task :restart_zerodha_ws do
@@ -86,7 +98,9 @@ namespace :deploy do
   end
 
   task :restart_tick_stream_consumer do
-    on roles(:app) { execute :sudo, :systemctl, :restart, "tick-stream-consumer" }
+    on roles(:app) do
+      execute :sudo, :systemctl, :restart, "tick-stream-consumer"
+    end
   end
 
   desc "Migrate database"
