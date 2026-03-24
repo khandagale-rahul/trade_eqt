@@ -6,7 +6,7 @@
   .card-body
     #telegram-webhook-status
       .d-flex.align-items-center.gap-2
-        %button#fetch-webhook-info-btn.btn.btn-info
+        %button#fetch-webhook-info-btn.btn.btn-sm.btn-info
           %i.bi.bi-arrow-clockwise.me-1
           Fetch Webhook Info
 
@@ -16,12 +16,12 @@
         .flex-wrap
           .align-items-center.flex-wrap.gap-2.mb-1
             = form_tag set_webhook_admin_settings_telegram_path, method: :post do
-              = submit_tag "Set Webhook", class: "btn btn-primary"
+              = submit_tag "Set Webhook", class: "btn btn-sm btn-primary"
           %span.text-muted Register this app's URL as the Telegram bot webhook
       .col-12.col-md-6
         .flex-wrap
           .align-items-center.flex-wrap.gap-2.mb-1
-            = link_to delete_webhook_admin_settings_telegram_path, method: :delete, class: "btn btn-danger", data: { turbo_method: :delete, turbo_confirm: "Are you sure you want to delete the webhook?" } do
+            = link_to delete_webhook_admin_settings_telegram_path, method: :delete, class: "btn btn-sm btn-danger", data: { turbo_method: :delete, turbo_confirm: "Are you sure you want to delete the webhook?" } do
               %i.bi.bi-trash.me-2
               Delete Webhook
           %span.text-muted Remove the current webhook configuration

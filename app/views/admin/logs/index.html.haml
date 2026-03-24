@@ -1,11 +1,9 @@
 - content_for :title, "Logs"
 
+.row
+  .col-12
+    %h3 Logs
 .card
-  .card-header.py-2
-    .d-flex.justify-content-between.align-items-center
-      %h3.card-title.mb-0
-        %i.bi.bi-file-text.me-2
-        Logs
   .card-body
     .page-tabs.mb-3
       = link_to admin_logs_path(tab: "job"), class: "page-tab #{'active' if @active_tab == 'job'}" do

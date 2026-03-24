@@ -1,6 +1,6 @@
 - content_for :title, "Edit User"
 
-.card.mb-4
-  .card-header.py-2
-    %h3.card-title.mb-0 Edit User
-  = render "form", user: @user
+.row
+  .col-12
+    %h3 Edit User
+= render "form", user: @user

@@ -15,14 +15,14 @@
     - else
       %div{id: "api_configurations"}
         .table-responsive
-          %table.table.table-striped.table-bordered.mb-0
+          %table.table.mb-0
             %thead
               %tr
                 %th API Name
                 %th.d-none.d-md-table-cell Created At
                 %th.d-none.d-md-table-cell Updated At
                 %th Actions
-            %tbody
+            %tbody.table-group-divider
               - @api_configurations.each do |api_configuration|
                 %tr
                   %td

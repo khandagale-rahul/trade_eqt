@@ -1,12 +1,13 @@
 - content_for :title, "API Logs"
 
-.card
-  .card-header.py-2
+.row
+  .col-12
     .d-flex.justify-content-between.align-items-center
-      %h3.card-title.mb-0
+      %h4
         %i.bi.bi-journal-text.me-2
         API Logs
         %small.text-muted.ms-2 (#{@total_count} total)
+.card
   .card-body
     .card.mb-3
       .card-header.filter-box

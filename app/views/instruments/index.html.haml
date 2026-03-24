@@ -1,93 +1,93 @@
 - content_for :title, "Stocks"
 
-.card.bg-body-secondary.mb-3
-  .card-body.py-2
-    .d-flex.justify-content-between.align-items-center
-      %h4 Stocks
+.row.mb-2
+  .col-12
+    %h3 Stocks
 
-.card
-  .card-body
-    .d-flex.justify-content-between.align-items-center
-      .justify-content-start.mb-4
-        = search_form_for @q, url: instruments_path, method: :get do |f|
-          .d-flex.gap-2
-            = f.search_field :name_cont, class: "form-control w-100", placeholder: "Search by name or symbol..."
-            = f.submit "Search", class: "btn btn-primary"
-            = link_to "Reset", instruments_path, class: "btn btn-warning"
-      .justify-content-end.mb-4
-        .d-flex.align-items-center.gap-2
-          %small.text-muted Show
-          - per_page_options = [10, 25, 50, 100, 500]
-          - current_limit = @pagy.limit
-          - per_page_options.each do |n|
-            - if n == current_limit
-              %span.badge.bg-primary= n
-            - else
-              = link_to n, request.params.merge(limit: n, page: 1), class: "btn btn-sm btn-outline-secondary"
-          %small.text-muted per page
-    .table-responsive{"data-controller": "sortable-table", style: "max-height: 600px; overflow-y: auto;"}
-      %table.table.table-hover{"data-sortable-table-target": "table"}
-        %thead.sticky-top.bg-body
+.d-flex.flex-column.flex-md-row.justify-content-between.align-items-md-center.gap-2
+  .mb-2.mb-md-4
+    = search_form_for @q, url: instruments_path, method: :get, class: "d-flex align-items-center gap-2 w-100 w-md-auto" do |f|
+      .d-flex.gap-2.flex-wrap
+        = f.search_field :name_cont, class: "form-control form-control-sm", placeholder: "Search by name or symbol...", style: "min-width: 300px; flex: 1;"
+        .d-flex.gap-2
+          = f.submit "Search", class: "btn btn-sm btn-primary"
+          = link_to "Reset", instruments_path, class: "btn btn-sm btn-warning"
+  .mb-2.mb-md-4
+    .d-flex.align-items-center.gap-2.flex-wrap
+      %small.text-muted Show
+      - per_page_options = [10, 25, 50, 100, 500]
+      - current_limit = @pagy.limit
+      - per_page_options.each do |n|
+        - if n == current_limit
+          %span.badge.bg-primary= n
+        - else
+          = link_to n, request.params.merge(limit: n, page: 1), class: "btn btn-sm btn-outline-secondary"
+      %small.text-muted per page
+.table-responsive{"data-controller": "sortable-table", style: "max-height: 600px; overflow-y: auto;"}
+  %table.table.table-hover.table-sm.align-middle{"data-sortable-table-target": "table"}
+    %thead.sticky-top.bg-body
+      %tr
+        %th.d-none.d-md-table-cell{"data-sort-disable": true} No.
+        %th Name
+        %th.d-none.d-sm-table-cell Symbol
+        %th.d-none.d-md-table-cell Open
+        %th.d-none.d-md-table-cell High
+        %th.d-none.d-md-table-cell Low
+        %th LTP
+        %th.d-none.d-sm-table-cell Change
+        %th %
+        %th.d-none.d-md-table-cell Exchange
+    %tbody.table-group-divider
+      - if @instruments.any?
+        - @instruments.each.with_index(@pagy.offset) do |instrument, index|
+          - candles = @candle_data.dig(instrument.id, "day") rescue nil
+          - last_candle = candles[0] rescue nil
+          - ltp = @instrument_ltp_mapping&.dig(instrument.id)
+          - prev_close = candles&.dig(1, "close")
+          - if ltp && prev_close && prev_close != 0
+            - change = ltp.to_f - prev_close.to_f
+            - change_pct = (change / prev_close.to_f) * 100
+            - css_class = change >= 0 ? "text-success" : "text-danger"
           %tr
-            %th{"data-sort-disable": true} No.
-            %th Company Name
-            %th Symbol
-            %th.d-none.d-md-table-cell Open
-            %th.d-none.d-md-table-cell High
-            %th.d-none.d-md-table-cell Low
-            %th Close(LTP)
-            %th Change
-            %th %
-            %th.d-none.d-sm-table-cell Exchanges
-        %tbody.table-group-divider
-          - if @instruments.any?
-            - @instruments.each.with_index(@pagy.offset) do |instrument, index|
-              - candles = @candle_data.dig(instrument.id, "day") rescue nil
-              - last_candle = candles[0] rescue nil
-              - ltp = @instrument_ltp_mapping&.dig(instrument.id)
-              - prev_close = candles&.dig(1, "close")
-              - if ltp && prev_close && prev_close != 0
-                - change = ltp.to_f - prev_close.to_f
-                - change_pct = (change / prev_close.to_f) * 100
-                - css_class = change >= 0 ? "text-success" : "text-danger"
-              %tr
-                %td= index + 1
-                %td
-                  .d-flex.justify-content-between.align-items-center
-                    %span.me-1= instrument.name
-                    %div{"data-controller": "dropdown"}
-                      %button.btn.btn-sm.btn-info.p-0{"data-action": "click->dropdown#toggle"}
-                        %i.bi.bi-three-dots-vertical
-                      %ul.dropdown-menu.dropdown-menu-end{"data-dropdown-target": "menu"}
-                        %li
-                          = link_to instrument_path(instrument), class: "dropdown-item" do
-                            %i.bi.bi-bar-chart-fill.me-2
-                            Chart
-                %td
-                  = instrument.symbol
-                %td.d-none.d-md-table-cell
-                  - if last_candle
-                    = last_candle["open"]
-                %td.d-none.d-md-table-cell
-                  - if last_candle
-                    = last_candle["high"]
-                %td.d-none.d-md-table-cell
-                  - if last_candle
-                    = last_candle["low"]
-                %td= @instrument_ltp_mapping[instrument.id]
-                %td
-                  - if change
-                    %span{class: css_class}
-                      = "#{change >= 0 ? '+' : ''}#{'%.2f' % change}"
-                %td
-                  - if change_pct
-                    %span{class: css_class}
-                      = "#{'%.2f' % change_pct}%"
-                %td.d-none.d-sm-table-cell= instrument.exchange.upcase
-          - else
-            %tr
-              %td.text-center{colspan: 9}
-                %em No instruments found
-    %hr
-    .d-flex.justify-content-center.mt-3
-      != pagy_bootstrap_nav(@pagy) if @pagy.pages > 1
+            %td.d-none.d-md-table-cell= index + 1
+            %td
+              .d-flex.justify-content-between.align-items-center
+                .text-truncate{style: "max-width: 140px;"}
+                  %span.d-md-none.small= instrument.symbol
+                  %span.d-none.d-md-inline= instrument.name
+                %div{"data-controller": "dropdown"}
+                  %button.btn.btn-sm.btn-info.p-0{"data-action": "click->dropdown#toggle"}
+                    %i.bi.bi-three-dots-vertical
+                  %ul.dropdown-menu.dropdown-menu-end{"data-dropdown-target": "menu"}
+                    %li
+                      = link_to instrument_path(instrument), class: "dropdown-item" do
+                        %i.bi.bi-bar-chart-fill.me-2
+                        Chart
+            %td.d-none.d-sm-table-cell
+              = instrument.symbol
+            %td.d-none.d-md-table-cell
+              - if last_candle
+                = last_candle["open"]
+            %td.d-none.d-md-table-cell
+              - if last_candle
+                = last_candle["high"]
+            %td.d-none.d-md-table-cell
+              - if last_candle
+                = last_candle["low"]
+            %td= @instrument_ltp_mapping[instrument.id]
+            %td.d-none.d-sm-table-cell
+              - if change
+                %span{class: css_class}
+                  = "#{change >= 0 ? '+' : ''}#{'%.2f' % change}"
+            %td
+              - if change_pct
+                %span{class: css_class}
+                  = "#{'%.2f' % change_pct}%"
+            %td.d-none.d-md-table-cell= instrument.exchange.upcase
+      - else
+        %tr
+          %td.text-center{colspan: 10}
+            %em No instruments found
+%hr
+.d-flex.justify-content-center.mt-3
+  != pagy_bootstrap_nav(@pagy) if @pagy.pages > 1

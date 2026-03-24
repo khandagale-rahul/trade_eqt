@@ -1,22 +1,22 @@
 - content_for :title, "Candle Cache"
 
-.card
-  .card-header.py-2
-    .d-flex.justify-content-between.align-items-center.flex-wrap.gap-2
-      %h3.card-title.mb-0 Candle Cache
-      = form_with url: candle_cache_admin_reports_path, method: :get, local: true, class: "d-flex align-items-center gap-2", data: { controller: "auto-submit" } do |f|
-        %div{ style: "min-width: 400px;" }
-          = f.select :instrument_id, options_from_collection_for_select(@instruments, :id, :symbol, @instrument&.id), { include_blank: "Select instrument..." }, class: "form-select", data: { controller: "select2", action: "change->auto-submit#submit", select2_allow_clear_value: false }
+.row
+  .col-12
+    %h3 Candle Cache
 
+.card
   .card-body
+    = form_with url: candle_cache_admin_reports_path, method: :get, local: true, class: "d-flex align-items-center gap-2 w-100 w-md-auto", data: { controller: "auto-submit" } do |f|
+      %div.instrument-select-wrapper
+        = f.select :instrument_id, options_from_collection_for_select(@instruments, :id, :symbol, @instrument&.id), { include_blank: "Select instrument..." }, class: "form-control", data: { controller: "select2", action: "change->auto-submit#submit", select2_allow_clear_value: false }
     - if @instrument.nil?
-      .alert.alert-info.mb-0
+      .alert.alert-info.mt-3.mb-0
         %i.bi.bi-info-circle.me-1
         Select an instrument to view cached candles.
 
     - else
-      .row.g-3.mb-3
-        .col-6.col-md-3
+      .row.g-3.my-3
+        .col-126.col-md-3
           .card.text-center
             .card-body.py-2
               %strong= @instrument.symbol
@@ -42,7 +42,7 @@
               .fs-4.fw-bold= @candles["day"].size
               .text-muted Day Candles
 
-      .page-tabs.mb-3
+      .page-tabs.mb-3.d-flex.flex-nowrap.overflow-auto
         - %w[5minute 15minute day].each do |interval|
           - label = { "5minute" => "5 Minute", "15minute" => "15 Minute", "day" => "Day" }[interval]
           = link_to candle_cache_admin_reports_path(instrument_id: @instrument.id, tab: interval), class: "page-tab #{'active' if @active_tab == interval}" do
@@ -70,9 +70,11 @@
                 %tr{class: (bullish ? "table-success" : (bearish ? "table-danger" : nil))}
                   %td.text-nowrap
                     - if @active_tab == "day"
-                      = c[:timestamp].strftime("%Y-%m-%d")
+                      %span.d-none.d-md-inline= c[:timestamp].strftime("%Y-%m-%d")
+                      %span.d-md-none= c[:timestamp].strftime("%d %b")
                     - else
-                      = c[:timestamp].strftime("%Y-%m-%d %H:%M")
+                      %span.d-none.d-md-inline= c[:timestamp].strftime("%Y-%m-%d %H:%M")
+                      %span.d-md-none= c[:timestamp].strftime("%d %b %H:%M")
                   %td.text-end= number_with_precision(c[:open], precision: 2)
                   %td.text-end= number_with_precision(c[:high], precision: 2)
                   %td.text-end= number_with_precision(c[:low], precision: 2)
@@ -81,6 +83,10 @@
 :css
   .page-tab {
     text-decoration: none;
+  }
+  .instrument-select-wrapper {
+    min-width: 400px;
+    max-width: 100%;
   }
   .table-fixed-height {
     height: calc(100dvh - 26rem);
@@ -93,4 +99,28 @@
     z-index: 1;
     background-color: var(--bs-table-bg, #fff);
     box-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);
+  }
+  .page-tabs .page-tab {
+    white-space: nowrap;
+  }
+  @media (max-width: 767.98px) {
+    .instrument-select-wrapper {
+      min-width: 100%;
+    }
+    .w-100.w-md-auto {
+      width: 100% !important;
+    }
+    .table-fixed-height {
+      height: calc(100dvh - 36rem);
+    }
+    .table-fixed-height .table {
+      font-size: 0.8rem;
+    }
+    .table-fixed-height .table td,
+    .table-fixed-height .table th {
+      padding: 0.3rem 0.4rem;
+    }
+    .card-body.py-2 .fs-4 {
+      font-size: 1.1rem !important;
+    }
   }

@@ -8,10 +8,10 @@
         %span.d-md-none.d-inline Calendar -
         = "#{Date::MONTHNAMES[@month]} #{@year}"
       .d-flex.gap-2
-        = link_to admin_trading_days_path(year: @year), class: "btn btn-secondary" do
+        = link_to admin_trading_days_path(year: @year), class: "btn btn-sm btn-secondary" do
           %i.fas.fa-list
           .d-none.d-md-inline-flex.ms-2 List View
-        = link_to new_admin_trading_day_path, class: "btn btn-primary" do
+        = link_to new_admin_trading_day_path, class: "btn btn-sm btn-primary" do
           %i.fas.fa-plus
           .d-none.d-md-inline-flex.ms-2 Add Exception
 
