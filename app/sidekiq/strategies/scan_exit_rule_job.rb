@@ -33,9 +33,18 @@ class Strategies::ScanExitRuleJob
 
     job_logger.info({ message: "Checking exit rules", instrument_count: instrument_ids_to_scan.size })
 
+    entry_prices = execution.entry_orders
+      .where(instrument_id: instrument_ids_to_scan)
+      .where("filled_quantity > 0")
+      .where.not(id: execution.exit_orders.completed.select(:parent_order_id))
+      .pluck(:instrument_id, :average_price)
+      .to_h
+
     instrument_ids = TradingEngine::Rules::Evaluation.new(
       instrument_ids: instrument_ids_to_scan,
-      rules: strategy.exit_rule
+      rules: strategy.exit_rule,
+      context: { entry_prices: entry_prices },
+      rule_type: :exit
     ).call
 
     exit_rule_execution = execution.exit_rule_executions.create(

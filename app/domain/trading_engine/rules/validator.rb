@@ -5,13 +5,14 @@ module TradingEngine
       BOOLEAN_OPERATORS = %w[< > <= >= == != && ||].freeze
       ALLOWED_INTERVALS = %w[day 5minute 15minute].freeze
 
-      def self.call(ast)
-        new(ast).validate!
+      def self.call(ast, rule_type: nil)
+        new(ast, rule_type: rule_type).validate!
         true
       end
 
-      def initialize(ast)
+      def initialize(ast, rule_type: nil)
         @ast = ast
+        @rule_type = rule_type
       end
 
       def validate!
@@ -93,24 +94,25 @@ module TradingEngine
         fn = node[:fn]
 
         unless TradingEngine::TechnicalIndicators::Registry.include?(fn)
-          raise error("Function '#{fn}' is not supported")
+          raise error("Function '#{fn}()' is not supported")
         end
 
-        validate_arguments(fn, node[:parameters])
+        indicator_class = TradingEngine::TechnicalIndicators::Registry.class_for(fn)
+        validate_rule_type_restriction(fn, indicator_class)
+        validate_arguments(fn, node[:parameters], indicator_class)
       end
 
       # --------------------
       # Argument validation
       # --------------------
-      def validate_arguments(fn, params = [])
-        indicator_class = TradingEngine::TechnicalIndicators::Registry.class_for(fn)
-        raise error("Unknown function '#{fn}'") unless indicator_class
+      def validate_arguments(fn, params = [], indicator_class)
+        raise error("Unknown function '#{fn}()'") unless indicator_class
 
         fn_parameters = indicator_class.instance_method(:value).parameters
         req_fn_parameters = fn_parameters.select { |params_structure| params_structure[0] == :req }
 
         unless params.length.between?(req_fn_parameters.length, fn_parameters.length)
-          raise error("Wrong number of arguments for #{fn}")
+          raise error("Wrong number of arguments for '#{fn}()'")
         end
 
         if indicator_class.const_defined?(:ARGUMENT_LIST) &&
@@ -120,9 +122,18 @@ module TradingEngine
         end
       end
 
+      def validate_rule_type_restriction(fn, indicator_class)
+        return unless indicator_class&.const_defined?(:ALLOWED_RULE_TYPES)
+
+        allowed = indicator_class::ALLOWED_RULE_TYPES
+        unless allowed.include?(@rule_type)
+          raise error("Function '#{fn}()' is only allowed in #{allowed.map(&:to_s).join(' or ')} rules")
+        end
+      end
+
       def validate_interval(fn, interval)
         unless ALLOWED_INTERVALS.include?(interval)
-          raise error("Invalid interval '#{interval}' for #{fn}. Allowed: #{ALLOWED_INTERVALS.join(', ')}")
+          raise error("Invalid interval '#{interval}' for '#{fn}()'. Allowed: #{ALLOWED_INTERVALS.join(', ')}")
         end
       end
 

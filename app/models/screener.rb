@@ -16,7 +16,8 @@ class Screener < ApplicationRecord
   def validate_raw_rules
     ast = TradingEngine::Rules::Parser.parse(raw_rules)
     TradingEngine::Rules::Validator.call(ast)
-  rescue
-    errors.add(:base, "Defined rules are are not following Guidelines")
+  rescue => e
+    message = e.message || "Defined rules are are not following Guidelines"
+    errors.add(:base, message)
   end
 end

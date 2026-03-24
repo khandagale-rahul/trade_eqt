@@ -139,22 +139,22 @@ class Strategy < ApplicationRecord
   def validate_entry_rule
     return unless changes.include?(:entry_rule)
 
-    validate_rule(entry_rule)
-  rescue
-    errors.add(:entry_rule, "is not following Guidelines")
+    validate_rule(entry_rule, rule_type: :entry)
+  rescue => e
+    errors.add(:entry_rule, e.message || "is not following Guidelines")
   end
 
   def validate_exit_rule
     return unless changes.include?(:exit_rule)
 
-    validate_rule(exit_rule)
-  rescue
-    errors.add(:exit_rule, "is not following Guidelines")
+    validate_rule(exit_rule, rule_type: :exit)
+  rescue => e
+    errors.add(:exit_rule, e.message || "is not following Guidelines")
   end
 
-  def validate_rule(raw_rules)
+  def validate_rule(raw_rules, rule_type: nil)
     ast = TradingEngine::Rules::Parser.parse(raw_rules)
-    TradingEngine::Rules::Validator.call(ast)
+    TradingEngine::Rules::Validator.call(ast, rule_type: rule_type)
   end
 
   def clear_redundant_pre_scan_data

@@ -261,6 +261,42 @@ RSpec.describe TradingEngine::Rules::Validator do
       end
     end
 
+    context 'with rule_type restriction (ALLOWED_RULE_TYPES)' do
+      let(:entry_price_ast) do
+        {
+          op: '>',
+          left: { fn: 'entry_price', parameters: [] },
+          right: 100
+        }
+      end
+
+      it 'allows entry_price() when rule_type is :exit' do
+        expect(described_class.call(entry_price_ast, rule_type: :exit)).to be true
+      end
+
+      it 'raises error when entry_price() is used with rule_type :entry' do
+        expect { described_class.call(entry_price_ast, rule_type: :entry) }.to raise_error(
+          TradingEngine::Rules::ValidationError,
+          /only allowed in exit rules/
+        )
+      end
+
+      it 'raises error when entry_price() is used with rule_type nil (strict enforcement)' do
+        expect { described_class.call(entry_price_ast, rule_type: nil) }.to raise_error(
+          TradingEngine::Rules::ValidationError,
+          /only allowed in exit rules/
+        )
+      end
+
+      it 'does not restrict ltp() regardless of rule_type' do
+        ast = { op: '>', left: { fn: 'ltp', parameters: [] }, right: 100 }
+
+        expect(described_class.call(ast, rule_type: nil)).to be true
+        expect(described_class.call(ast, rule_type: :entry)).to be true
+        expect(described_class.call(ast, rule_type: :exit)).to be true
+      end
+    end
+
     context 'with dynamic registry lookup' do
       it 'uses the live Registry — stays correct after Registry.reload!' do
         TradingEngine::TechnicalIndicators::Registry.reload!

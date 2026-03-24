@@ -26,6 +26,7 @@
     = link_to "Cancel", screeners_path, class: "btn btn-secondary"
     .ms-auto
       = form.button name: "commit", value: "Scan", type: "submit", class: "btn btn-warning" do
-        %i.bi.bi-code.me-1
-        Scan
-        %i.bi.bi-code-slash
+        .d-flex.gap-1
+          %i.bi.bi-code
+          Scan
+          %i.bi.bi-code-slash

@@ -33,7 +33,8 @@ class Strategies::ScanEntryRuleJob
 
     instrument_ids = TradingEngine::Rules::Evaluation.new(
       instrument_ids: instrument_ids_to_scan,
-      rules: strategy.entry_rule
+      rules: strategy.entry_rule,
+      rule_type: :entry
     ).call
 
     entry_rule_execution = execution.entry_rule_executions.create(

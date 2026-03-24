@@ -76,8 +76,9 @@ class StrategiesController < ApplicationController
     rule_text = params[:rule].to_s.strip
     return render json: { valid: true } if rule_text.blank?
 
+    rule_type = params[:rule_type]&.to_sym
     ast = TradingEngine::Rules::Parser.parse(rule_text)
-    TradingEngine::Rules::Validator.call(ast)
+    TradingEngine::Rules::Validator.call(ast, rule_type: rule_type)
     render json: { valid: true }
   rescue TradingEngine::Rules::ValidationError => e
     render json: { valid: false, error: e.message }, status: :unprocessable_entity

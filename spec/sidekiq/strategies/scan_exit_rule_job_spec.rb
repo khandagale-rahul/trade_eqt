@@ -47,14 +47,85 @@ RSpec.describe Strategies::ScanExitRuleJob, type: :job do
           .to change { execution.exit_rule_executions.count }.by(1)
       end
 
-      it 'calls TradingEngine::Rules::Evaluation with entered instruments and exit_rule' do
+      it 'calls TradingEngine::Rules::Evaluation with entered instruments, exit_rule, entry prices context, and exit rule_type' do
         service_double = instance_double(TradingEngine::Rules::Evaluation, call: [])
         expect(TradingEngine::Rules::Evaluation).to receive(:new).with(
           instrument_ids: execution.entered_instruments.distinct.ids,
-          rules: strategy.exit_rule
+          rules: strategy.exit_rule,
+          context: { entry_prices: {} },
+          rule_type: :exit
         ).and_return(service_double)
 
         described_class.new.perform(execution.id)
+      end
+
+      it 'preloads entry order average prices and passes them in context' do
+        api_config = create(:api_configuration, user: user)
+        strategy_with_config = create(:strategy, :custom, user: user, api_configuration: api_config)
+        live_execution = Strategies::Execution.create(strategy: strategy_with_config, initiated_at: Time.current)
+
+        entry_rule_exec = RuleExecution.create(
+          source: live_execution,
+          system_tag: 'entry_rule',
+          executed_raw_rule: strategy_with_config.entry_rule
+        )
+        RuleExecutions::Instrument.create(rule_execution: entry_rule_exec, instrument: instrument)
+
+        entry_order = create(:order,
+          user: user,
+          instrument: instrument,
+          strategy: strategy_with_config,
+          strategies_execution: live_execution,
+          transaction_type: :buy,
+          average_price: 105.50,
+          status: :completed,
+          parent_order_id: nil
+        )
+
+        service_double = instance_double(TradingEngine::Rules::Evaluation, call: [])
+        expect(TradingEngine::Rules::Evaluation).to receive(:new).with(
+          instrument_ids: [ instrument.id ],
+          rules: strategy_with_config.exit_rule,
+          context: { entry_prices: { instrument.id => entry_order.average_price } },
+          rule_type: :exit
+        ).and_return(service_double)
+
+        described_class.new.perform(live_execution.id)
+      end
+
+      it 'includes cancelled entry orders with partial fills in entry_prices' do
+        api_config = create(:api_configuration, user: user)
+        strategy_with_config = create(:strategy, :custom, user: user, api_configuration: api_config)
+        live_execution = Strategies::Execution.create(strategy: strategy_with_config, initiated_at: Time.current)
+
+        entry_rule_exec = RuleExecution.create(
+          source: live_execution,
+          system_tag: 'entry_rule',
+          executed_raw_rule: strategy_with_config.entry_rule
+        )
+        RuleExecutions::Instrument.create(rule_execution: entry_rule_exec, instrument: instrument)
+
+        partial_order = create(:order,
+          user: user,
+          instrument: instrument,
+          strategy: strategy_with_config,
+          strategies_execution: live_execution,
+          transaction_type: :buy,
+          average_price: 102.0,
+          status: :cancelled,
+          filled_quantity: 3,
+          parent_order_id: nil
+        )
+
+        service_double = instance_double(TradingEngine::Rules::Evaluation, call: [])
+        expect(TradingEngine::Rules::Evaluation).to receive(:new).with(
+          instrument_ids: [ instrument.id ],
+          rules: strategy_with_config.exit_rule,
+          context: { entry_prices: { instrument.id => partial_order.average_price } },
+          rule_type: :exit
+        ).and_return(service_double)
+
+        described_class.new.perform(live_execution.id)
       end
 
       it 'stores executed_raw_rule from strategy exit_rule' do
@@ -293,13 +364,15 @@ RSpec.describe Strategies::ScanExitRuleJob, type: :job do
       end
 
       it 'scans instrument with entry order and no exit order' do
-        create(:order, :completed, user: user, instrument: instrument,
+        entry_order = create(:order, :completed, user: user, instrument: instrument,
                api_configuration: api_config, strategy: strategy, strategies_execution: execution)
 
         service_double = instance_double(TradingEngine::Rules::Evaluation, call: [])
         expect(TradingEngine::Rules::Evaluation).to receive(:new).with(
           instrument_ids: execution.instruments_pending_exit.distinct.ids,
-          rules: strategy.exit_rule
+          rules: strategy.exit_rule,
+          context: { entry_prices: { instrument.id => entry_order.average_price } },
+          rule_type: :exit
         ).and_return(service_double)
 
         described_class.new.perform(execution.id)

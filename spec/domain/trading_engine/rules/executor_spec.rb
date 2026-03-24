@@ -454,6 +454,66 @@ RSpec.describe TradingEngine::Rules::Executor do
       end
     end
 
+    context 'with external context' do
+      it 'passes context through to indicators' do
+        entry_prices = { instrument.id => 95.0 }
+        plan = {
+          type: :binary,
+          op: '>',
+          left: { type: :indicator, name: 'entry_price', parameters: [], key: [ 'entry_price' ] },
+          right: 90,
+          dependencies: {}
+        }
+
+        result = described_class.call(
+          plan: plan,
+          instrument_id: instrument.id,
+          data: data,
+          context: { entry_prices: entry_prices }
+        )
+
+        expect(result).to be true # entry_price = 95.0 > 90
+      end
+
+      it 'returns false when entry_price not in context' do
+        plan = {
+          type: :binary,
+          op: '>',
+          left: { type: :indicator, name: 'entry_price', parameters: [], key: [ 'entry_price' ] },
+          right: 90,
+          dependencies: {}
+        }
+
+        result = described_class.call(
+          plan: plan,
+          instrument_id: instrument.id,
+          data: data,
+          context: { entry_prices: {} }
+        )
+
+        expect(result).to be false # nil > 90 → false (nil-safe)
+      end
+
+      it 'does not overwrite indicator_cache with external context' do
+        plan = {
+          type: :binary,
+          op: '>',
+          left: { type: :indicator, name: 'close', parameters: [ 'day', 0 ], key: [ 'close', 'day', 0 ] },
+          right: 100,
+          dependencies: {}
+        }
+
+        result = described_class.call(
+          plan: plan,
+          instrument_id: instrument.id,
+          data: data,
+          context: { some_key: 'value' }
+        )
+
+        expect(result).to be true # works normally with extra context keys
+      end
+    end
+
     context 'with invalid operators' do
       it 'raises SecurityError for unknown operators' do
         plan = {

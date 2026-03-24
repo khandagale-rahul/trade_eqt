@@ -36,6 +36,10 @@ ema('5minute', 9) > close('5minute', 0)  # Short-term EMA above current price
 # Live data indicators
 ltp() > close('day', 1)                  # Last traded price above previous close
 
+# Exit-rule-only indicators (only valid in strategy exit rules)
+ltp() > entry_price() * 1.02            # Take profit: 2% above entry price
+ltp() < entry_price() * 0.98            # Stop loss: 2% below entry price
+
 # Time-based indicators
 current_time() > parse_time(9, 30)       # After 9:30 AM
 
@@ -178,7 +182,7 @@ end
 - Raises `RuntimeError` for: invalid syntax (`Ripper` returns nil), undefined variable reference, variable name conflicts with indicator or Ruby keyword, reassignment within the same scope, assignment inside an expression, rule or branch ending with an assignment, multiple non-assignment expressions at top level or in a branch
 
 ### Rules::Validator (`app/domain/trading_engine/rules/validator.rb`)
-- **Entry**: `.call(ast)` (returns true or raises `Rules::ValidationError`)
+- **Entry**: `.call(ast, rule_type: nil)` (returns true or raises `Rules::ValidationError`)
 - Validates:
   - Root must be a boolean expression (comparison/logical operator) or a conditional (`type: :if`)
   - Operators must be in whitelist: `< > <= >= == != && || * / + - %`
@@ -187,6 +191,7 @@ end
   - Intervals must be in allowed list: `day`, `5minute`, `15minute`
   - Conditional condition must use a boolean operator (`< > <= >= == != && ||`) — arithmetic conditions (e.g. `ltp() + 100`) are rejected
   - All branches (condition, true_branch, false_branch) are validated recursively
+  - **Rule-type restriction**: If an indicator defines `ALLOWED_RULE_TYPES`, it is only valid when `rule_type` is in that list. If the `rule_type` does not match (including `nil`), a `ValidationError` is raised. Currently `entry_price` defines `ALLOWED_RULE_TYPES = [:exit]` — it is blocked in entry rules, screener rules, and any context that doesn't pass `rule_type: :exit`
 - Raises `Rules::ValidationError` on any failure
 
 ### Rules::Compiler (`app/domain/trading_engine/rules/compiler.rb`)
@@ -257,6 +262,7 @@ end
 | `high` | `high.rb` | `value(interval, offset=0)` | Candle high price |
 | `low` | `low.rb` | `value(interval, offset=0)` | Candle low price |
 | `ltp` | `ltp.rb` | `value()` | Live price from Redis (`ltp:{id}`), falls back to previous day close if market closed; returns `nil` if no candle data is available (Executor treats `nil` operands as `false`) |
+| `entry_price` | `entry_price.rb` | `value()` | Entry order average price for the instrument. Reads from `context[:entry_prices]`, which is populated by `ScanExitRuleJob` from entry orders with `filled_quantity > 0` (covers both fully completed and partially-filled-then-cancelled orders). **Only allowed in exit rules.** Returns `nil` if no matching entry order is found; Executor treats `nil` operands as `false`. |
 | `current_time` | `current_time.rb` | `value()` | `Time.now` |
 | `parse_time` | `parse_time.rb` | `value(hour, minute, second=0)` | `Time.now.change(hour:, minute:, second:)`; raises `ArgumentError` if any value is out of range (hour 0–23, minute 0–59, second 0–59) |
 | `sma` | `sma.rb` | `value(interval, period)` | Simple Moving Average of close prices over the most recent `period` candles |
@@ -295,6 +301,7 @@ end
 | High | `spec/domain/trading_engine/technical_indicators/high_spec.rb` |
 | Low | `spec/domain/trading_engine/technical_indicators/low_spec.rb` |
 | LTP | `spec/domain/trading_engine/technical_indicators/ltp_spec.rb` |
+| EntryPrice | `spec/domain/trading_engine/technical_indicators/entry_price_spec.rb` |
 | CurrentTime | `spec/domain/trading_engine/technical_indicators/current_time_spec.rb` |
 | ParseTime | `spec/domain/trading_engine/technical_indicators/parse_time_spec.rb` |
 | SMA | `spec/domain/trading_engine/technical_indicators/sma_spec.rb` |

@@ -224,9 +224,11 @@ dialog.modal-dialog .modal-footer {
 
 .monaco-container {
   height: 180px;
+  min-height: 100px;
   border: 1px solid var(--bs-border-color);
   border-radius: 0.375rem;
   overflow: hidden;
+  resize: vertical;
 }
 
 .bg-entry {

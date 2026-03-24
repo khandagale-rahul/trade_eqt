@@ -1,9 +1,11 @@
 module TradingEngine
   module Rules
     class Evaluation
-      def initialize(instrument_ids:, rules:)
+      def initialize(instrument_ids:, rules:, context: {}, rule_type: nil)
         @instrument_ids = instrument_ids
         @rules = rules
+        @context = context
+        @rule_type = rule_type
       end
 
       def call
@@ -42,7 +44,7 @@ module TradingEngine
       end
 
       def are_rules_valid?(ast)
-        Validator.call(ast)
+        Validator.call(ast, rule_type: @rule_type)
       end
 
       def compile_rules(ast)
@@ -80,7 +82,8 @@ module TradingEngine
         Executor.call(
           plan: plan,
           instrument_id: instrument_id,
-          data: candles
+          data: candles,
+          context: @context
         )
       end
     end

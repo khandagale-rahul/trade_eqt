@@ -43,11 +43,12 @@ RSpec.describe Strategies::ScanEntryRuleJob, type: :job do
           .to change { execution.entry_rule_executions.count }.by(1)
       end
 
-      it 'calls TradingEngine::Rules::Evaluation with strategy instruments and entry_rule' do
+      it 'calls TradingEngine::Rules::Evaluation with strategy instruments, entry_rule, and entry rule_type' do
         service_double = instance_double(TradingEngine::Rules::Evaluation, call: [])
         expect(TradingEngine::Rules::Evaluation).to receive(:new).with(
           instrument_ids: strategy.instruments_to_scan.distinct.ids,
-          rules: strategy.entry_rule
+          rules: strategy.entry_rule,
+          rule_type: :entry
         ).and_return(service_double)
 
         described_class.new.perform(execution.id)
