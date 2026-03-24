@@ -51,116 +51,45 @@ set :rvm_custom_path, "/usr/share/rvm"  # Custom RVM installation path
 set :rvm_ruby_version, "ruby-4.0.1"
 
 # =============================================================================
-# Service definitions per role
-# =============================================================================
-
-# Instance A (Trading Engine) services
-set :trading_services, %w[
-  sidekiq-default
-  sidekiq-order-processing
-  sidekiq-strategy-execution
-]
-
-# Instance B (Market Data Engine) services
-set :market_data_services, %w[
-  sidekiq-market-data
-  sidekiq-candle-sync
-  zerodha-ws-1
-  zerodha-ws-2
-  tick-stream-consumer
-]
-
-# All services (for reference / manual operations)
-set :custom_services, -> { fetch(:trading_services) + fetch(:market_data_services) }
-
-# =============================================================================
 # Deploy tasks
 # =============================================================================
-
 namespace :deploy do
-  # ---------------------------------------------------------------------------
-  # Instance A — Trading Engine
-  # ---------------------------------------------------------------------------
-  desc "Restart all Instance A (Trading Engine) services"
-  task :restart_trading_services do
-    on roles(:app) do
-      fetch(:trading_services).each do |service|
-        execute :sudo, :systemctl, :restart, service
-      end
-    end
-  end
-
   task :restart_puma do
-    on roles(:app) do
-      execute :sudo, :systemctl, :restart, :puma
-    end
+    on roles(:app) { execute :sudo, :systemctl, :restart, :puma }
   end
 
   task :restart_sidekiq_default do
-    on roles(:app) do
-      execute :sudo, :systemctl, :restart, "sidekiq-default"
-    end
+    on roles(:app) { execute :sudo, :systemctl, :restart, "sidekiq-default" }
   end
 
   task :restart_sidekiq_order_processing do
-    on roles(:app) do
-      execute :sudo, :systemctl, :restart, "sidekiq-order-processing"
-    end
+    on roles(:app) { execute :sudo, :systemctl, :restart, "sidekiq-order-processing" }
   end
 
   task :restart_sidekiq_strategy_execution do
-    on roles(:app) do
-      execute :sudo, :systemctl, :restart, "sidekiq-strategy-execution"
-    end
-  end
-
-  # ---------------------------------------------------------------------------
-  # Instance B — Market Data Engine
-  # ---------------------------------------------------------------------------
-  desc "Restart all Instance B (Market Data Engine) services"
-  task :restart_market_data_services do
-    on roles(:market_data) do
-      fetch(:market_data_services).each do |service|
-        execute :sudo, :systemctl, :restart, service
-      end
-    end
+    on roles(:app) { execute :sudo, :systemctl, :restart, "sidekiq-strategy-execution" }
   end
 
   task :restart_sidekiq_market_data do
-    on roles(:market_data) do
-      execute :sudo, :systemctl, :restart, "sidekiq-market-data"
-    end
+    on roles(:app) { execute :sudo, :systemctl, :restart, "sidekiq-market-data" }
   end
 
   task :restart_sidekiq_candle_sync do
-    on roles(:market_data) do
-      execute :sudo, :systemctl, :restart, "sidekiq-candle-sync"
-    end
+    on roles(:app) { execute :sudo, :systemctl, :restart, "sidekiq-candle-sync" }
   end
 
   task :restart_zerodha_ws do
-    on roles(:market_data) do
+    on roles(:app) do
       execute :sudo, :systemctl, :restart, "zerodha-ws-1"
       execute :sudo, :systemctl, :restart, "zerodha-ws-2"
     end
   end
 
   task :restart_tick_stream_consumer do
-    on roles(:market_data) do
-      execute :sudo, :systemctl, :restart, "tick-stream-consumer"
-    end
+    on roles(:app) { execute :sudo, :systemctl, :restart, "tick-stream-consumer" }
   end
 
-  # ---------------------------------------------------------------------------
-  # Cross-instance
-  # ---------------------------------------------------------------------------
-  desc "Restart all services on all instances"
-  task :restart_all_services do
-    invoke "deploy:restart_trading_services"
-    invoke "deploy:restart_market_data_services"
-  end
-
-  desc "Migrate database (runs from Instance A, targets Instance C PostgreSQL)"
+  desc "Migrate database"
   task :migrate_all do
     on roles(:app), in: :sequence, wait: 1 do
       within release_path do
@@ -188,7 +117,19 @@ end
 # =============================================================================
 after "deploy:publishing", "deploy:migrate_all"
 after "deploy:migrate_all", "deploy:mongoid_create_indexes"
+
+# No restriction on restart during live market
 after "deploy:publishing", "deploy:restart_puma"
 
-after "deploy:publishing", "deploy:restart_trading_services"
-after "deploy:publishing", "deploy:restart_market_data_services"
+# can restart during live market after strategy got executed (should not be frequent)
+after "deploy:publishing", "deploy:restart_sidekiq_default"
+after "deploy:publishing", "deploy:restart_sidekiq_order_processing"
+after "deploy:publishing", "deploy:restart_sidekiq_strategy_execution"
+
+# Don't restart if job is running
+after "deploy:publishing", "deploy:restart_sidekiq_candle_sync"
+
+# Critical restart during LIVE market(Be cautious)
+after "deploy:publishing", "deploy:restart_sidekiq_market_data"
+after "deploy:publishing", "deploy:restart_zerodha_ws"
+after "deploy:publishing", "deploy:restart_tick_stream_consumer"

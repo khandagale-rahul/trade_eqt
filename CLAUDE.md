@@ -77,7 +77,7 @@ Detailed documentation for individual modules lives in `docs/modules/`:
 
 Domain services are organized into two top-level namespaces reflecting the multi-instance deployment topology. Autoloaded via `config/initializers/zeitwerk.rb`.
 
-- **TradingEngine/** (`app/domain/trading_engine/`): Instance A — Trading Engine
+- **TradingEngine/** (`app/domain/trading_engine/`):
   - `CandleLoader`: Loads and caches candle data for analysis
   - `Rules::Parser`: Parses rule DSL syntax
   - `Rules::Compiler`: Compiles parsed rules into executable format
@@ -90,7 +90,7 @@ Domain services are organized into two top-level namespaces reflecting the multi
   - `TechnicalIndicators::{Close,Open,High,Low,Ltp,CurrentTime,ParseTime}`: Built-in indicators
   - Add new indicators by creating a class inheriting from `TradingEngine::TechnicalIndicators::Base`
 
-- **MarketData/** (`app/domain/market_data/`): Instance C — Market Data Engine
+- **MarketData/** (`app/domain/market_data/`):
   - `Core::StreamProducer`: Writes ticks to Redis Stream
   - `Core::StreamConsumer`: Consumes ticks from Redis Stream for aggregation
   - `Brokers::Zerodha::Websocket::ConnectionManager`: Manages WebSocket lifecycle
@@ -150,12 +150,12 @@ Cron jobs configured in `config/schedule.yml` (Sidekiq-Cron settings in `config/
 
 **Sidekiq Queues (by instance):**
 
-Instance A (Trading Engine):
+(Trading Engine):
 - `default` (1 worker): General-purpose jobs
 - `order_processing` (2 workers): All `Orders::*` jobs
 - `strategy_execution` (2 workers): `Strategies::*` jobs
 
-Instance B (Market Data Engine):
+(Market Data Engine):
 - `market_data` (5 workers): Market data processing jobs
 - `candle_sync` (1 worker): `MarketData::SyncHistoricalCandleJob` only — intentionally single-threaded due to Zerodha API rate limits
 
@@ -188,8 +188,6 @@ Four Redis databases accessed via `TradeEqt` class methods (defined in `config/i
 | *(Sidekiq)* | 1 | `SIDEKIQ_REDIS_URL` | Sidekiq job queue and unique locks |
 | `TradeEqt.redis_stream` | 2 | `REDIS_STREAM_URL` | Tick streams and candle aggregation (pool: 5) |
 | `TradeEqt.redis_ws` | 3 | `REDIS_WS_URL` | WebSocket coordination (pool: 3) |
-
-On Instance B: `REDIS_STREAM_URL=redis://localhost:6379/0` (local); `REDIS_URL` points to Instance A (remote).
 
 **Key namespaces:**
 - `ltp:{instrument_id}`: Last traded price, written by `LtpAggregator`, read by order creators and trailing SL job
