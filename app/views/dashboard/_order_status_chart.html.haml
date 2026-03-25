@@ -1,0 +1,22 @@
+.card.h-100
+  .card-header.py-2
+    %h6.mb-0
+      %i.bi.bi-pie-chart.me-2
+      Order Status
+  .card-body
+    - if @today_orders.none?
+      .text-center.text-muted.py-5
+        %i.bi.bi-receipt.fa-2x.mb-2.d-block
+        No orders today
+    - else
+      .position-relative{style: "height: 220px"}
+        %canvas{
+          data: {
+            controller: "chart",
+            "chart-type-value": "doughnut",
+            "chart-data-value": @chart_data[:order_status].to_json,
+            "chart-options-value": {
+              plugins: { legend: { position: "bottom" } }
+            }.to_json
+          }
+        }

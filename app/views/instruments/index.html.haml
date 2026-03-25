@@ -24,7 +24,7 @@
           = link_to n, request.params.merge(limit: n, page: 1), class: "btn btn-sm btn-outline-secondary"
       %small.text-muted per page
 .table-responsive{"data-controller": "sortable-table", style: "max-height: 600px; overflow-y: auto;"}
-  %table.table.table-hover.table-sm.align-middle{"data-sortable-table-target": "table"}
+  %table.table.table-hover.align-middle{"data-sortable-table-target": "table"}
     %thead.sticky-top.bg-body
       %tr
         %th.d-none.d-md-table-cell{"data-sort-disable": true} No.

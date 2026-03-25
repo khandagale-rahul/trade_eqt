@@ -1,0 +1,36 @@
+.card.h-100
+  .card-header.py-2
+    .d-flex.justify-content-between.align-items-center
+      %h6.mb-0
+        %i.bi.bi-bar-chart-horizontal.me-2
+        Strategy P&L Today
+      .d-flex.align-items-center.gap-2
+        - total = @active_strategies.size
+        - limit = DashboardController::CHART_STRATEGY_LIMIT
+        - if total > limit
+          %span.text-muted.small= "Top #{limit} of #{total}"
+        = link_to strategies_path, class: "btn btn-sm btn-outline-secondary" do
+          %i.fas.fa-list.me-1
+          All Strategies
+  .card-body
+    - if @active_strategies.none?
+      .text-center.text-muted.py-5
+        %i.fas.fa-layer-group.fa-2x.mb-2.d-block
+        No active strategies
+    - else
+      .position-relative{style: "height: 280px"}
+        %canvas{
+          data: {
+            controller: "chart",
+            "chart-type-value": "bar",
+            "chart-data-value": @chart_data[:strategy_pnl].to_json,
+            "chart-options-value": {
+              indexAxis: "y",
+              plugins: { legend: { display: false } },
+              scales: {
+                x: { title: { display: true, text: "Net P&L (₹)" } },
+                y: { ticks: { font: { size: 12 } } }
+              }
+            }.to_json
+          }
+        }

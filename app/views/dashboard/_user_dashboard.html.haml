@@ -1,8 +1,34 @@
 = render 'api_configurations'
 
 %hr
-.row
-  .col-12.col-lg-3
-    = render 'strategies'
-  .col-12.col-lg-9
-    = render 'today_orders'
+
+.d-flex.align-items-center.justify-content-between.mb-3
+  %h5.mb-0 Performance Dashboard
+  = form_with url: dashboard_path, method: :get, data: { controller: "auto-submit" } do |f|
+    .btn-group{"role" => "group", "aria-label" => "Strategy mode"}
+      %input.btn-check{type: "radio", name: "mode", value: "live", id: "mode_live",
+                       checked: @mode == "live",
+                       data: { action: "change->auto-submit#submit" }}
+      %label.btn.btn-sm.btn-outline-success{for: "mode_live"}
+        .live-indicator.d-inline-block.me-1
+        Live
+      %input.btn-check{type: "radio", name: "mode", value: "simulation", id: "mode_simulation",
+                       checked: @mode == "simulation",
+                       data: { action: "change->auto-submit#submit" }}
+      %label.btn.btn-sm.btn-outline-warning{for: "mode_simulation"}
+        .simulation-indicator.d-inline-block.me-1
+        Simulation
+
+= render 'kpi_row'
+
+.row.g-4.mt-1
+  .col-lg-8
+    = render 'strategy_pnl_chart'
+  .col-lg-4
+    = render 'order_status_chart'
+
+.row.g-4.mt-2
+  .col-lg-6
+    = render 'orders_funnel_chart'
+  .col-lg-6
+    = render 'intraday_pnl_chart'

@@ -1,0 +1,25 @@
+.card.h-100
+  .card-header.py-2
+    %h6.mb-0
+      %i.bi.bi-graph-up.me-2
+      Intraday P&L Trend
+  .card-body
+    - if @chart_data[:intraday_pnl][:labels].empty?
+      .text-center.text-muted.py-5
+        %i.bi.bi-graph-up.fa-2x.mb-2.d-block
+        No closed trades yet today
+    - else
+      .position-relative{style: "height: 220px"}
+        %canvas{
+          data: {
+            controller: "chart",
+            "chart-type-value": "line",
+            "chart-data-value": @chart_data[:intraday_pnl].to_json,
+            "chart-options-value": {
+              plugins: { legend: { display: false } },
+              scales: {
+                y: { title: { display: true, text: "Cumulative P&L (₹)" } }
+              }
+            }.to_json
+          }
+        }

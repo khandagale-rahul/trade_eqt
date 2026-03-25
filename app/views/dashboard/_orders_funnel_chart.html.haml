@@ -1,0 +1,31 @@
+.card.h-100
+  .card-header.py-2
+    .d-flex.justify-content-between.align-items-center
+      %h6.mb-0
+        %i.bi.bi-bar-chart-steps.me-2
+        Orders per Strategy
+      - total = @active_strategies.size
+      - limit = DashboardController::CHART_STRATEGY_LIMIT
+      - if total > limit
+        %span.text-muted.small= "Top #{limit} of #{total}"
+  .card-body
+    - if @active_strategies.none?
+      .text-center.text-muted.py-5
+        %i.fas.fa-layer-group.fa-2x.mb-2.d-block
+        No active strategies
+    - else
+      .position-relative{style: "height: 220px"}
+        %canvas{
+          data: {
+            controller: "chart",
+            "chart-type-value": "bar",
+            "chart-data-value": @chart_data[:orders_funnel].to_json,
+            "chart-options-value": {
+              scales: {
+                x: { stacked: true },
+                y: { stacked: true, ticks: { precision: 0 } }
+              },
+              plugins: { legend: { position: "bottom" } }
+            }.to_json
+          }
+        }

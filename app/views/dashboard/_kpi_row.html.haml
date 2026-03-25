@@ -1,0 +1,28 @@
+- pnl = @stats[:net_pnl]
+- pnl_css = pnl >= 0 ? "text-success" : "text-danger"
+- pnl_prefix = pnl >= 0 ? "+" : ""
+
+.row.g-3.mb-2
+  .col-6.col-md-3
+    .card.text-center.h-100
+      .card-body.py-3
+        %p.text-muted.small.mb-1= "#{@mode.capitalize} Strategies"
+        %h3.mb-0= @stats[:strategies_count]
+
+  .col-6.col-md-3
+    .card.text-center.h-100
+      .card-body.py-3
+        %p.text-muted.small.mb-1 Today's Entries
+        %h3.mb-0= @stats[:entries]
+
+  .col-6.col-md-3
+    .card.text-center.h-100
+      .card-body.py-3
+        %p.text-muted.small.mb-1 Open Positions
+        %h3.mb-0= @stats[:open_pos]
+
+  .col-6.col-md-3
+    .card.text-center.h-100
+      .card-body.py-3
+        %p.text-muted.small.mb-1 Net P&L Today
+        %h3.mb-0{class: pnl_css}= "#{pnl_prefix}#{number_with_precision(pnl, precision: 2)}"
