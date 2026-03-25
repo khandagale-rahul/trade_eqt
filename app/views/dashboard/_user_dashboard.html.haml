@@ -1,22 +1,14 @@
-= render 'api_configurations'
-
-%hr
-
-.d-flex.align-items-center.justify-content-between.mb-3
+.d-flex.align-items-center.justify-content-between.flex-wrap.gap-2.mb-3
   %h5.mb-0 Performance Dashboard
-  = form_with url: dashboard_path, method: :get, data: { controller: "auto-submit" } do |f|
-    .btn-group{"role" => "group", "aria-label" => "Strategy mode"}
-      %input.btn-check{type: "radio", name: "mode", value: "live", id: "mode_live",
-                       checked: @mode == "live",
-                       data: { action: "change->auto-submit#submit" }}
-      %label.btn.btn-sm.btn-outline-success{for: "mode_live"}
-        .live-indicator.d-inline-block.me-1
+  = render 'api_configurations'
+  %ul.nav.nav-pills.nav-fill.bg-body-secondary.rounded-pill.p-1{style: "min-width: 220px"}
+    %li.nav-item
+      = link_to dashboard_path(mode: "live"), class: "nav-link rounded-pill #{@mode == 'live' ? 'active bg-success' : 'text-muted'}" do
+        %i.fas.fa-bolt.me-1
         Live
-      %input.btn-check{type: "radio", name: "mode", value: "simulation", id: "mode_simulation",
-                       checked: @mode == "simulation",
-                       data: { action: "change->auto-submit#submit" }}
-      %label.btn.btn-sm.btn-outline-warning{for: "mode_simulation"}
-        .simulation-indicator.d-inline-block.me-1
+    %li.nav-item
+      = link_to dashboard_path(mode: "simulation"), class: "nav-link rounded-pill #{@mode == 'simulation' ? 'active bg-warning text-dark' : 'text-muted'}" do
+        %i.fas.fa-flask.me-1
         Simulation
 
 = render 'kpi_row'

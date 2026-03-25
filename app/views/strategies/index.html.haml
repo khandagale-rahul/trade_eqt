@@ -9,14 +9,20 @@
         .d-none.d-md-inline-flex.ms-2
           New Strategy
 
-.d-flex.justify-content-center
-  .btn-group.mb-3.gap-2
-    = link_to strategies_path, class: "btn btn-sm #{params[:status].blank? ? 'btn-primary' : 'btn-outline-primary'}" do
-      All
-    = link_to strategies_path(status: "live"), class: "btn btn-sm #{params[:status] == 'live' ? 'btn-success' : 'btn-outline-success'}" do
-      Live
-    = link_to strategies_path(status: "simulation"), class: "btn btn-sm #{params[:status] == 'simulation' ? 'btn-warning' : 'btn-outline-warning'}" do
-      Simulation
+.d-flex.justify-content-center.mb-3
+  %ul.nav.nav-pills.nav-fill.bg-body-secondary.rounded-pill.p-1{style: "min-width: 280px"}
+    %li.nav-item
+      = link_to strategies_path, class: "nav-link rounded-pill #{params[:status].blank? ? 'active' : 'text-muted'}" do
+        %i.fas.fa-list.me-1
+        All
+    %li.nav-item
+      = link_to strategies_path(status: "live"), class: "nav-link rounded-pill #{params[:status] == 'live' ? 'active bg-success' : 'text-muted'}" do
+        %i.fas.fa-bolt.me-1
+        Live
+    %li.nav-item
+      = link_to strategies_path(status: "simulation"), class: "nav-link rounded-pill #{params[:status] == 'simulation' ? 'active bg-warning text-dark' : 'text-muted'}" do
+        %i.fas.fa-flask.me-1
+        Simulation
 
 - if @strategies.empty?
   .text-center.py-5

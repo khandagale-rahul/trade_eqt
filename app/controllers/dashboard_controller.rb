@@ -17,6 +17,7 @@ class DashboardController < ApplicationController
       .where(parent_order_id: nil)
       .joins(:strategy)
       .where(strategies: { status: @mode })
+      .then { |rel| @mode == "live" ? rel.where.not(broker_order_id: nil) : rel.where(broker_order_id: nil) }
       .includes(:charge, :parent_order, child_orders: :charge)
       .order(created_at: :desc)
 
@@ -25,6 +26,15 @@ class DashboardController < ApplicationController
   end
 
   private
+
+  def mode_entries_for(strategy)
+    orders = strategy.todays_execution&.entry_orders&.to_a || []
+    if @mode == "live"
+      orders.select { |o| o.broker_order_id.present? }
+    else
+      orders.select { |o| o.broker_order_id.nil? }
+    end
+  end
 
   def compute_stats
     entries  = @today_orders.size
@@ -50,7 +60,7 @@ class DashboardController < ApplicationController
 
   def build_strategy_pnl_chart
     rows = @active_strategies.map do |s|
-      entries = s.todays_execution&.entry_orders&.to_a || []
+      entries = mode_entries_for(s)
       pnl = entries.sum { |o| o.child_orders.any?(&:completed?) ? (o.net_pnl || o.realized_pnl || 0) : 0 }
       { name: s.name.truncate(20), pnl: pnl.round(2) }
     end
@@ -87,7 +97,7 @@ class DashboardController < ApplicationController
 
   def build_orders_funnel_chart
     rows = @active_strategies.map do |s|
-      entries = s.todays_execution&.entry_orders&.to_a || []
+      entries = mode_entries_for(s)
       closed  = entries.count { |o| o.child_orders.any?(&:completed?) }
       open    = entries.count do |o|
         filled = o.completed? || (o.cancelled? && o.filled_quantity.to_i > 0)
