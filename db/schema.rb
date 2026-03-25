@@ -35,18 +35,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_27_100000) do
   create_table "backtests", force: :cascade do |t|
     t.datetime "completed_at"
     t.datetime "created_at", null: false
+    t.integer "daily_max_entries"
     t.date "end_date", null: false
     t.text "entry_rule", null: false
     t.text "error_message"
     t.text "exit_rule", null: false
+    t.decimal "max_margin_per_order", precision: 15, scale: 2
     t.string "name", null: false
     t.integer "position_type", default: 1, null: false
+    t.integer "quantity"
+    t.integer "quantity_mode", default: 2, null: false
     t.date "start_date", null: false
     t.datetime "started_at"
     t.integer "status", default: 0, null: false
     t.boolean "stop_loss_enabled", default: false
     t.decimal "stop_loss_percentage", precision: 5, scale: 2
     t.jsonb "summary_stats", default: {}
+    t.decimal "trail_percentage", precision: 5, scale: 2
+    t.decimal "trail_step_percentage", precision: 5, scale: 2
+    t.boolean "trailing_sl_enabled", default: false, null: false
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
     t.index ["user_id"], name: "index_backtests_on_user_id"
@@ -74,6 +81,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_27_100000) do
     t.decimal "pnl", precision: 15, scale: 6
     t.decimal "pnl_percentage", precision: 10, scale: 4
     t.integer "position_type", null: false
+    t.integer "quantity"
     t.decimal "stop_loss_trigger_price", precision: 15, scale: 6
     t.datetime "updated_at", null: false
     t.index ["backtest_id", "instrument_id"], name: "index_backtests_trades_on_backtest_id_and_instrument_id"

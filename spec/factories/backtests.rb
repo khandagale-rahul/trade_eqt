@@ -5,6 +5,8 @@ FactoryBot.define do
     entry_rule { "close('day', 1) > 100" }
     exit_rule { "close('day', 1) < 50" }
     position_type { :long }
+    quantity_mode { :fixed }
+    quantity { 10 }
     start_date { 30.days.ago.to_date }
     end_date { 1.day.ago.to_date }
     status { :pending }
@@ -48,6 +50,7 @@ FactoryBot.define do
     association :backtest
     association :instrument
     position_type { :long }
+    quantity { 10 }
     entry_price { 100.0 }
     entry_timestamp { 1.day.ago }
     exit_price { 110.0 }

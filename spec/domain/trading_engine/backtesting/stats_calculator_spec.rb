@@ -55,7 +55,17 @@ RSpec.describe TradingEngine::Backtesting::StatsCalculator do
       end
 
       it "computes max drawdown" do
-        expect(subject[:max_drawdown]).to be >= 0
+        # Sorted chronologically: pnl = [-5, -10, 30, 20]
+        # Cumulative:              [-5, -15, 15, 35]; peak starts at 0
+        # Drawdowns:               [5, 15, 0, 0] → max = 15.0
+        expect(subject[:max_drawdown]).to eq(15.0)
+      end
+
+      it "computes max drawdown percentage" do
+        # Sorted chronologically: pnl_pct = [-2.5, -5.0, 15.0, 10.0]
+        # Cumulative:                [-2.5, -7.5, 7.5, 17.5]; peak starts at 0
+        # Drawdowns:                 [2.5, 7.5, 0, 0] → max = 7.5
+        expect(subject[:max_drawdown_percentage]).to eq(7.5)
       end
 
       it "computes sharpe ratio" do
@@ -68,6 +78,40 @@ RSpec.describe TradingEngine::Backtesting::StatsCalculator do
 
       it "computes average trade duration" do
         expect(subject[:avg_trade_duration]).to be > 0
+      end
+    end
+
+    context "with quantity on trades" do
+      let(:trades) do
+        [
+          { pnl: 20.0, pnl_percentage: 10.0, quantity: 5,
+            entry_timestamp: 1.day.ago, exit_timestamp: 1.day.ago + 1.hour },
+          { pnl: -10.0, pnl_percentage: -5.0, quantity: 10,
+            entry_timestamp: 2.days.ago, exit_timestamp: 2.days.ago + 1.hour }
+        ]
+      end
+
+      it "computes total_pnl_amount as sum of pnl * quantity" do
+        stats = described_class.call(trades)
+        # 20 * 5 + (-10) * 10 = 100 - 100 = 0
+        expect(stats[:total_pnl_amount]).to eq(0.0)
+      end
+
+      it "includes total_pnl_amount in stats" do
+        expect(described_class.call(trades)).to have_key(:total_pnl_amount)
+      end
+    end
+
+    context "without quantity on trades" do
+      let(:trades) do
+        [
+          { pnl: 20.0, pnl_percentage: 10.0,
+            entry_timestamp: 1.day.ago, exit_timestamp: 1.day.ago + 1.hour }
+        ]
+      end
+
+      it "omits total_pnl_amount from stats" do
+        expect(described_class.call(trades)).not_to have_key(:total_pnl_amount)
       end
     end
 

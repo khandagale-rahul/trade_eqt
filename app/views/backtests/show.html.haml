@@ -30,10 +30,26 @@
                 = @backtest.end_date.strftime("%b %d, %Y")
               %dt.col-sm-4 Position Type
               %dd.col-sm-8= @backtest.position_type.titleize
+              %dt.col-sm-4 Quantity
+              %dd.col-sm-8
+                - if @backtest.quantity_mode_fixed?
+                  = "#{@backtest.quantity} shares (fixed)"
+                - else
+                  = "₹#{number_with_precision(@backtest.max_margin_per_order, precision: 2)} margin / trade"
+              %dt.col-sm-4 Daily Max Entries
+              %dd.col-sm-8
+                - if @backtest.daily_max_entries
+                  = @backtest.daily_max_entries
+                - else
+                  Unlimited
               %dt.col-sm-4 Stop Loss
               %dd.col-sm-8
                 - if @backtest.stop_loss_enabled?
                   = "#{@backtest.stop_loss_percentage}%"
+                  - if @backtest.trailing_sl_enabled?
+                    %span.badge.bg-info.ms-1 Trailing #{@backtest.trail_percentage}%
+                    - if @backtest.trail_step_percentage
+                      %span.text-muted.small (step #{@backtest.trail_step_percentage}%)
                 - else
                   Disabled
               %dt.col-sm-4 Instruments

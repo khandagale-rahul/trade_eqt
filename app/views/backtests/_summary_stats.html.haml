@@ -18,10 +18,17 @@
       .col-6.col-md-3
         .card.text-center
           .card-body.py-2
-            %small.text-muted Total PnL
-            - total_pnl = stats["total_pnl"].to_f
-            %h4.mb-0{class: total_pnl >= 0 ? "text-success" : "text-danger"}
-              = number_with_precision(total_pnl, precision: 2)
+            - if stats["total_pnl_amount"]
+              %small.text-muted Total PnL (₹)
+              - total_pnl_amount = stats["total_pnl_amount"].to_f
+              %h4.mb-0{class: total_pnl_amount >= 0 ? "text-success" : "text-danger"}
+                = number_with_precision(total_pnl_amount, precision: 2)
+              %small.text-muted.d-block= "#{number_with_precision(stats["total_pnl"].to_f, precision: 2)} pts/share"
+            - else
+              %small.text-muted Total PnL (pts/share)
+              - total_pnl = stats["total_pnl"].to_f
+              %h4.mb-0{class: total_pnl >= 0 ? "text-success" : "text-danger"}
+                = number_with_precision(total_pnl, precision: 2)
       .col-6.col-md-3
         .card.text-center
           .card-body.py-2

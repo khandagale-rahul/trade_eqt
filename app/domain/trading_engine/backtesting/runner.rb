@@ -10,6 +10,7 @@ module TradingEngine
       def initialize(backtest)
         @backtest = backtest
         @rule_error_count = 0
+        @daily_entries = Hash.new(0)
       end
 
       def run
@@ -76,6 +77,9 @@ module TradingEngine
 
       def determine_iteration_interval(deps)
         intervals = deps.keys.map { |_, interval| interval }.uniq
+        if intervals.empty?
+          raise ArgumentError, "Rules must reference at least one candle interval (day, 5minute, or 15minute)"
+        end
         intervals.min_by { |i| Backtesting::INTERVAL_ORDER.fetch(i, 99) }
       end
 
@@ -91,7 +95,10 @@ module TradingEngine
         tracker = PositionTracker.new(
           position_type: @backtest.position_type,
           stop_loss_enabled: @backtest.stop_loss_enabled?,
-          stop_loss_percentage: @backtest.stop_loss_percentage
+          stop_loss_percentage: @backtest.stop_loss_percentage,
+          trailing_sl_enabled: @backtest.trailing_sl_enabled?,
+          trail_percentage: @backtest.trail_percentage,
+          trail_step_percentage: @backtest.trail_step_percentage
         )
 
         trades = []
@@ -112,6 +119,8 @@ module TradingEngine
           }
 
           if tracker.open?
+            tracker.update_trailing_sl(candle)
+
             # Check SL first
             sl_price = tracker.check_stop_loss(candle)
             if sl_price
@@ -129,13 +138,18 @@ module TradingEngine
           else
             # Check entry rule
             result = evaluate_plan(entry_plan, instrument.id, data, context)
-            if result
-              tracker.open_position(price: close_price, timestamp: timestamp)
+            if result && daily_entry_allowed?(timestamp)
+              quantity = resolve_quantity(close_price)
+              tracker.open_position(price: close_price, timestamp: timestamp, quantity: quantity)
+              @daily_entries[ist_date(timestamp)] += 1
             end
           end
         end
 
-        # Force-close any open position at end of data
+        # Force-close any open position at end of data.
+        # update_trailing_sl is NOT called here — the last candle was already
+        # processed in the main loop above, so calling it again would be a
+        # redundant double-update.
         if tracker.open?
           last_candle = window.candle_at_step(iteration_interval, total_steps - 1)
           if last_candle
@@ -149,6 +163,29 @@ module TradingEngine
         end
 
         trades
+      end
+
+      def daily_entry_allowed?(timestamp)
+        return true unless @backtest.daily_max_entries
+        @daily_entries[ist_date(timestamp)] < @backtest.daily_max_entries
+      end
+
+      def resolve_quantity(entry_price)
+        return @backtest.quantity unless @backtest.quantity_mode_margin_based?
+        return nil if entry_price <= 0
+
+        (@backtest.max_margin_per_order.to_f / entry_price).floor
+      end
+
+      # Candle timestamps are stored as UTC. Convert to IST (UTC+5:30) before
+      # extracting the calendar date so daily_entries buckets correctly.
+      # Indian market sessions (09:15–15:30 IST) fall fully within the same
+      # UTC calendar day, but being explicit prevents surprises if overnight
+      # data is ever introduced.
+      IST_ZONE = "Asia/Kolkata"
+
+      def ist_date(timestamp)
+        timestamp.in_time_zone(IST_ZONE).to_date
       end
 
       def load_candles(instrument_id, deps, iteration_interval)
@@ -201,6 +238,7 @@ module TradingEngine
             backtest_id: @backtest.id,
             instrument_id: t[:instrument_id],
             position_type: Backtests::Trade.position_types[@backtest.position_type],
+            quantity: t[:quantity],
             entry_price: t[:entry_price],
             entry_timestamp: t[:entry_timestamp],
             exit_price: t[:exit_price],

@@ -15,7 +15,7 @@ TradeEqt is a Rails-based equity trading strategy execution platform that integr
 - WebSocket (real-time market data)
 - HAML views
 - RSpec + FactoryBot
-
+i#91-v2
 ## Development Commands
 
 ### Starting the Application
@@ -65,6 +65,7 @@ Detailed documentation for individual modules lives in `docs/modules/`:
 - **Real-Time Data Pipeline**: `docs/modules/realtime_data_pipeline.md` — WebSocket → Redis Stream → candle aggregation flow
 - **Candle Aggregation**: `docs/modules/candle_aggregation.md` — 5m flush, 15m/day aggregation, historical data sync
 - **Notifications**: `docs/modules/notifications.md` — STI notification model, Telegram delivery, order/rule alert dispatch
+- **Backtesting**: `docs/modules/backtesting.md` — Historical simulation of entry/exit rules, position sizing (fixed/margin), trailing SL, daily entry limits, trade log and summary stats
 
 ## Architecture
 

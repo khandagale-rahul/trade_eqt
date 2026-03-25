@@ -17,6 +17,7 @@
               %th Instrument
               %th Entry Date
               %th Entry Price
+              %th Qty
               %th Exit Date
               %th Exit Price
               %th Exit Reason
@@ -29,6 +30,7 @@
                 %td= trade.instrument.symbol
                 %td= trade.entry_timestamp.strftime("%b %d, %H:%M")
                 %td= number_with_precision(trade.entry_price, precision: 2)
+                %td= trade.quantity || "-"
                 %td
                   - if trade.exit_timestamp
                     = trade.exit_timestamp.strftime("%b %d, %H:%M")

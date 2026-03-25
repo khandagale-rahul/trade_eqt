@@ -62,6 +62,17 @@ RSpec.describe TradingEngine::Backtesting::CandleWindow do
     end
   end
 
+  describe "#min_start_step" do
+    it "returns the max offset needed for the iteration interval" do
+      # dependencies has ["close", "5minute"] => 2, so at least 2 prior candles needed
+      expect(subject.min_start_step("5minute")).to eq(2)
+    end
+
+    it "returns 0 for an interval that has no offset requirement in dependencies" do
+      expect(subject.min_start_step("15minute")).to eq(0)
+    end
+  end
+
   describe "#candle_at_step" do
     it "returns the candle at given index" do
       candle = subject.candle_at_step("5minute", 3)

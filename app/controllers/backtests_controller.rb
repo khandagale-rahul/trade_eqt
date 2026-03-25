@@ -24,10 +24,23 @@ class BacktestsController < ApplicationController
       return
     end
 
-    ActiveRecord::Base.transaction do
+    # Validate all instrument IDs exist before entering the transaction so a bad
+    # ID causes a user-visible form error rather than an FK constraint exception.
+    valid_ids = Instrument.where(id: instrument_ids.map(&:to_i)).pluck(:id)
+    if valid_ids.size != instrument_ids.size
+      @backtest.errors.add(:base, "One or more selected instruments are invalid")
+      set_prerequisites
+      render :new, status: :unprocessable_content
+      return
+    end
+
+    # run_or_enqueue is intentionally kept outside the transaction: if the sync
+    # runner raises, we want the backtest record (and its :failed status) to
+    # persist — a rolled-back transaction would destroy both.
+    saved = ActiveRecord::Base.transaction do
       if @backtest.save
-        attach_instruments(instrument_ids)
-        run_or_enqueue
+        attach_instruments(valid_ids)
+        true
       else
         set_prerequisites
         render :new, status: :unprocessable_content
@@ -35,7 +48,15 @@ class BacktestsController < ApplicationController
       end
     end
 
-    redirect_to @backtest, notice: "Backtest was successfully created." if @backtest.persisted? && !performed?
+    if saved
+      begin
+        run_or_enqueue
+      rescue StandardError
+        # Runner already persists status: :failed with error_message before
+        # re-raising. Redirect to the show page so the failure is visible.
+      end
+      redirect_to @backtest, notice: "Backtest was successfully created."
+    end
   end
 
   def show
@@ -79,13 +100,16 @@ class BacktestsController < ApplicationController
     @selected_instrument_ids = @backtest.instrument_ids
   end
 
-  def attach_instruments(instrument_ids)
-    rows = instrument_ids.map { |id| { backtest_id: @backtest.id, instrument_id: id.to_i } }
+  def attach_instruments(valid_ids)
+    rows = valid_ids.map { |id| { backtest_id: @backtest.id, instrument_id: id } }
     Backtests::Instrument.insert_all(rows)
   end
 
   def run_or_enqueue
-    trading_days = (@backtest.end_date - @backtest.start_date).to_i
+    # Use a 5/7 approximation to convert calendar days to trading days, giving a
+    # more accurate workload estimate for the async threshold check.
+    calendar_days = (@backtest.end_date - @backtest.start_date).to_i
+    trading_days = (calendar_days * 5.0 / 7).ceil
     workload = @backtest.instruments.count * trading_days
 
     if workload > ASYNC_THRESHOLD
@@ -101,8 +125,15 @@ class BacktestsController < ApplicationController
       :entry_rule,
       :exit_rule,
       :position_type,
+      :quantity_mode,
+      :quantity,
+      :max_margin_per_order,
+      :daily_max_entries,
       :stop_loss_enabled,
       :stop_loss_percentage,
+      :trailing_sl_enabled,
+      :trail_percentage,
+      :trail_step_percentage,
       :start_date,
       :end_date
     )
