@@ -104,6 +104,8 @@ Rails.application.routes.draw do
     resources :passwords, param: :token, only: [ :new, :create, :edit, :update ]
   end
 
+  post "ai_assist/generate_prompt", to: "ai_assist#generate_prompt", as: :ai_assist_generate_prompt
+
   namespace :docs do
     get "indicators", to: "indicators#index", as: :indicators
   end

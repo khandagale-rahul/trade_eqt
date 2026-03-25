@@ -17,7 +17,13 @@
         = form.label :description, class: "form-label"
         = form.text_area :description, class: 'form-control', rows: 4
     .col-md-8.mb-3
-      = form.label :rules, class: "form-label"
+      .d-flex.justify-content-between.align-items-center.mb-1
+        = form.label :rules, class: "form-label mb-0"
+        %div{data: {controller: "ai-assist", "ai-assist-generate-url-value": ai_assist_generate_prompt_path}}
+          %button.btn.btn-sm.btn-primary{type: "button", data: {action: "ai-assist#open", "rule-type": "screener"}}
+            %i.bi.bi-robot.me-1
+            AI Assist
+          = render 'shared/ai_assist_modal'
       %div{"data-controller" => "monaco-editor", "data-monaco-editor-validation-url-value" => validate_rule_strategies_path, "data-monaco-editor-suggestions-value" => TradingEngine::TechnicalIndicators::Registry.editor_suggestions.to_json}
         .monaco-container{"data-monaco-editor-target" => "editor"}
         = form.text_area :raw_rules, class: "d-none", "data-monaco-editor-target" => "textarea", required: true

@@ -1,0 +1,47 @@
+%dialog.modal-dialog.modal-lg{"data-ai-assist-target" => "dialog", "data-action" => "click->ai-assist#clickOutside"}
+  .modal-content
+    .modal-header
+      %h5.modal-title
+        %i.bi.bi-robot.me-2
+        AI Rule Assistant —
+        %span{"data-ai-assist-target" => "ruleTypeLabel"} Rule
+      %button.btn-close{"aria-label" => "Close", "data-action" => "ai-assist#close", type: "button"}
+    .modal-body
+      %p.text-muted.small.mb-3
+        Describe your trading strategy in plain English. We'll generate a prompt you can paste into
+        %strong ChatGPT, Claude,
+        or any other AI assistant to get the rule code.
+
+      .mb-3
+        %label.form-label
+          Describe your strategy
+          %span.text-danger *
+        %textarea.form-control{"data-ai-assist-target" => "description", placeholder: "e.g. Enter when RSI drops below 30 on the daily chart and price is above the 200-day SMA", rows: 4}
+
+      %input{type: "hidden", "data-ai-assist-target" => "ruleType", value: "screener"}/
+
+      .d-grid.mb-3
+        %button.btn.btn-primary{"data-action" => "click->ai-assist#generate", "data-ai-assist-target" => "generateBtn", type: "button"}
+          %i.bi.bi-magic.me-1
+          Generate Prompt
+
+      .d-none{"data-ai-assist-target" => "resultContainer"}
+        %hr
+        .d-flex.justify-content-between.align-items-center.mb-2
+          %p.mb-0.fw-semibold
+            %i.bi.bi-clipboard-check.me-1
+            Your prompt is ready
+          %button.btn.btn-sm.btn-outline-success{"data-action" => "click->ai-assist#copy", type: "button"}
+            %i.bi.bi-clipboard.me-1
+            %span{"data-ai-assist-target" => "copyLabel"} Copy Prompt
+        %textarea.form-control.font-monospace{"data-ai-assist-target" => "result", readonly: true, rows: 10, style: "font-size: 0.75rem;"}
+        %p.text-muted.small.mt-2.mb-0
+          %i.bi.bi-info-circle.me-1
+          Copy this prompt, paste it into your preferred AI assistant, then paste the
+          %code RULE:
+          output back into the rule editor.
+
+      .d-none.alert.alert-danger{"data-ai-assist-target" => "errorMessage"}
+
+    .modal-footer
+      %button.btn.btn-secondary{"data-action" => "ai-assist#close", type: "button"} Close
