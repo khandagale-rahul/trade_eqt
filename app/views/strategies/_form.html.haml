@@ -52,7 +52,7 @@
         .col-md-6.mt-3.mt-md-0
           .form-group
             = form.label :exit_rule, class: "form-label required"
-            %div{"data-controller" => "monaco-editor", "data-monaco-editor-validation-url-value" => validate_rule_strategies_path, "data-monaco-editor-suggestions-value" => editor_suggestions_json}
+            %div{"data-controller" => "monaco-editor", "data-monaco-editor-validation-url-value" => validate_rule_strategies_path, "data-monaco-editor-suggestions-value" => editor_suggestions_json, "data-monaco-editor-rule-type-value" => "exit"}
               = form.text_area :exit_rule, class: "d-none", "data-monaco-editor-target" => "textarea"
               .monaco-container{"data-monaco-editor-target" => "editor"}
 

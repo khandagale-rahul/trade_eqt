@@ -36,7 +36,7 @@ function loadMonaco() {
 
 export default class extends Controller {
   static targets = ["editor", "textarea"]
-  static values = { validationUrl: String, readonly: Boolean, suggestions: Array }
+  static values = { validationUrl: String, readonly: Boolean, suggestions: Array, ruleType: String }
 
   connect() {
     this.isConnected = true
@@ -170,7 +170,7 @@ export default class extends Controller {
           "Content-Type": "application/json",
           "X-CSRF-Token": csrfToken || ""
         },
-        body: JSON.stringify({ rule })
+        body: JSON.stringify({ rule, rule_type: this.ruleTypeValue })
       })
 
       if (response.ok) {
@@ -181,7 +181,7 @@ export default class extends Controller {
           {
             startLineNumber: 1,
             startColumn: 1,
-            endLineNumber: 1,
+            endLineNumber: 365, // cover entire editor since we don't have line-specific info
             endColumn: model.getLineMaxColumn(1),
             message: data.error || "Invalid rule",
             severity: monaco.MarkerSeverity.Error
