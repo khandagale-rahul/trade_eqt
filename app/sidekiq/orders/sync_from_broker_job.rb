@@ -15,7 +15,7 @@ class Orders::SyncFromBrokerJob
     log_job_start
     start_time = Time.zone.now
 
-    orders = Order.active.today.where.not(broker_order_id: nil).includes(:api_configuration, :user, :instrument)
+    orders = Order.today.where.not(broker_order_id: nil).includes(:api_configuration, :user, :instrument)
 
     synced = 0
     skipped = 0
