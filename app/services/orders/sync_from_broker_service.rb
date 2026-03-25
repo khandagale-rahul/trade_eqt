@@ -24,11 +24,6 @@ module Orders
       return { status: "failed", message: "No order data returned" } if data.nil?
 
       new_status = map_status(data["status"])
-      new_filled_quantity = data["filled_quantity"].to_i
-
-      if @order.status == new_status && @order.filled_quantity == new_filled_quantity
-        return { status: "skipped" }
-      end
 
       previous_status = @order.status
       previous_filled_quantity = @order.filled_quantity
@@ -70,7 +65,6 @@ module Orders
         exchange_timestamp: parse_timestamp(data["exchange_timestamp"]),
         last_updated_at: Time.current
       }
-
       attrs[:status_changed_at] = Time.current if previous_status != new_status
       attrs[:broker_response] = @order.broker_response.merge(last_sync: data)
 

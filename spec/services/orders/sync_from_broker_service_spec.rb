@@ -98,15 +98,15 @@ RSpec.describe Orders::SyncFromBrokerService do
           )
       end
 
-      it "skips update" do
+      it "returns success" do
         result = described_class.call(order: order)
 
-        expect(result[:status]).to eq("skipped")
+        expect(result[:status]).to eq("success")
       end
 
-      it "does not update the order" do
+      it "updates the order" do
         expect { described_class.call(order: order) }
-          .not_to change { order.reload.updated_at }
+          .to change { order.reload.updated_at }
       end
     end
 
