@@ -50,6 +50,13 @@ Rails.application.routes.draw do
   end
   resources :notifications, only: [ :index, :show ]
 
+  resources :backtests, only: [ :index, :new, :create, :show, :destroy ] do
+    collection do
+      post :validate_rule
+    end
+  end
+  resources :orders, only: [ :index ]
+
   namespace :admin do
     resources :api_configurations, except: [ :index, :show ]
     resources :plans, except: [ :show, :destroy ]

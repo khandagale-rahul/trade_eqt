@@ -14,6 +14,8 @@ module TradingEngine
       end
 
       def value
+        return context[:backtest_ltp] if context.key?(:backtest_ltp)
+
         if active_trading_day?
           fetch_ltp_from_redis
         else

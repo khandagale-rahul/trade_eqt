@@ -1,0 +1,64 @@
+- content_for :title, "Backtests"
+
+.card.bg-body-secondary.mb-3
+  .card-body.py-2
+    .d-flex.justify-content-between.align-items-center
+      %h3.mb-0 Backtests
+      = link_to new_backtest_path, class: "btn btn-sm btn-primary" do
+        %i.fas.fa-plus
+        .d-none.d-md-inline-flex.ms-2
+          New Backtest
+
+- if @backtests.empty?
+  .text-center.py-5
+    %i.fas.fa-chart-line.fa-3x.text-muted.mb-3
+    %p.text-muted.mb-0 No backtests found.
+- else
+  .row.g-3
+    - @backtests.order(created_at: :desc).each do |backtest|
+      .col-12
+        .card.bg-body-tertiary
+          .card-body
+            .row.align-items-center.g-2
+              .col-12.col-md-3
+                %h5.mb-1= link_to backtest.name, backtest, class: "text-decoration-none"
+                %p.mb-0.text-muted.small
+                  = backtest.start_date.strftime("%b %d, %Y")
+                  \-
+                  = backtest.end_date.strftime("%b %d, %Y")
+                %p.mb-0.text-muted.small
+                  = pluralize(backtest.instruments.count, "instrument")
+              .col-12.col-md-2.text-center
+                - case backtest.status
+                - when "pending"
+                  %span.badge.bg-secondary Pending
+                - when "running"
+                  %span.badge.bg-warning Running
+                - when "completed"
+                  %span.badge.bg-success Completed
+                - when "failed"
+                  %span.badge.bg-danger Failed
+                %div.mt-1
+                  %small.text-muted= backtest.position_type.titleize
+              .col-12.col-md-3.text-center
+                - if backtest.completed? && backtest.summary_stats.present?
+                  .d-flex.flex-column.align-items-center
+                    - total_pnl = backtest.summary_stats["total_pnl"]
+                    %h5.mb-0{class: total_pnl.to_f >= 0 ? "text-success" : "text-danger"}
+                      = number_with_precision(total_pnl, precision: 2)
+                    %small.text-muted
+                      = backtest.summary_stats["total_trades"]
+                      trades |
+                      = "#{backtest.summary_stats["win_rate"]}% WR"
+              .col-12.col-md-2.text-center
+                - if backtest.completed_at
+                  %small.text-muted
+                    = time_ago_in_words(backtest.completed_at)
+                    ago
+              .col-12.col-md-2.d-flex.justify-content-end.gap-2
+                = link_to backtest, class: "btn btn-sm btn-outline-primary" do
+                  %i.fas.fa-eye.me-1
+                  View
+                = link_to backtest, method: :delete, class: "btn btn-sm btn-danger", data: { turbo_confirm: "Delete this backtest?" } do
+                  %i.fas.fa-trash.me-1
+                  Delete
