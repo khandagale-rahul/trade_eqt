@@ -6,6 +6,7 @@ class StrategiesController < ApplicationController
 
   def index
     @strategies = @strategies.where(status: params[:status]) if params[:status].present?
+    @strategy_pnl_stats = compute_strategy_pnl_stats
   end
 
   def show
@@ -128,6 +129,36 @@ class StrategiesController < ApplicationController
         @pre_rule_ltp_mapping[instrument.id] = TradingEngine::TechnicalIndicators::Ltp
           .new(instrument_id: instrument.id, data: @pre_rule_candle_data[instrument.id], context: { indicator_cache: {} })
           .value
+      end
+    end
+
+    def compute_strategy_pnl_stats
+      strategy_ids = @strategies.map(&:id)
+      return {} if strategy_ids.empty?
+
+      all_orders = Order
+        .where(strategy_id: strategy_ids, parent_order_id: nil)
+        .includes(:charge, child_orders: :charge)
+        .to_a
+        .group_by(&:strategy_id)
+
+      @strategies.each_with_object({}) do |strategy, stats|
+        orders = all_orders[strategy.id] || []
+
+        orders = case strategy.status
+        when "live"       then orders.select { |o| o.broker_order_id.present? }
+        when "simulation" then orders.select { |o| o.broker_order_id.nil? }
+        else orders
+        end
+
+        closed = orders.select { |o| o.child_orders.any?(&:completed?) }
+
+        gross   = closed.sum { |o| o.realized_pnl || 0 }
+        net     = closed.sum { |o| o.net_pnl || o.realized_pnl || 0 }
+        charges = gross - net
+        days    = orders.map { |o| o.created_at.in_time_zone("Asia/Kolkata").to_date }.uniq.count
+
+        stats[strategy.id] = { gross:, charges:, net:, total_orders: orders.size, days: }
       end
     end
 

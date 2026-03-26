@@ -86,8 +86,28 @@
                   = link_to strategy, method: :delete, class: "btn btn-sm btn-danger strategy-action-btn", data: { turbo_confirm: "Delete this strategy? This action cannot be undone." } do
                     %i.fas.fa-trash.me-1
                     Delete
-              .col-md-3.d-none.d-md-flex.flex-column.align-items-center.justify-content-center.h-100.text-muted
-                .card.bg-body-secondary.h-100.d-flex.flex-column.align-items-center.justify-content-center
-                  .card-body
+              .col-md-3.d-none.d-md-flex.flex-column.align-items-center.justify-content-center.h-100
+                - pnl = @strategy_pnl_stats[strategy.id]
+                - if pnl && pnl[:total_orders] > 0
+                  .w-100.px-2
+                    .d-flex.justify-content-between.align-items-center.mb-1
+                      %small.text-muted Gross P&L
+                      %small{class: pnl[:gross] >= 0 ? "text-success" : "text-danger"}
+                        = number_to_currency(pnl[:gross], unit: "₹", precision: 2)
+                    .d-flex.justify-content-between.align-items-center.mb-1
+                      %small.text-muted Charges
+                      %small.text-warning= number_to_currency(pnl[:charges], unit: "₹", precision: 2)
+                    .d-flex.justify-content-between.align-items-center.border-top.pt-1.mb-2
+                      %small.fw-semibold Net P&L
+                      %small.fw-semibold{class: pnl[:net] >= 0 ? "text-success" : "text-danger"}
+                        = number_to_currency(pnl[:net], unit: "₹", precision: 2)
+                    .d-flex.justify-content-between.align-items-center
+                      %small.text-muted Orders
+                      %small.text-muted= pnl[:total_orders]
+                    .d-flex.justify-content-between.align-items-center
+                      %small.text-muted Days
+                      %small.text-muted= pnl[:days]
+                - else
+                  .text-center.text-muted
                     %i.fas.fa-chart-bar.fa-2x.mb-2.opacity-25
-                    %small.text-center PnL coming soon
+                    %small.d-block No trades yet
