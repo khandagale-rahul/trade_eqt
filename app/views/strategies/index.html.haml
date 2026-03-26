@@ -36,11 +36,6 @@
           .card-body
             .row.align-items-start.align-items-md-center.g-2
               .col-12.col-md-3.d-flex.flex-column.justify-content-center
-                %h5.mb-1= link_to strategy.name, strategy, class: "text-decoration-none"
-                %p.mb-0.text-muted.small= strategy.description.present? ? truncate(strategy.description, length: 80) : "—"
-                %p.mt-3.mb-0.text-muted.small
-                  Created At:
-                  = strategy.created_at.strftime("%b %d, %Y")
                 .align-items-center
                   - if strategy.position_type == "long"
                     %span.badge.bg-success
@@ -50,6 +45,10 @@
                     %span.badge.bg-danger
                       %i.bi.bi-arrow-down.me-1
                       Short
+                  %h5.my-1= link_to strategy.name, edit_strategy_path(strategy), class: "text-decoration-none"
+                %p.mb-0.text-muted.small= strategy.description.present? ? truncate(strategy.description, length: 80) : "—"
+                %p.mt-3.mb-0.text-muted.small
+                  = "(Created At: #{strategy.created_at.strftime('%b %d, %Y')})"
               .col-12.col-md-3.d-flex.flex-column.align-items-start.align-items-md-center.justify-content-center
                 = render 'status', strategy: strategy
                 %div.mt-2{"data-controller": "modal", "data-modal-frame-url-value": todays_execution_strategy_path(strategy)}
@@ -66,6 +65,26 @@
                           .text-center.py-4
                             .spinner-border.text-secondary{role: "status"}
                               %span.visually-hidden Loading...
+                - if strategy.is_custom? && strategy.pre_rule_execution&.rule_executions_instruments&.any?
+                  %div.mt-2{"data-controller": "modal", "data-modal-frame-url-value": instruments_strategy_path(strategy)}
+                    %button.btn.btn-sm.btn-outline-light{"data-action": "modal#open", type: "button"}
+                      %i.fas.fa-list.me-1
+                      Show Instruments
+                      %span.badge.bg-secondary.ms-1= strategy.pre_rule_execution.rule_executions_instruments.size
+                    %dialog.modal-dialog.modal-lg{"data-modal-target": "dialog", "data-action": "click->modal#clickOutside"}
+                      .modal-content
+                        .modal-header
+                          %h5.modal-title
+                            Instruments
+                            %span.badge.bg-primary.ms-2= strategy.pre_rule_execution.rule_executions_instruments.size
+                          %button.btn-close{"data-action": "modal#close", "aria-label": "Close", type: "button"}
+                        .modal-body
+                          %turbo-frame{id: "instruments_#{strategy.id}", "data-modal-target": "frame"}
+                            .text-center.py-4
+                              .spinner-border.text-secondary{role: "status"}
+                                %span.visually-hidden Loading...
+                        .modal-footer
+                          %button.btn.btn-secondary{"data-action": "modal#close"} Close
               .col-12.col-md-3.d-flex.flex-column.justify-content-center
                 .d-flex.flex-row.flex-wrap.flex-md-column.align-items-md-center.gap-2
                   - if strategy.may_go_simulation?
@@ -80,9 +99,6 @@
                     = link_to deactivate_strategy_path(strategy), method: :patch, class: "btn btn-sm btn-secondary strategy-action-btn", title: "Deactivate", data: { turbo_confirm: "Deactivate this strategy? It will stop executing." } do
                       %i.fas.fa-stop.me-1
                       Deactivate
-                  = link_to edit_strategy_path(strategy), class: "btn btn-sm btn-outline-warning strategy-action-btn" do
-                    %i.fas.fa-edit.me-1
-                    Edit
                   = link_to strategy, method: :delete, class: "btn btn-sm btn-danger strategy-action-btn", data: { turbo_confirm: "Delete this strategy? This action cannot be undone." } do
                     %i.fas.fa-trash.me-1
                     Delete

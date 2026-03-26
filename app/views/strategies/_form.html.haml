@@ -78,5 +78,4 @@
   .d-flex.justify-content-between.align-items-center.mt-3
     .d-flex.gap-2
       = form.submit :submit, class: "btn btn-primary me-1"
-      = link_to "Cancel", strategies_path, class: "btn btn-secondary"
-
+      = link_to "Cancel", request.referer.presence || strategies_path, class: "btn btn-secondary"

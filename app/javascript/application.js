@@ -14,7 +14,36 @@ import "adminlte"
 // double-binding click handlers — two toggle calls would cancel each other out.
 let adminlteInitialLoad = true
 
+// Restore sidebar collapsed state before Turbo replaces the body to avoid flash
+function restoreSidebarState() {
+  if (localStorage.getItem("sidebar-collapsed") === "true") {
+    document.body.classList.add("sidebar-collapse")
+    document.body.classList.remove("sidebar-open")
+  }
+}
+
+document.addEventListener("turbo:before-render", (event) => {
+  if (localStorage.getItem("sidebar-collapsed") === "true") {
+    event.detail.newBody.classList.add("sidebar-collapse")
+    event.detail.newBody.classList.remove("sidebar-open")
+  }
+})
+
 document.addEventListener("turbo:load", () => {
+  restoreSidebarState()
+
+  // Persist sidebar state on toggle — runs on every load (including initial)
+  // so it catches both AdminLTE's own handlers and our re-bound ones.
+  document.querySelectorAll('[data-lte-toggle="sidebar"]').forEach(btn => {
+    btn.addEventListener("click", () => {
+      // Defer to next tick so the toggle completes before we read the class
+      requestAnimationFrame(() => {
+        const isCollapsed = document.body.classList.contains("sidebar-collapse")
+        localStorage.setItem("sidebar-collapsed", isCollapsed)
+      })
+    })
+  })
+
   if (adminlteInitialLoad) {
     adminlteInitialLoad = false
     return

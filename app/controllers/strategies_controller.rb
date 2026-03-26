@@ -1,11 +1,12 @@
 class StrategiesController < ApplicationController
   require_non_admin
   before_action :set_strategies
-  before_action :set_strategy, only: %i[ show edit update destroy deploy deactivate todays_execution ]
+  before_action :set_strategy, only: %i[ show edit update destroy deploy deactivate todays_execution instruments ]
   before_action :set_rule_executions, only: %i[ show todays_execution ]
 
   def index
     @strategies = @strategies.where(status: params[:status]) if params[:status].present?
+    @strategies = @strategies.includes(pre_rule_execution: :rule_executions_instruments)
     @strategy_pnl_stats = compute_strategy_pnl_stats
   end
 
@@ -14,6 +15,11 @@ class StrategiesController < ApplicationController
   end
 
   def todays_execution
+    render layout: false
+  end
+
+  def instruments
+    load_pre_rule_instrument_data if @strategy.is_custom? && @strategy.pre_rule_execution&.instruments&.any?
     render layout: false
   end
 
@@ -38,7 +44,7 @@ class StrategiesController < ApplicationController
 
   def update
     if @strategy.update(strategy_params)
-      redirect_to @strategy, notice: "Strategy was successfully updated.", status: :see_other
+      redirect_to edit_strategy_path(@strategy), notice: "Strategy was successfully updated.", status: :see_other
     else
       set_prerequisites
       render :edit, status: :unprocessable_content
@@ -138,7 +144,7 @@ class StrategiesController < ApplicationController
 
       all_orders = Order
         .where(strategy_id: strategy_ids, parent_order_id: nil)
-        .includes(:charge, child_orders: :charge)
+        .includes(:charge, :parent_order, child_orders: [ :charge ])
         .to_a
         .group_by(&:strategy_id)
 
