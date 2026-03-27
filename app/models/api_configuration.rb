@@ -59,6 +59,6 @@ class ApiConfiguration < ApplicationRecord
     postback_base_url = Rails.application.credentials.host_url
     return nil unless postback_base_url.present?
 
-    "#{postback_base_url}/#{api_name}/postback/#{user_id}/#{id}"
+    "#{postback_base_url}/#{api_name}/postback/#{user.public_uid}"
   end
 end

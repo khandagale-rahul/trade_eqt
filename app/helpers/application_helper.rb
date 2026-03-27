@@ -17,6 +17,14 @@ module ApplicationHelper
     cookies[:theme].presence || "dark"
   end
 
+  def linkify(text)
+    escaped = h(text)
+    linked = escaped.gsub(URI::DEFAULT_PARSER.make_regexp(%w[http https])) { |url|
+      "<a href=\"#{url}\" target=\"_blank\" rel=\"noopener noreferrer\">#{url}</a>"
+    }
+    sanitize(linked, tags: %w[a], attributes: %w[href target rel])
+  end
+
   def human_duration(seconds, precision: 2)
     return "0 ms" if seconds.nil? || seconds.zero?
 

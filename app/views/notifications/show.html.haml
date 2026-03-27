@@ -1,24 +1,36 @@
 - content_for :title, "Notification"
 
-.d-flex.justify-content-between.align-items-center.mb-3
-  = link_to notifications_path, class: "btn btn-sm btn-outline-secondary" do
-    %i.bi.bi-arrow-left.me-1
-    Back
+.card.bg-body-secondary.mb-3
+  .card-body.py-2
+    .d-flex.justify-content-between.align-items-center
+      %h3.mb-0
+        %i.bi.bi-bell.me-2
+        Notification
+      = link_to notifications_path, class: "btn btn-sm btn-outline-secondary" do
+        %i.bi.bi-arrow-left.me-1
+        .d-none.d-md-inline-flex Back
 
 .card.bg-body-tertiary
-  .card-body.py-3.px-4
-    .d-flex.align-items-start.gap-3
+  .card-body.py-3.px-3.px-md-4
+    .d-flex.align-items-start.gap-2.gap-md-3
       .flex-shrink-0.mt-1
-        %i.bi.bi-bell.fs-4.text-muted
-      .flex-grow-1
-        %p.mb-2= @notification.message
+        - if @notification.pending?
+          %i.bi.bi-bell-fill.fs-4.text-warning
+        - else
+          %i.bi.bi-bell.fs-4.text-muted
+      .flex-grow-1.min-width-0
+        %p.mb-2.text-break= linkify(@notification.message)
         .d-flex.flex-wrap.align-items-center.gap-2
-          %span.badge.text-muted.bg-body.border= @notification.notifiable_type&.humanize
+          - if @notification.notifiable_type.present?
+            %span.badge.text-muted.bg-body.border
+              = @notification.notifiable_type.demodulize.underscore.humanize
           %span.text-muted.small
             %i.bi.bi-clock.me-1
             = time_ago_in_words(@notification.created_at)
             ago
           - if @notification.pending?
-            %span.badge.bg-warning.text-dark New
+            %span.badge.bg-warning.text-dark Pending
           - else
-            %span.badge.bg-secondary Sent
+            %span.badge.bg-success
+              %i.bi.bi-check2.me-1
+              Sent

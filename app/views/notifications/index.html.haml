@@ -1,34 +1,54 @@
 - content_for :title, "Notifications"
 
-.d-flex.justify-content-between.align-items-center.mb-3
-  %h3.mb-0
-    %i.bi.bi-bell.me-2
-    Notifications
-    - if @notifications.any?
-      %span.badge.bg-secondary.ms-1= @notifications.size
+.card.bg-body-secondary.mb-3
+  .card-body.py-2
+    .d-flex.justify-content-between.align-items-center
+      %h3.mb-0
+        %i.bi.bi-bell.me-2
+        Notifications
+      .d-flex.align-items-center.gap-2
+        = form_tag notifications_path, method: :get, class: "d-flex align-items-center gap-2", data: { controller: "auto-submit", turbo_action: "replace" } do
+          - if @active_tab
+            = hidden_field_tag :tab, @active_tab
+          = date_field_tag :date, @filter_date, class: "form-control form-control", data: { action: "change->auto-submit#submit" }, style: "max-width: 160px"
+          - if @filter_date
+            = link_to notifications_path(tab: @active_tab), class: "btn btn-sm btn-outline-secondary" do
+              %i.bi.bi-x-lg
+
+- if @notification_types.any?
+  .page-tabs.mb-3
+    = link_to notifications_path(date: @filter_date), class: "page-tab #{'active' if @active_tab.nil?}", data: { turbo_action: "replace" } do
+      All
+    - @notification_types.each do |type|
+      = link_to notifications_path(tab: type, date: @filter_date), class: "page-tab #{'active' if @active_tab == type}", data: { turbo_action: "replace" } do
+        = type.underscore.humanize.pluralize.gsub("notifications", "").strip
 
 - if @notifications.empty?
   .text-center.py-5
     %i.bi.bi-bell-slash.fs-1.text-muted.d-block.mb-3
-    %p.text-muted.mb-0 No notifications yet
-    %p.text-muted.small Your trade alerts and system messages will appear here.
+    %p.text-muted.mb-0 No notifications found
+    - if @filter_date
+      %p.text-muted.small
+        No notifications on #{@filter_date.strftime("%b %d, %Y")}.
+        = link_to "Clear filter", notifications_path(tab: @active_tab)
+    - else
+      %p.text-muted.small Your trade alerts and system messages will appear here.
 - else
-  .d-flex.flex-column.gap-2
-    - @notifications.each do |notification|
-      .card.bg-body-tertiary
-        .card-body.py-2.px-3
-          .d-flex.align-items-start.gap-3
-            .flex-shrink-0.mt-1
-              %i.bi.bi-bell.fs-5.text-muted
-            .flex-grow-1
-              %p.mb-1= notification.message
-              .d-flex.flex-wrap.align-items-center.gap-2
-                %span.badge.text-muted.bg-body.border= notification.notifiable_type&.humanize
-                %span.text-muted.small
-                  %i.bi.bi-clock.me-1
-                  = time_ago_in_words(notification.created_at)
-                  ago
-                - if notification.pending?
-                  %span.badge.bg-warning.text-dark New
-                - else
-                  %span.badge.bg-secondary Sent
+  - @notifications.group_by { |n| n.created_at.to_date }.each do |date, notifications|
+    %p.text-muted.small.fw-semibold.mb-2.mt-3
+      - if date == Date.current
+        Today
+      - elsif date == Date.yesterday
+        Yesterday
+      - else
+        = date.strftime("%b %d, %Y")
+    - notifications.each do |notification|
+      .d-flex.align-items-start.gap-2.py-2.border-bottom
+        .flex-shrink-0.mt-1{style: "width: 6px; height: 6px; border-radius: 50%; background: #{notification.pending? ? 'var(--bs-warning)' : 'transparent'};"}
+        .flex-grow-1.min-width-0
+          %p.mb-0.text-break= linkify(notification.message)
+          %span.text-muted.small
+            - unless @active_tab
+              = notification.type&.underscore&.humanize || "Notification"
+              ·
+            = notification.created_at.strftime("%I:%M %p")
