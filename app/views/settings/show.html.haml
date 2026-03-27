@@ -6,16 +6,16 @@
   .card-body
     .page-tabs
       = link_to settings_path, class: "page-tab #{'active' if @active_tab == 'profile'}", data: { turbo_action: "replace" } do
-        %i.bi.bi-person.me-2
+        %i.bi.bi-person.me-2.d-none.d-md-inline-block
         Profile
       = link_to settings_path(tab: "notification"), class: "page-tab #{'active' if @active_tab == 'notification'}", data: { turbo_action: "replace" } do
-        %i.bi.bi-bell.me-2
+        %i.bi.bi-bell.me-2.d-none.d-md-inline-block
         Notification
       = link_to settings_path(tab: "linked_accounts"), class: "page-tab #{'active' if @active_tab == 'linked_accounts'}", data: { turbo_action: "replace" } do
-        %i.bi.bi-link-45deg.me-2
+        %i.bi.bi-link-45deg.me-2.d-none.d-md-inline-block
         Linked Accounts
       = link_to settings_path(tab: "broker"), class: "page-tab #{'active' if @active_tab == 'broker'}", data: { turbo_action: "replace" } do
-        %i.bi.bi-key.me-2
+        %i.bi.bi-key.me-2.d-none.d-md-inline-block
         Broker
     .tab-panel{ id: "profile-panel", class: ('active' if @active_tab == 'profile') }
       - if @active_tab == 'profile'

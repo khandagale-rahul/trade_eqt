@@ -114,7 +114,7 @@ Rails.application.routes.draw do
   namespace :zerodha do
     post "oauth/authorize/:id", to: "oauth#authorize", as: "oauth_authorize"
     get "oauth/callback", to: "oauth#callback", as: "oauth_callback"
-    post "postback/:user_id/:api_config_id", to: "postback#receive", as: "postback"
+    post "postback/:user_public_uid", to: "postback#receive", as: "postback"
   end
 
   namespace :telegram do

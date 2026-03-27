@@ -1,37 +1,73 @@
 = form_with(model: api_configuration) do |form|
-  .modal-body
+  .modal-body{"data-controller" => "broker-urls",
+              "data-broker-urls-host-url-value" => Rails.application.credentials.host_url.to_s,
+              "data-broker-urls-user-public-uid-value" => current_user.public_uid.to_s,
+              "data-broker-urls-ip-address-value" => Rails.application.credentials.ip_address.to_s}
     - if api_configuration.errors.any?
       .alert.alert-danger
         %ul.mb-0
           - api_configuration.errors.each do |error|
             %li= error.full_message
 
-    .mb-3
-      = form.label :api_name, "Select Broker", class: "form-label"
-      = form.select :api_name, ApiConfiguration.api_names.keys.map { |name| [name.humanize, name] }, { prompt: "--- Select Broker ---" }, { class: "form-select" }
+    .mb-4
+      = form.label :api_name, "Broker", class: "form-label fw-semibold"
+      = form.select :api_name, ApiConfiguration.api_names.keys.map { |name| [name.humanize, name] }, { prompt: "— Select broker —" }, { class: "form-select", "data-broker-urls-target" => "brokerSelect", "data-action" => "change->broker-urls#updateUrls" }
 
-    .mb-3
-      %label.form-label Redirect URL
-      .input-group
-        %input.form-control.form-control-sm{type: "text", value: api_configuration.generate_redirect_url, readonly: true}
-        - if api_configuration.persisted?
-          %button.btn.btn-outline-secondary.btn-sm{type: "button", onclick: "navigator.clipboard.writeText('#{api_configuration.generate_redirect_url}')"}
-            %i.bi.bi-clipboard
+    .alert.alert-info.d-flex.gap-2.align-items-start.d-none{"data-broker-urls-target" => "portalSection"}
+      %i.bi.bi-info-circle-fill.mt-1.flex-shrink-0
+      %div
+        %strong Step 1 — Create a broker app
+        %div.mt-1.text-body-secondary
+          Open your broker's developer portal and create a new app to get an API key and secret.
+        %a.fw-semibold.mt-2.d-inline-block{href: "#", target: "_blank", rel: "noopener noreferrer", "data-broker-urls-target" => "portalLink"}
+          Open Developer Portal
+          %i.bi.bi-box-arrow-up-right.ms-1.small
 
-    .mb-3
-      = form.label :api_key, "API Key", class: "form-label"
+    .alert.alert-secondary.d-none{"data-broker-urls-target" => "portalSection"}
+      %strong Step 2 — Configure these URLs in your broker app
+      %div.mt-2.d-flex.flex-column.gap-2
+        %div
+          %div.text-body-secondary.small.mb-1 Redirect URI
+          .d-flex.align-items-center.gap-2
+            %code.text-break.flex-grow-1{"data-broker-urls-target" => "redirectUrl"}
+            %button.btn.btn-sm.btn-outline-secondary.flex-shrink-0{type: "button", "data-action" => "broker-urls#copy", "data-broker-urls-copy-target" => "redirectUrl", title: "Copy"}
+              %i.bi.bi-clipboard
+        %div
+          %div.text-body-secondary.small.mb-1 Postback URL
+          .d-flex.align-items-center.gap-2
+            %code.text-break.flex-grow-1{"data-broker-urls-target" => "postbackUrl"}
+            %button.btn.btn-sm.btn-outline-secondary.flex-shrink-0{type: "button", "data-action" => "broker-urls#copy", "data-broker-urls-copy-target" => "postbackUrl", title: "Copy"}
+              %i.bi.bi-clipboard
+
+    .alert.alert-warning.d-none{"data-broker-urls-target" => "portalSection"}
+      %strong Step 3 — Whitelist your server IP (SEBI mandate)
+      %div.mt-1.text-body-secondary
+        As required by SEBI, you must whitelist the following IP address in your broker profile before the API can function.
+      .d-flex.align-items-center.gap-2.mt-2
+        %code{"data-broker-urls-target" => "ipAddress"}= Rails.application.credentials.ip_address
+        %button.btn.btn-sm.btn-outline-secondary.flex-shrink-0{type: "button", "data-action" => "broker-urls#copy", "data-broker-urls-copy-target" => "ipAddress", title: "Copy"}
+          %i.bi.bi-clipboard
+      %div.mt-2
+        %a.fw-semibold{href: "#", target: "_blank", rel: "noopener noreferrer", "data-broker-urls-target" => "profileLink"}
+          Open Broker Profile
+          %i.bi.bi-box-arrow-up-right.ms-1.small
+
+    %hr.my-3
+
+    .mb-4
+      = form.label :api_key, "API Key", class: "form-label fw-semibold"
       .input-group{data: {controller: "password-toggle"}}
         = form.password_field :api_key, required: true, autofocus: true, autocomplete: "username", placeholder: "Enter your API key", class: "form-control", value: api_configuration.api_key, data: {password_toggle_target: "field"}
         %button.btn.btn-outline-secondary{type: "button", data: {action: "password-toggle#toggle"}}
           %i.bi.bi-eye{data: {password_toggle_target: "icon"}}
 
-    .mb-3
-      = form.label :api_secret, "API Secret", class: "form-label"
+    .mb-2
+      = form.label :api_secret, "API Secret", class: "form-label fw-semibold"
       .input-group{data: {controller: "password-toggle"}}
         = form.password_field :api_secret, required: true, autocomplete: "current-password", placeholder: "Enter your API secret", class: "form-control", value: api_configuration.api_secret, data: {password_toggle_target: "field"}
         %button.btn.btn-outline-secondary{type: "button", data: {action: "password-toggle#toggle"}}
           %i.bi.bi-eye{data: {password_toggle_target: "icon"}}
 
-  .modal-footer
+  .modal-footer.gap-2
     = form.submit "Save", class: "btn btn-primary"
     %button.btn.btn-secondary{"data-action": "modal#close", type: "button"} Cancel

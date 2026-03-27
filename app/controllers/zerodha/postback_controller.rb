@@ -33,13 +33,18 @@ module Zerodha
     end
 
     def find_api_config
-      @api_config = ApiConfiguration.find_by(
-        id: params[:api_config_id],
-        user_id: params[:user_id]
-      )
+      user = User.find_by(public_uid: params[:user_public_uid])
+
+      unless user
+        Rails.logger.warn "Postback received for unknown user: public_uid=#{params[:user_public_uid]}"
+        render json: { status: "error", message: "Configuration not found" }, status: :not_found
+        return
+      end
+
+      @api_config = ApiConfiguration.find_by(user: user, api_name: :zerodha)
 
       unless @api_config
-        Rails.logger.warn "Postback received for unknown config: user_id=#{params[:user_id]}, api_config_id=#{params[:api_config_id]}"
+        Rails.logger.warn "Postback received for unknown config: user_public_uid=#{params[:user_public_uid]}"
         render json: { status: "error", message: "Configuration not found" }, status: :not_found
         return
       end

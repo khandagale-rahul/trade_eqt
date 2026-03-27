@@ -1,12 +1,5 @@
 class ApiConfigurationsController < ApplicationController
-  before_action :set_api_configuration, only: %i[ show edit update destroy ]
-
-  def index
-    @api_configurations = current_user.api_configurations
-  end
-
-  def show
-  end
+  before_action :set_api_configuration, only: %i[ edit update destroy ]
 
   def new
     @api_configuration = ApiConfiguration.new

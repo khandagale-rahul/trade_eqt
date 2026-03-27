@@ -52,7 +52,8 @@ class ApiConfiguration < ApplicationRecord
   end
 
   def generate_redirect_url
-    "#{Rails.application.credentials.host_url}/zerodha/oauth/callback"
+    return nil unless api_name.present?
+    "#{Rails.application.credentials.host_url}/#{api_name}/oauth/callback"
   end
 
   def generate_postback_url
