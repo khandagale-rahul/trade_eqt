@@ -3,7 +3,8 @@ class SettingsController < ApplicationController
 
   def show
     @user = current_user
-    @active_tab = params[:tab].presence_in(%w[profile notification linked_accounts]) || "profile"
+    @active_tab = params[:tab].presence_in(%w[profile notification linked_accounts broker]) || "profile"
+    @api_configurations = current_user.api_configurations if @active_tab == "broker"
   end
 
   def update

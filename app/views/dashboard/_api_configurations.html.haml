@@ -1,7 +1,7 @@
 .d-flex.align-items-center.gap-2.flex-wrap
   - if @api_configurations.empty?
     %i.fas.fa-shield-alt.text-muted
-    = link_to new_api_configuration_path, class: "btn btn-sm btn-outline-secondary" do
+    = link_to settings_path(tab: "broker"), class: "btn btn-sm btn-outline-secondary" do
       %i.bi.bi-plus-lg.me-1
       Add API
   - else
@@ -17,5 +17,5 @@
         - else
           = button_to oauth_path_for(config), method: :post, class: "btn btn-sm btn-outline-secondary", form: { data: { turbo: false, turbo_confirm: "Re-authorize this configuration?" } } do
             %i.fas.fa-sync
-    = link_to api_configurations_path, class: "btn btn-sm btn-outline-secondary", title: "Manage" do
+    = link_to settings_path(tab: "broker"), class: "btn btn-sm btn-outline-secondary", title: "Manage" do
       %i.fas.fa-cog

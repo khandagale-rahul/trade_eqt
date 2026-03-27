@@ -1,8 +1,8 @@
-- content_for :title, "API Configuration"
+- content_for :title, "Broker Details"
 
 .card
   .card-header.py-2
-    %h3.card-title.mb-0 API Configuration
+    %h3.card-title.mb-0 Broker Details
   .card-body.p-0
     = render @api_configuration
   .card-footer
@@ -15,6 +15,6 @@
           %i.fas.fa-trash
           .d-none.d-md-inline-flex.ms-1 Delete
       .float-end
-        = link_to api_configurations_path, class: "btn btn-sm btn-secondary" do
+        = link_to settings_path(tab: "broker"), class: "btn btn-sm btn-secondary" do
           %i.fas.fa-arrow-left.me-1
           Back

@@ -47,8 +47,9 @@
                       Short
                   %h5.my-1= link_to strategy.name, edit_strategy_path(strategy), class: "text-decoration-none"
                 %p.mb-0.text-muted.small= strategy.description.present? ? truncate(strategy.description, length: 80) : "—"
-                %p.mt-3.mb-0.text-muted.small
-                  = "(Created At: #{strategy.created_at.strftime('%b %d, %Y')})"
+                %p.mt-2.mb-0.text-muted.small
+                  %i.bi.bi-calendar3.me-1
+                  = strategy.created_at.strftime('%b %d, %Y')
               .col-12.col-md-3.d-flex.flex-column.align-items-start.align-items-md-center.justify-content-center
                 = render 'status', strategy: strategy
                 %div.mt-2{"data-controller": "modal", "data-modal-frame-url-value": todays_execution_strategy_path(strategy)}

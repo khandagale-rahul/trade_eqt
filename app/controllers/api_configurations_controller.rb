@@ -19,7 +19,7 @@ class ApiConfigurationsController < ApplicationController
     @api_configuration = current_user.api_configurations.new(api_configuration_params)
 
     if @api_configuration.save
-      redirect_to @api_configuration, notice: "Api configuration was successfully created."
+      redirect_to settings_path(tab: "broker"), notice: "Broker connected successfully."
     else
       render :new, status: :unprocessable_content
     end
@@ -27,7 +27,7 @@ class ApiConfigurationsController < ApplicationController
 
   def update
     if @api_configuration.update(api_configuration_params)
-      redirect_to @api_configuration, notice: "Api configuration was successfully updated.", status: :see_other
+      redirect_to settings_path(tab: "broker"), notice: "Broker configuration updated successfully.", status: :see_other
     else
       render :edit, status: :unprocessable_content
     end
@@ -35,7 +35,7 @@ class ApiConfigurationsController < ApplicationController
 
   def destroy
     @api_configuration.destroy!
-    redirect_to api_configurations_path, notice: "Api configuration was successfully destroyed.", status: :see_other
+    redirect_to settings_path(tab: "broker"), notice: "Broker configuration removed.", status: :see_other
   end
 
   private

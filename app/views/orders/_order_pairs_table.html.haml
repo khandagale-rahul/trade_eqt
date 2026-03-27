@@ -14,10 +14,10 @@
       %col.col-exit
       %col
     %thead
-      %tr.table-bordered
+      %tr.table-bordered.d-none.d-md-table-row
         %th
         %th
-        %th.d-none.d-md-table-cell
+        %th
         %th.text-center.bg-entry.col-group-start-entry.col-group-end-entry{colspan: 4} Entry
         %th.text-center.bg-exit.col-group-start-exit.col-group-end-exit{colspan: 4} Exit
         %th.text-end
@@ -25,11 +25,11 @@
         %th Time
         %th Instrument
         %th.d-none.d-md-table-cell Strategy
-        %th.bg-entry.col-group-start-entry Side
+        %th.bg-entry.col-group-start-entry.d-none.d-md-table-cell Side
         %th.bg-entry.col-group-start-entry-mobile Qty
         %th.bg-entry Avg Price
         %th.bg-entry.col-group-end-entry Status
-        %th.bg-exit.col-group-start-exit Side
+        %th.bg-exit.col-group-start-exit.d-none.d-md-table-cell Side
         %th.bg-exit.col-group-start-exit-mobile Qty
         %th.bg-exit Avg Price
         %th.bg-exit.col-group-end-exit Status
@@ -49,17 +49,17 @@
               - elsif entry_order.strategy
                 %span.simulation-indicator.me-2
               = entry_order.strategy&.name || "-"
-          %td.bg-entry.col-group-start-entry= transaction_type_badge(entry_order)
+          %td.bg-entry.col-group-start-entry.d-none.d-md-table-cell= transaction_type_badge(entry_order)
           %td.bg-entry.col-group-start-entry-mobile= quantity_display(entry_order)
           %td.bg-entry= price_display(entry_order.average_price)
           %td.bg-entry.col-group-end-entry= render "orders/status_badge", status: entry_order.status
           - if exit_order
-            %td.bg-exit.col-group-start-exit= transaction_type_badge(exit_order)
+            %td.bg-exit.col-group-start-exit.d-none.d-md-table-cell= transaction_type_badge(exit_order)
             %td.bg-exit.col-group-start-exit-mobile= quantity_display(exit_order)
             %td.bg-exit= price_display(exit_order.average_price)
             %td.bg-exit.col-group-end-exit= render "orders/status_badge", status: exit_order.status
           - else
-            %td.bg-exit.col-group-start-exit -
+            %td.bg-exit.col-group-start-exit.d-none.d-md-table-cell -
             %td.bg-exit.col-group-start-exit-mobile -
             %td.bg-exit -
             %td.bg-exit.col-group-end-exit -

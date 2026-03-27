@@ -3,8 +3,8 @@
 .card
   .card-header.py-2
     %h3.card-title
-      %i.bi.bi-receipt.me-2
-      Orders
+      %i.bi.bi-activity.me-2
+      Order Book
   .card-body
     .page-tabs
       = link_to orders_path(tab: "today"), class: "page-tab #{'active' if @active_tab == 'today'}" do
@@ -31,10 +31,12 @@
       .tab-panel.active
         - if @orders.empty?
           .text-center.text-muted.py-5
+            %i.bi.bi-activity.fs-1.d-block.mb-3.opacity-25
             - if @active_tab == "today"
-              %p No orders placed today.
+              %p.mb-0 No orders today
+              %p.small Strategies will place orders automatically during market hours.
             - else
-              %p No historical orders found.
+              %p.mb-0 No historical orders found for the selected filter.
         - else
           = render "order_pairs_table", orders: @orders
           - if @active_tab == "history" && @pagy

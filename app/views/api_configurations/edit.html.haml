@@ -1,6 +1,7 @@
-- content_for :title, "Edit API Configuration"
+- content_for :title, "Edit Broker Configuration"
 
-.card
-  .card-header.py-2
-    %h3.card-title.mb-0 Edit API Configuration
-  = render "form", api_configuration: @api_configuration
+= turbo_frame_tag "api_configuration_modal_edit_#{@api_configuration.id}" do
+  .modal-header
+    %h5.modal-title Edit Broker Configuration
+    %button.btn-close{"aria-label" => "Close", "data-action" => "modal#close", type: "button"}
+  = render "modal_form", api_configuration: @api_configuration

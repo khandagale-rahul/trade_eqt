@@ -1,8 +1,24 @@
-= render @notification
+- content_for :title, "Notification"
 
-%div
-  = link_to "Edit this notification", edit_notification_path(@notification)
-  |
-  = link_to "Back to notifications", notifications_path
+.d-flex.justify-content-between.align-items-center.mb-3
+  = link_to notifications_path, class: "btn btn-sm btn-outline-secondary" do
+    %i.bi.bi-arrow-left.me-1
+    Back
 
-  = button_to "Destroy this notification", @notification, method: :delete
+.card.bg-body-tertiary
+  .card-body.py-3.px-4
+    .d-flex.align-items-start.gap-3
+      .flex-shrink-0.mt-1
+        %i.bi.bi-bell.fs-4.text-muted
+      .flex-grow-1
+        %p.mb-2= @notification.message
+        .d-flex.flex-wrap.align-items-center.gap-2
+          %span.badge.text-muted.bg-body.border= @notification.notifiable_type&.humanize
+          %span.text-muted.small
+            %i.bi.bi-clock.me-1
+            = time_ago_in_words(@notification.created_at)
+            ago
+          - if @notification.pending?
+            %span.badge.bg-warning.text-dark New
+          - else
+            %span.badge.bg-secondary Sent

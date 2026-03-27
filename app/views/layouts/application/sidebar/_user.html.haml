@@ -1,4 +1,5 @@
 %ul#navigation.nav.sidebar-menu.flex-column{"aria-label" => "Main navigation", "data-accordion" => "false", "data-lte-toggle" => "treeview", role: "navigation"}
+  %li.nav-header Market
   %li.nav-item
     = nav_link(root_path, class: "nav-link") do
       %i.nav-icon.bi.bi-speedometer
@@ -11,28 +12,31 @@
     = nav_link(screeners_path, class: 'nav-link') do
       %i.nav-icon.bi.bi-funnel
       %p Screener
-  %hr{style: "color: #c2c7d0;"}
+  %li.nav-header Trading
   %li.nav-item
     = nav_link(strategies_path, class: 'nav-link') do
       %i.nav-icon.bi.bi-lightbulb
       %p Strategy
   %li.nav-item
     = nav_link(orders_path, class: 'nav-link') do
-      %i.nav-icon.bi.bi-receipt
+      %i.nav-icon.bi.bi-activity
       %p Orders
-  %hr{style: "color: #c2c7d0;"}
+  %li.nav-header Account
+  %li.nav-item
+    = nav_link(notifications_path, class: 'nav-link') do
+      %i.nav-icon.bi.bi-bell
+      %p.d-flex.align-items-center
+        Notifications
+        - pending_count = current_user.notifications.today.count
+        - if pending_count > 0
+          %span.badge.bg-warning.text-black.ms-1= pending_count
   %li.nav-item
     = nav_link(docs_indicators_path, target: "_blank", class: 'nav-link') do
       %i.nav-icon.bi.bi-journal-code
       %p.d-flex
         Indicator Docs
         %i.nav-icon.bi.bi-box-arrow-up-right.ms-1
-  %hr{style: "color: #c2c7d0;"}
   %li.nav-item.mt-auto
     = nav_link(settings_path, class: 'nav-link') do
       %i.nav-icon.bi.bi-gear
       %p Settings
-  %li.nav-item.mt-auto
-    = nav_link(api_configurations_path, class: 'nav-link') do
-      %i.nav-icon.bi.bi-key
-      %p API Config

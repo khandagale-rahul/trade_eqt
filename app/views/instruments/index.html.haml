@@ -1,18 +1,14 @@
 - content_for :title, "Stocks"
 
-.row.mb-2
-  .col-12
-    %h3 Stocks
-
-.d-flex.flex-column.flex-md-row.justify-content-between.align-items-md-center.gap-2
-  .mb-2.mb-md-4
+.d-flex.flex-column.flex-md-row.justify-content-between.align-items-md-center.gap-2.mb-4
+  .mb-2.mb-md-0
     = search_form_for @q, url: instruments_path, method: :get, class: "d-flex align-items-center gap-2 w-100 w-md-auto" do |f|
       .d-flex.gap-2.flex-wrap
         = f.search_field :name_cont, class: "form-control form-control-sm", placeholder: "Search by name or symbol...", style: "min-width: 300px; flex: 1;"
         .d-flex.gap-2
           = f.submit "Search", class: "btn btn-sm btn-primary"
-          = link_to "Reset", instruments_path, class: "btn btn-sm btn-warning"
-  .mb-2.mb-md-4
+          = link_to "Reset", instruments_path, class: "btn btn-sm btn-outline-secondary"
+  .mb-2.mb-md-0
     .d-flex.align-items-center.gap-2.flex-wrap
       %small.text-muted Show
       - per_page_options = [10, 25, 50, 100, 500]
@@ -27,7 +23,6 @@
   %table.table.table-hover.align-middle{"data-sortable-table-target": "table"}
     %thead.sticky-top.bg-body
       %tr
-        %th.d-none.d-md-table-cell{"data-sort-disable": true} No.
         %th Name
         %th.d-none.d-sm-table-cell Symbol
         %th.d-none.d-md-table-cell Open
@@ -37,32 +32,26 @@
         %th.d-none.d-sm-table-cell Change
         %th %
         %th.d-none.d-md-table-cell Exchange
+        %th{"data-sort-disable": true}
     %tbody.table-group-divider
       - if @instruments.any?
-        - @instruments.each.with_index(@pagy.offset) do |instrument, index|
+        - @instruments.each.with_index(@pagy.offset) do |instrument|
           - candles = @candle_data.dig(instrument.id, "day") rescue nil
           - last_candle = candles[0] rescue nil
           - ltp = @instrument_ltp_mapping&.dig(instrument.id)
           - prev_close = candles&.dig(1, "close")
+          - change = nil
+          - change_pct = nil
+          - row_class = nil
           - if ltp && prev_close && prev_close != 0
             - change = ltp.to_f - prev_close.to_f
             - change_pct = (change / prev_close.to_f) * 100
-            - css_class = change >= 0 ? "text-success" : "text-danger"
-          %tr
-            %td.d-none.d-md-table-cell= index + 1
+            - row_class = change >= 0 ? "table-success" : "table-danger"
+          %tr{class: row_class}
             %td
-              .d-flex.justify-content-between.align-items-center
-                .text-truncate{style: "max-width: 140px;"}
-                  %span.d-md-none.small= instrument.symbol
-                  %span.d-none.d-md-inline= instrument.name
-                %div{"data-controller": "dropdown"}
-                  %button.btn.btn-sm.btn-info.p-0{"data-action": "click->dropdown#toggle"}
-                    %i.bi.bi-three-dots-vertical
-                  %ul.dropdown-menu.dropdown-menu-end{"data-dropdown-target": "menu"}
-                    %li
-                      = link_to instrument_path(instrument), class: "dropdown-item" do
-                        %i.bi.bi-bar-chart-fill.me-2
-                        Chart
+              .text-truncate{style: "max-width: 160px;"}
+                %span.d-md-none.small= instrument.symbol
+                %span.d-none.d-md-inline= instrument.name
             %td.d-none.d-sm-table-cell
               = instrument.symbol
             %td.d-none.d-md-table-cell
@@ -77,16 +66,17 @@
             %td= @instrument_ltp_mapping[instrument.id]
             %td.d-none.d-sm-table-cell
               - if change
-                %span{class: css_class}
-                  = "#{change >= 0 ? '+' : ''}#{'%.2f' % change}"
+                = "#{change >= 0 ? '+' : ''}#{'%.2f' % change}"
             %td
               - if change_pct
-                %span{class: css_class}
-                  = "#{'%.2f' % change_pct}%"
+                = "#{'%.2f' % change_pct}%"
             %td.d-none.d-md-table-cell= instrument.exchange.upcase
+            %td
+              = link_to instrument_path(instrument), class: "btn btn-sm btn-outline-secondary", title: "View Chart" do
+                %i.bi.bi-bar-chart-fill
       - else
         %tr
-          %td.text-center{colspan: 10}
+          %td.text-center{colspan: 11}
             %em No instruments found
 %hr
 .d-flex.justify-content-center.mt-3

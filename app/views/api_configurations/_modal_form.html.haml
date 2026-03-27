@@ -1,0 +1,37 @@
+= form_with(model: api_configuration) do |form|
+  .modal-body
+    - if api_configuration.errors.any?
+      .alert.alert-danger
+        %ul.mb-0
+          - api_configuration.errors.each do |error|
+            %li= error.full_message
+
+    .mb-3
+      = form.label :api_name, "Select Broker", class: "form-label"
+      = form.select :api_name, ApiConfiguration.api_names.keys.map { |name| [name.humanize, name] }, { prompt: "--- Select Broker ---" }, { class: "form-select" }
+
+    .mb-3
+      %label.form-label Redirect URL
+      .input-group
+        %input.form-control.form-control-sm{type: "text", value: api_configuration.generate_redirect_url, readonly: true}
+        - if api_configuration.persisted?
+          %button.btn.btn-outline-secondary.btn-sm{type: "button", onclick: "navigator.clipboard.writeText('#{api_configuration.generate_redirect_url}')"}
+            %i.bi.bi-clipboard
+
+    .mb-3
+      = form.label :api_key, "API Key", class: "form-label"
+      .input-group{data: {controller: "password-toggle"}}
+        = form.password_field :api_key, required: true, autofocus: true, autocomplete: "username", placeholder: "Enter your API key", class: "form-control", value: api_configuration.api_key, data: {password_toggle_target: "field"}
+        %button.btn.btn-outline-secondary{type: "button", data: {action: "password-toggle#toggle"}}
+          %i.bi.bi-eye{data: {password_toggle_target: "icon"}}
+
+    .mb-3
+      = form.label :api_secret, "API Secret", class: "form-label"
+      .input-group{data: {controller: "password-toggle"}}
+        = form.password_field :api_secret, required: true, autocomplete: "current-password", placeholder: "Enter your API secret", class: "form-control", value: api_configuration.api_secret, data: {password_toggle_target: "field"}
+        %button.btn.btn-outline-secondary{type: "button", data: {action: "password-toggle#toggle"}}
+          %i.bi.bi-eye{data: {password_toggle_target: "icon"}}
+
+  .modal-footer
+    = form.submit "Save", class: "btn btn-primary"
+    %button.btn.btn-secondary{"data-action": "modal#close", type: "button"} Cancel

@@ -1,0 +1,60 @@
+/ New API configuration modal
+%div{"data-controller" => "modal", "data-modal-frame-url-value" => new_api_configuration_path}
+  .d-flex.justify-content-between.align-items-center.py-3
+    %h5.mb-0 Broker Connections
+    %button.btn.btn-sm.btn-primary{"data-action" => "modal#open", type: "button"}
+      %i.fas.fa-plus.me-1
+      Connect Broker
+
+  %dialog.modal-dialog{"data-modal-target" => "dialog", "data-action" => "click->modal#clickOutside"}
+    .modal-content
+      %turbo-frame#api_configuration_modal{"data-modal-target" => "frame"}
+        .text-center.py-4
+          .spinner-border.text-secondary{role: "status"}
+            %span.visually-hidden Loading...
+
+  - if @api_configurations.empty?
+    .text-center.py-5
+      %i.bi.bi-key.fs-1.text-muted.d-block.mb-3
+      %p.text-muted.mb-0 No broker connected
+      %p.text-muted.small Connect your broker API to start placing orders.
+      %button.btn.btn-sm.btn-primary.mt-2{"data-action" => "modal#open", type: "button"}
+        %i.fas.fa-plus.me-1
+        Connect Broker
+  - else
+    .d-flex.flex-column.gap-2
+      .row
+        - @api_configurations.each do |api_configuration|
+          .col-12.col-md-4
+            %div{"data-controller" => "modal", "data-modal-frame-url-value" => edit_api_configuration_path(api_configuration)}
+              .card.bg-body-tertiary
+                .card-body.py-2.px-3
+                  .d-flex.align-items-center.gap-2.mb-2
+                    %i.fas.fa-shield-alt{class: api_configuration.requires_reauthorization? ? 'text-danger' : 'text-success'}
+                    %button.fw-semibold.btn.btn-link.p-0.text-decoration-none{"data-action" => "modal#open", type: "button"}
+                      = api_configuration.api_name&.humanize
+                    %span.badge{class: api_configuration.oauth_status_badge_class}= api_configuration.requires_reauthorization? ? "Unauthorized" : "Authorized"
+                  %p.text-muted.small.mb-2
+                    Updated
+                    = time_ago_in_words(api_configuration.updated_at)
+                    ago
+                  .d-flex.gap-2.flex-wrap
+                    - if api_configuration.requires_reauthorization?
+                      = button_to oauth_path_for(api_configuration), method: :post, class: "btn btn-success btn-sm", form: { data: { turbo: false } } do
+                        %i.fas.fa-link.me-1
+                        Authorize
+                    - else
+                      = button_to oauth_path_for(api_configuration), method: :post, class: "btn btn-sm btn-outline-secondary", form: { data: { turbo: false, turbo_confirm: "Re-authorize this configuration?" } } do
+                        %i.fas.fa-sync.me-1
+                        Re-authorize
+                    %button.btn.btn-sm.btn-outline-secondary{"data-action" => "modal#open", type: "button", title: "Edit"}
+                      %i.fas.fa-edit
+                    = link_to api_configuration, data: { turbo_method: :delete, turbo_confirm: "Are you sure?" }, class: "btn btn-sm btn-outline-danger" do
+                      %i.fas.fa-trash
+
+              %dialog.modal-dialog{"data-modal-target" => "dialog", "data-action" => "click->modal#clickOutside"}
+                .modal-content
+                  %turbo-frame{"id" => "api_configuration_modal_edit_#{api_configuration.id}", "data-modal-target" => "frame"}
+                    .text-center.py-4
+                      .spinner-border.text-secondary{role: "status"}
+                        %span.visually-hidden Loading...

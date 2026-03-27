@@ -28,7 +28,7 @@ Rails.application.routes.draw do
   # get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
   # get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
 
-  resources :api_configurations
+  resources :api_configurations, except: [ :index, :show ]
   resources :instruments, only: [ :index, :show ] do
     member { get :chart }
     resources :historical_candles

@@ -15,37 +15,39 @@
     %p.text-muted.mb-0 No screeners found.
 - else
   .row.g-3
-    - @screeners.each.with_index do |screener, index|
-      .col-12.d-flex.align-items-start.gap-3
-        %span.d-none.d-md-flex.align-items-center.justify-content-center.rounded-circle.bg-info.text-black.fw-bold.mt-4{ style: "width: 28px; height: 28px; min-width: 28px; font-size: 0.8rem;" }
-          = index + 1
-        .card.bg-body-tertiary.flex-grow-1
+    - @screeners.each do |screener|
+      .col-12
+        .card.bg-body-tertiary
           .card-body.pb-2
             .row.g-0
-              .col-12.col-md-3.pb-2.pb-md-0.mb-2.mb-md-0.border-md-0
+              .col-12.col-md-3.pb-2.pb-md-0.mb-2.mb-md-0
                 %h5.mb-1= link_to screener.name, edit_screener_path(screener), class: "text-decoration-none"
                 %p.mb-0.text-muted.small
-                  Created:
+                  %i.bi.bi-calendar3.me-1
                   = screener.created_at.strftime("%b %d, %Y")
-              .col-12.col-md-3.pb-2.pb-md-0.mb-2.mb-md-0.d-none.d-md-inline-flex.d-flex.align-items-md-center
+              .col-12.col-md-3.pb-2.pb-md-0.mb-2.mb-md-0.d-none.d-md-flex.align-items-center
                 - if screener.description.present?
                   %p.mb-0.small= truncate(screener.description, length: 80)
                 - else
                   %p.mb-0.text-muted.small.fst-italic No description
-              .col-12.col-md-3.pb-2.pb-md-0.mb-2.mb-md-0.border-md-0.d-flex.flex-column.align-items-md-center.justify-content-md-center
+              .col-12.col-md-3.pb-2.pb-md-0.mb-2.mb-md-0.d-flex.flex-column.justify-content-center.gap-1
                 - if screener.rule_execution
-                  %p.mb-1.small
-                    Stocks matched:
-                    %strong= screener.rule_execution.instruments.size
-                  %p.mb-0.text-muted.small
-                    Scanned in:
-                    = human_duration(screener.rule_execution.execution_time_in_seconds, precision: 2)
-                  %p.mb-0.text-muted.small
-                    Scanned at:
+                  .d-flex.flex-wrap.gap-1
+                    - matched = screener.rule_execution.instruments.size
+                    %span.badge{class: matched > 0 ? "bg-success" : "bg-secondary"}
+                      %i.bi.bi-check2-circle.me-1
+                      = "#{matched} stocks matched"
+                    %span.badge.bg-body-tertiary.text-muted.border
+                      %i.bi.bi-clock.me-1
+                      = human_duration(screener.rule_execution.execution_time_in_seconds, precision: 2)
+                  %p.mb-0.text-muted.small.mt-1
+                    %i.bi.bi-calendar-check.me-1
                     = screener.rule_execution.created_at.strftime("%b %d, %Y")
                 - else
-                  %p.mb-0.text-muted.small No scan results yet
-              .col-12.col-md-3.d-flex.flex-row.flex-wrap.align-items-md-center.justify-content-start.justify-content-end.justify-content-md-center.gap-2.pt-1.pt-md-0
+                  %p.mb-0.text-muted.small.fst-italic
+                    %i.bi.bi-hourglass.me-1
+                    Not scanned yet — run a scan to see matching stocks
+              .col-12.col-md-3.d-flex.flex-row.flex-wrap.align-items-center.justify-content-start.justify-content-md-end.gap-2.pt-1.pt-md-0
                 = link_to screener, data: { turbo_method: :delete, turbo_confirm: "Are you sure?" }, class: "btn btn-sm btn-danger" do
                   %i.fas.fa-trash.me-1
                   Delete

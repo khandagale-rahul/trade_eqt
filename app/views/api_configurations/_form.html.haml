@@ -36,5 +36,5 @@
     .d-flex.justify-content-between.align-items-center
       .d-flex.gap-2
         = form.submit "Submit", class: "btn btn-primary"
-        = link_to api_configurations_path, class: "btn btn-secondary" do
+        = link_to settings_path(tab: "broker"), class: "btn btn-secondary" do
           Cancel

@@ -1,11 +1,34 @@
 - content_for :title, "Notifications"
 
-%h1 Notifications
+.d-flex.justify-content-between.align-items-center.mb-3
+  %h3.mb-0
+    %i.bi.bi-bell.me-2
+    Notifications
+    - if @notifications.any?
+      %span.badge.bg-secondary.ms-1= @notifications.size
 
-%div{id: "notifications"}
-  - @notifications.each do |notification|
-    = render notification
-    %p
-      = link_to "Show this notification", notification
-
-= link_to "New notification", new_notification_path
+- if @notifications.empty?
+  .text-center.py-5
+    %i.bi.bi-bell-slash.fs-1.text-muted.d-block.mb-3
+    %p.text-muted.mb-0 No notifications yet
+    %p.text-muted.small Your trade alerts and system messages will appear here.
+- else
+  .d-flex.flex-column.gap-2
+    - @notifications.each do |notification|
+      .card.bg-body-tertiary
+        .card-body.py-2.px-3
+          .d-flex.align-items-start.gap-3
+            .flex-shrink-0.mt-1
+              %i.bi.bi-bell.fs-5.text-muted
+            .flex-grow-1
+              %p.mb-1= notification.message
+              .d-flex.flex-wrap.align-items-center.gap-2
+                %span.badge.text-muted.bg-body.border= notification.notifiable_type&.humanize
+                %span.text-muted.small
+                  %i.bi.bi-clock.me-1
+                  = time_ago_in_words(notification.created_at)
+                  ago
+                - if notification.pending?
+                  %span.badge.bg-warning.text-dark New
+                - else
+                  %span.badge.bg-secondary Sent
