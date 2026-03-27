@@ -558,6 +558,100 @@ RSpec.describe Order, type: :model do
       end
     end
 
+    describe "residual exit job scheduling on SL completion" do
+      let(:user) { create(:user) }
+      let(:api_config) { create(:api_configuration, user: user) }
+      let(:instrument) { create(:instrument, :tradeable) }
+      let(:strategy) do
+        create(:strategy, :custom, :live,
+               user: user,
+               api_configuration: api_config,
+               stop_loss_enabled: true,
+               stop_loss_percentage: 2.0)
+      end
+      let(:execution) { create(:strategies_execution, strategy: strategy) }
+      let(:entry_order) do
+        create(:order, :completed,
+               user: user,
+               api_configuration: api_config,
+               strategy: strategy,
+               strategies_execution: execution,
+               instrument: instrument,
+               transaction_type: "buy",
+               quantity: 10,
+               filled_quantity: 10,
+               average_price: 200.0)
+      end
+      let(:sl_order) do
+        create(:order, :placed, :sell,
+               user: user,
+               api_configuration: api_config,
+               strategy: strategy,
+               strategies_execution: execution,
+               instrument: instrument,
+               stop_loss: true,
+               quantity: 7,
+               filled_quantity: 0,
+               parent_order: entry_order)
+      end
+
+      it "enqueues PlaceResidualExitJob when a live SL exit completes" do
+        expect(Orders::PlaceResidualExitJob).to receive(:perform_async).with(sl_order.id)
+
+        sl_order.update!(status: "completed", filled_quantity: 7, average_price: 196.0, status_changed_at: Time.current)
+      end
+
+      it "does not enqueue when the exit is not an SL order" do
+        non_sl_exit = create(:order, :placed, :sell,
+                             user: user,
+                             api_configuration: api_config,
+                             strategy: strategy,
+                             strategies_execution: execution,
+                             instrument: instrument,
+                             stop_loss: false,
+                             quantity: 7,
+                             filled_quantity: 0,
+                             parent_order: entry_order)
+
+        expect(Orders::PlaceResidualExitJob).not_to receive(:perform_async)
+
+        non_sl_exit.update!(status: "completed", filled_quantity: 7, average_price: 196.0, status_changed_at: Time.current)
+      end
+
+      it "does not enqueue when strategy is simulation" do
+        sim_strategy = create(:strategy, :custom, :simulation,
+                              user: user,
+                              api_configuration: api_config,
+                              stop_loss_enabled: true,
+                              stop_loss_percentage: 2.0)
+        sim_execution = create(:strategies_execution, strategy: sim_strategy)
+        sim_entry = create(:order, :completed,
+                           user: user,
+                           api_configuration: api_config,
+                           strategy: sim_strategy,
+                           strategies_execution: sim_execution,
+                           instrument: instrument,
+                           transaction_type: "buy",
+                           quantity: 10,
+                           filled_quantity: 10,
+                           average_price: 200.0)
+        sim_sl = create(:order, :placed, :sell,
+                        user: user,
+                        api_configuration: api_config,
+                        strategy: sim_strategy,
+                        strategies_execution: sim_execution,
+                        instrument: instrument,
+                        stop_loss: true,
+                        quantity: 7,
+                        filled_quantity: 0,
+                        parent_order: sim_entry)
+
+        expect(Orders::PlaceResidualExitJob).not_to receive(:perform_async)
+
+        sim_sl.update!(status: "completed", filled_quantity: 7, average_price: 196.0, status_changed_at: Time.current)
+      end
+    end
+
     describe "cancel orphaned SL on entry cancellation" do
       let(:user) { create(:user) }
       let(:api_config) { create(:api_configuration, user: user) }

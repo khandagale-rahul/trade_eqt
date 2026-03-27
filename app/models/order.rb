@@ -42,6 +42,8 @@ class Order < ApplicationRecord
                if: -> { saved_change_to_status? && completed? && exit_order? }
   after_commit :cancel_orphaned_sl_if_entry_cancelled, on: :update,
                if: -> { saved_change_to_status? && cancelled? && entry_order? }
+  after_commit :trigger_residual_exit_if_needed, on: :update,
+               if: -> { saved_change_to_status? && completed? && exit_order? && stop_loss? }
 
   def pending?         = status == "pending"
   def placed?          = status == "placed"
@@ -119,6 +121,12 @@ class Order < ApplicationRecord
     return unless strategy&.active_mode?
 
     Orders::CancelParentEntryJob.perform_async(id)
+  end
+
+  def trigger_residual_exit_if_needed
+    return unless strategy&.live?
+
+    Orders::PlaceResidualExitJob.perform_async(id)
   end
 
   def cancel_orphaned_sl_if_entry_cancelled

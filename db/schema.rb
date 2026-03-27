@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_03_23_143216) do
+ActiveRecord::Schema[8.1].define(version: 2026_03_27_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -179,7 +179,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_23_143216) do
     t.index ["rule_executions_instrument_id"], name: "index_orders_on_rule_executions_instrument_id"
     t.index ["status"], name: "index_orders_on_status"
     t.index ["stop_loss"], name: "index_orders_stop_loss_true", where: "(stop_loss = true)"
-    t.index ["strategies_execution_id", "instrument_id", "transaction_type"], name: "index_orders_on_execution_instrument_transaction", unique: true, where: "((strategies_execution_id IS NOT NULL) AND ((status)::text <> ALL (ARRAY[('cancelled'::character varying)::text, ('rejected'::character varying)::text])))"
+    t.index ["strategies_execution_id", "instrument_id", "transaction_type", "stop_loss"], name: "index_orders_on_execution_instrument_transaction", unique: true, where: "((strategies_execution_id IS NOT NULL) AND ((status)::text <> ALL ((ARRAY['cancelled'::character varying, 'rejected'::character varying])::text[])))"
     t.index ["strategies_execution_id"], name: "index_orders_on_strategies_execution_id"
     t.index ["strategy_id", "status"], name: "index_orders_on_strategy_id_and_status"
     t.index ["strategy_id"], name: "index_orders_on_strategy_id"
