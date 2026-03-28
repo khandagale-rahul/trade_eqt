@@ -109,6 +109,13 @@ module Orders
         status_changed_at: Time.current,
         placed_at: Time.current
       )
+      Orders::OrderLogger.log(
+        order:      @order,
+        event_type: "order_placed",
+        source:     "Orders::PlaceService",
+        message:    "Order accepted by broker — #{@order.transaction_type.upcase} #{@order.quantity} #{@order.instrument.symbol}",
+        data:       { broker_order_id: result[:order_id] }
+      )
     end
 
     def handle_failure(result)
@@ -117,6 +124,13 @@ module Orders
         status_message: result[:message],
         broker_response: result[:raw_response],
         status_changed_at: Time.current
+      )
+      Orders::OrderLogger.log(
+        order:      @order,
+        event_type: "placement_failed",
+        source:     "Orders::PlaceService",
+        message:    "Order rejected by broker — #{result[:message]}",
+        error:      { message: result[:message] }
       )
       dispatch_notification(:rejected)
       raise PlacementError, result[:message]
@@ -144,6 +158,14 @@ module Orders
 
       logger.warn("[Orders::PlaceService] Reconciliation #{action} | #{details}")
       ExceptionNotifier.notify_message("Order reconciliation: #{action}", level: :warning, extra: { order_id: @order.id, tag: @order.tag, broker_order_id: broker_order_id })
+
+      Orders::OrderLogger.log(
+        order:      @order,
+        event_type: "order_reconciled",
+        source:     "Orders::PlaceService",
+        message:    "Placement reconciliation: #{action}",
+        data:       { action: action, broker_order_id: broker_order_id }.compact
+      )
     end
 
     def dispatch_notification(event)

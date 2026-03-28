@@ -23,10 +23,6 @@ Rails.application.config.filter_parameters += [
   :otp, :ssn, :cvv, :cvc,
   :phone_number, :phone, :mobile,
 
-  # Trading and financial data
-  :quantity, :price, :amount, :value,
-  :position, :holding,
-
   # Generic patterns (case-insensitive regex)
   /authorization/i,
   /bearer/i,

@@ -45,7 +45,9 @@ Rails.application.routes.draw do
       get :instruments
     end
   end
-  resources :orders, only: [ :index ]
+  resources :orders, only: [ :index ] do
+    member { get :log }
+  end
   resources :notifications
 
   namespace :admin do

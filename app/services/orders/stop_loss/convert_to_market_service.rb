@@ -26,6 +26,15 @@ module Orders
         update_attrs[:quantity] = @quantity if quantity_adjustment?
         @order.update!(update_attrs)
         @order.increment!(:modify_count) if on_exchange?
+
+        Orders::OrderLogger.log(
+          order:      @order,
+          event_type: "sl_converted_to_market",
+          source:     "Orders::StopLoss::ConvertToMarketService",
+          message:    "SL order converted to MARKET (exit rule matched)",
+          data:       { quantity: @order.quantity }
+        )
+
         @order
       end
 

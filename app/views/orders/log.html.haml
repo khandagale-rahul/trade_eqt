@@ -1,0 +1,38 @@
+%turbo-frame#order-log-frame
+  .order-log-drawer-inner
+    .order-log-header
+      .order-log-title
+        %i.bi.bi-journal-text.me-2
+        Order Log
+        %small.text-muted.fw-normal.ms-2= "#{@entry_order.instrument.symbol} · #{@entry_order.created_at.strftime('%d %b %Y')}"
+      %button.btn-close{"aria-label" => "Close", data: { action: "drawer#close" }, type: "button"}
+
+    - if @events.empty?
+      .order-log-empty
+        %i.bi.bi-journal-x.fs-2.d-block.mb-2.opacity-25
+        %p.mb-0.text-muted No log entries yet.
+        %p.small.text-muted Events are recorded for live orders only.
+    - else
+      .order-log-timeline
+        - @events.each do |event|
+          .order-log-event{class: "event-#{event.event_type.tr('_', '-')}"}
+            .event-dot{class: event_dot_class(event.event_type)}
+            .event-body
+              .event-header
+                %span.event-type-label= event_type_label(event.event_type)
+                = order_role_badge(event)
+                %span.event-time.text-muted= event.occurred_at&.strftime("%H:%M:%S")
+              %p.event-message= event.message
+              - if event.status.present?
+                %span.badge.event-status{class: order_status_badge_class(event.status)}= event.status
+              - if event.data.present?
+                .event-data
+                  - event.data.each do |key, value|
+                    - next if value.nil?
+                    .event-data-row
+                      %span.event-data-key= key.to_s.humanize
+                      %span.event-data-value= value
+              - if event.error.present?
+                .event-error
+                  %i.bi.bi-exclamation-triangle-fill.me-1
+                  = event.error["message"] || event.error[:message]

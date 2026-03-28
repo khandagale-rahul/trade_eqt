@@ -67,6 +67,22 @@ module Orders
       attrs[:broker_response] = order.broker_response.merge(last_postback: @params.to_h)
 
       order.update!(attrs)
+
+      Orders::OrderLogger.log(
+        order:      order,
+        event_type: "broker_postback",
+        source:     "Orders::PostbackHandler",
+        message:    "Broker update: #{previous_status} → #{new_status}",
+        data:       {
+          from_status:       previous_status,
+          to_status:         new_status,
+          filled_quantity:   attrs[:filled_quantity],
+          pending_quantity:  attrs[:pending_quantity],
+          average_price:     attrs[:average_price],
+          status_message:    attrs[:status_message],
+          exchange_order_id: attrs[:exchange_order_id]
+        }
+      )
     end
 
     def sync_trades_if_filled(order, previous_filled_quantity)

@@ -79,7 +79,22 @@ module Orders
         end
       end
 
-      order.previously_new_record? ? order : nil
+      if order.previously_new_record?
+        Orders::OrderLogger.log(
+          order:      order,
+          event_type: "order_created",
+          source:     "Orders::EntryOrderCreator",
+          message:    "Entry order created — #{order.transaction_type.upcase} #{order.quantity} #{instrument.symbol}",
+          data:       {
+            order_type:    order.order_type,
+            quantity:      order.quantity,
+            price:         order.price,
+            trigger_price: order.trigger_price,
+            ltp:           ltp
+          }
+        )
+        order
+      end
     rescue ActiveRecord::RecordNotUnique
       nil
     rescue => e

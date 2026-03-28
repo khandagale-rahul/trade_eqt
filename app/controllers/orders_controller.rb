@@ -2,6 +2,20 @@ class OrdersController < ApplicationController
   require_non_admin
   include Pagy::Backend
 
+  def log
+    order = current_user.orders.find(params[:id])
+
+    # Always resolve to the root entry order so the full trade story is shown
+    # regardless of whether the request came from the entry or exit/SL row.
+    @entry_order = order.parent_order_id.nil? ? order : order.parent_order
+    order_ids    = [ @entry_order.id ] + @entry_order.child_orders.pluck(:id)
+
+    logs    = OrderLog.for_orders(order_ids).to_a
+    @events = logs.flat_map(&:events).sort_by(&:occurred_at)
+
+    render layout: false
+  end
+
   def index
     @active_tab = params[:tab].in?(%w[today history]) ? params[:tab] : "today"
     @active_sub_tab = params[:sub_tab].in?(%w[all live simulation]) ? params[:sub_tab] : "all"

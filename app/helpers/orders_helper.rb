@@ -1,4 +1,75 @@
 module OrdersHelper
+  EVENT_TYPE_LABELS = {
+    "order_created"          => "Order Created",
+    "order_placed"           => "Placed at Broker",
+    "order_reconciled"       => "Reconciled",
+    "placement_failed"       => "Placement Failed",
+    "order_cancelled"        => "Cancellation Sent",
+    "order_modified"         => "Order Modified",
+    "sl_created"             => "SL Created",
+    "sl_placed"              => "SL Placed",
+    "sl_converted_to_market" => "SL → Market",
+    "broker_postback"        => "Broker Update",
+    "trades_synced"          => "Trades Synced",
+    "charges_synced"         => "Charges Synced",
+    "error"                  => "Error"
+  }.freeze
+
+  EVENT_DOT_CLASSES = {
+    "order_created"          => "dot-info",
+    "order_placed"           => "dot-primary",
+    "order_reconciled"       => "dot-warning",
+    "placement_failed"       => "dot-danger",
+    "order_cancelled"        => "dot-dark",
+    "order_modified"         => "dot-warning",
+    "sl_created"             => "dot-secondary",
+    "sl_placed"              => "dot-secondary",
+    "sl_converted_to_market" => "dot-warning",
+    "broker_postback"        => "dot-primary",
+    "trades_synced"          => "dot-success",
+    "charges_synced"         => "dot-success",
+    "error"                  => "dot-danger"
+  }.freeze
+
+  ORDER_ROLE_BADGE_CLASSES = {
+    "entry" => "bg-primary",
+    "sl"    => "bg-warning text-dark",
+    "exit"  => "bg-danger"
+  }.freeze
+
+  def event_type_label(event_type)
+    EVENT_TYPE_LABELS[event_type] || event_type.humanize
+  end
+
+  def event_dot_class(event_type)
+    EVENT_DOT_CLASSES[event_type] || "dot-secondary"
+  end
+
+  def order_role_badge(event)
+    role = event.order_log&.order_role
+    return "".html_safe if role.blank?
+
+    css = ORDER_ROLE_BADGE_CLASSES[role] || "bg-secondary"
+    tag.span(role.upcase, class: "badge #{css} ms-1", style: "font-size:0.65em")
+  end
+
+  def order_log_button(entry_order)
+    log_url = log_order_path(entry_order)
+    tag.div(data: { controller: "drawer", drawer_url_value: log_url }) do
+      button = tag.button(class: "btn btn-link p-0 text-muted", type: "button",
+                          title: "View Order Log", data: { action: "drawer#open" }) do
+        tag.i(class: "bi bi-journal-text")
+      end
+
+      drawer = tag.dialog(class: "order-log-drawer",
+                          data: { drawer_target: "dialog", action: "click->drawer#clickOutside" }) do
+        tag.turbo_frame(id: "order-log-frame", data: { drawer_target: "frame" })
+      end
+
+      button + drawer
+    end
+  end
+
   STATUS_BADGE_CLASSES = {
     "pending" => "bg-secondary",
     "placed" => "bg-primary",

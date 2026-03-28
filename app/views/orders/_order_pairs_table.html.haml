@@ -52,12 +52,20 @@
           %td.bg-entry.col-group-start-entry.d-none.d-md-table-cell= transaction_type_badge(entry_order)
           %td.bg-entry.col-group-start-entry-mobile= quantity_display(entry_order)
           %td.bg-entry= price_display(entry_order.average_price)
-          %td.bg-entry.col-group-end-entry= render "orders/status_badge", status: entry_order.status
+          %td.bg-entry.col-group-end-entry
+            .d-flex.gap-1
+              = render "orders/status_badge", status: entry_order.status
+              - if entry_order.strategy&.live?
+                = order_log_button(entry_order)
           - if exit_order
             %td.bg-exit.col-group-start-exit.d-none.d-md-table-cell= transaction_type_badge(exit_order)
             %td.bg-exit.col-group-start-exit-mobile= quantity_display(exit_order)
             %td.bg-exit= price_display(exit_order.average_price)
-            %td.bg-exit.col-group-end-exit= render "orders/status_badge", status: exit_order.status
+            %td.bg-exit.col-group-end-exit
+              .d-flex.gap-1
+                = render "orders/status_badge", status: exit_order.status
+                - if entry_order.strategy&.live?
+                  = order_log_button(exit_order)
           - else
             %td.bg-exit.col-group-start-exit.d-none.d-md-table-cell -
             %td.bg-exit.col-group-start-exit-mobile -
@@ -66,3 +74,4 @@
           %td.text-end
             = pnl_display(entry_order)
             = charges_modal(entry_order, exit_order)
+

@@ -27,6 +27,20 @@ module Orders
 
       created_trades = sync_trades(trades_data)
 
+      if created_trades.any?
+        Orders::OrderLogger.log(
+          order:      @order,
+          event_type: "trades_synced",
+          source:     "Orders::SyncTradesService",
+          message:    "#{created_trades.size} trade(s) synced from broker",
+          data:       {
+            trades_synced:    created_trades.size,
+            total_quantity:   created_trades.sum(&:quantity),
+            average_price:    @order.average_price
+          }
+        )
+      end
+
       { status: "success", trades_synced: created_trades.size, trades: created_trades }
     end
 

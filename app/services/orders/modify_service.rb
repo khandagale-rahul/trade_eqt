@@ -59,6 +59,13 @@ module Orders
       updates[:last_updated_at] = Time.current
       @order.update!(updates.compact)
       @order.increment!(:modify_count)
+      Orders::OrderLogger.log(
+        order:      @order,
+        event_type: "order_modified",
+        source:     "Orders::ModifyService",
+        message:    "Order modified at broker",
+        data:       updates.except(:last_updated_at).compact
+      )
     end
 
     def handle_error(error)

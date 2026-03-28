@@ -104,5 +104,12 @@ class Orders::SyncChargesJob
       total:                    charges[:total].to_d,
       broker_data:              data.to_h
     )
+    Orders::OrderLogger.log(
+      order:      order,
+      event_type: "charges_synced",
+      source:     "Orders::SyncChargesJob",
+      message:    "Order charges synced — total ₹#{charges[:total].to_d.round(2)}",
+      data:       { total_charges: charges[:total].to_d }
+    )
   end
 end

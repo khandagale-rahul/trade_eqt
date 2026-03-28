@@ -21,6 +21,13 @@ module Orders
 
       if result[:success]
         @order.update!(status: "cancelled", status_changed_at: Time.current)
+        Orders::OrderLogger.log(
+          order:      @order,
+          event_type: "order_cancelled",
+          source:     "Orders::CancelService",
+          message:    "Order cancellation submitted to broker",
+          data:       { broker_order_id: @order.broker_order_id }
+        )
         dispatch_notification
         @order
       else

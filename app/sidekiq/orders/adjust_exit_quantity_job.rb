@@ -75,6 +75,20 @@ class Orders::AdjustExitQuantityJob
     sl_order = Orders::StopLossOrderCreator.call(entry_order: entry_order)
     return unless sl_order
 
+    Orders::OrderLogger.log(
+      order:      sl_order,
+      event_type: "sl_created",
+      source:     "Orders::AdjustExitQuantityJob",
+      message:    "Stop-loss order created — #{sl_order.transaction_type.upcase} #{sl_order.quantity} #{sl_order.instrument.symbol}",
+      data:       {
+        order_type:    sl_order.order_type,
+        quantity:      sl_order.quantity,
+        price:         sl_order.price,
+        trigger_price: sl_order.trigger_price,
+        entry_order_id: entry_order.id
+      }
+    )
+
     if entry_order.strategy&.simulation?
       sl_order.update!(status: "trigger_pending", status_changed_at: Time.current)
       job_logger.info({ message: "SL order created (simulation, trigger_pending)", entry_order_id: entry_order.id, sl_order_id: sl_order.id })
