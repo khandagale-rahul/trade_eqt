@@ -68,7 +68,7 @@
                               %span.visually-hidden Loading...
                 - if strategy.is_custom? && strategy.pre_rule_execution&.rule_executions_instruments&.any?
                   %div.mt-2{"data-controller": "modal", "data-modal-frame-url-value": instruments_strategy_path(strategy)}
-                    %button.btn.btn-sm.btn-outline-light{"data-action": "modal#open", type: "button"}
+                    %button.btn.btn-sm.btn-outline-primary{"data-action": "modal#open", type: "button"}
                       %i.fas.fa-list.me-1
                       Show Instruments
                       %span.badge.bg-secondary.ms-1= strategy.pre_rule_execution.rule_executions_instruments.size
@@ -89,18 +89,18 @@
               .col-12.col-md-3.d-flex.flex-column.justify-content-center
                 .d-flex.flex-row.flex-wrap.flex-md-column.align-items-md-center.gap-2
                   - if strategy.may_go_simulation?
-                    = link_to deploy_strategy_path(strategy, mode: "simulation"), method: :patch, class: "btn btn-sm btn-warning strategy-action-btn", title: "Move to Simulation mode", data: { turbo_confirm: "Move this strategy to Simulation mode?" } do
+                    = link_to deploy_strategy_path(strategy, mode: "simulation"), class: "btn btn-sm btn-warning strategy-action-btn", title: "Move to Simulation mode", data: { turbo_method: :patch, turbo_confirm: "Move this strategy to Simulation mode?" } do
                       %i.fas.fa-flask.me-1
                       Simulation
                   - if strategy.may_go_live?
-                    = link_to deploy_strategy_path(strategy, mode: "live"), method: :patch, class: "btn btn-sm btn-success strategy-action-btn", title: "Go Live", data: { turbo_confirm: "Go Live with this strategy? It will start placing real orders." } do
+                    = link_to deploy_strategy_path(strategy, mode: "live"), class: "btn btn-sm btn-success strategy-action-btn", title: "Go Live", data: { turbo_method: :patch, turbo_confirm: "Go Live with this strategy? It will start placing real orders." } do
                       %i.fas.fa-bolt.me-1
                       Go Live
                   - if strategy.may_deactivate?
-                    = link_to deactivate_strategy_path(strategy), method: :patch, class: "btn btn-sm btn-secondary strategy-action-btn", title: "Deactivate", data: { turbo_confirm: "Deactivate this strategy? It will stop executing." } do
+                    = link_to deactivate_strategy_path(strategy), class: "btn btn-sm btn-secondary strategy-action-btn", title: "Deactivate", data: { turbo_method: :patch, turbo_confirm: "Deactivate this strategy? It will stop executing." } do
                       %i.fas.fa-stop.me-1
                       Deactivate
-                  = link_to strategy, method: :delete, class: "btn btn-sm btn-danger strategy-action-btn", data: { turbo_confirm: "Delete this strategy? This action cannot be undone." } do
+                  = link_to strategy, class: "btn btn-sm btn-danger strategy-action-btn", data: { turbo_method: :delete, turbo_confirm: "Delete this strategy? This action cannot be undone." } do
                     %i.fas.fa-trash.me-1
                     Delete
               .col-md-3.d-none.d-md-flex.flex-column.align-items-center.justify-content-center.h-100
