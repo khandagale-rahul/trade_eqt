@@ -1,9 +1,9 @@
 %aside.app-sidebar.bg-body-tertiary.shadow
   .sidebar-brand
     = link_to root_path, class: "brand-link" do
-      %span.rounded-circle.brand-image.d-inline-flex.align-items-center.justify-content-center{"style" => "width: 35px; height: 35px; font-size: 13px; font-weight: 300; border: 2px solid #ffbf00; cursor: pointer; color: white;"}
-        T.E.
-      %span.brand-text.fw-light Trade EQT
+      = image_tag "tradeeqt-logo-icon.svg", alt: "TradeEqt", class: "brand-image brand-image-xs logo-xs", style: "height: 36px; width: 36px;"
+      = image_tag "tradeeqt-logo-primary.svg", alt: "TradeEqt", class: "brand-image brand-image-xl logo-xl logo-light-only", style: "height: 36px; width: auto;"
+      = image_tag "tradeeqt-logo-primary-dark.svg", alt: "TradeEqt", class: "brand-image brand-image-xl logo-xl logo-dark-only", style: "height: 36px; width: auto;"
   .sidebar-wrapper
     %nav.mt-2
       - if current_user&.admin?

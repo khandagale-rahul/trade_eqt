@@ -15,6 +15,11 @@
 @import url("animation.css");
 @import url("dark_theme.css");
 
+/* Theme-aware logo visibility */
+[data-bs-theme="dark"] .logo-light-only { display: none !important; }
+[data-bs-theme="light"] .logo-dark-only { display: none !important; }
+:root:not([data-bs-theme="dark"]) .logo-dark-only { display: none !important; }
+
 /* Theme toggle switch */
 .theme-toggle {
   cursor: pointer;
@@ -282,13 +287,13 @@ dialog.modal-dialog .modal-footer {
 
 /* Layout card styling */
 .app-header {
-  margin: 0.75rem;
+  margin: 0.75rem 0.75rem 0.2rem 0.75rem;
   border-radius: 0.75rem;
   box-shadow: 0 0.25rem 1rem rgba(0, 0, 0, 0.15) !important;
 }
 
 .app-sidebar {
-  margin: 0.75rem;
+  margin: 0.75rem 0.2rem;
   border-radius: 0.75rem;
   height: calc(100vh - 1.5rem);
   overflow: hidden;

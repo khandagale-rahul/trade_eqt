@@ -28,7 +28,7 @@
         %th.d-none.d-md-table-cell Open
         %th.d-none.d-md-table-cell High
         %th.d-none.d-md-table-cell Low
-        %th LTP
+        %th Close(LTP)
         %th.d-none.d-sm-table-cell Change
         %th %
         %th.d-none.d-md-table-cell Exchange
@@ -46,8 +46,8 @@
           - if ltp && prev_close && prev_close != 0
             - change = ltp.to_f - prev_close.to_f
             - change_pct = (change / prev_close.to_f) * 100
-            - row_class = change >= 0 ? "table-success" : "table-danger"
-          %tr{class: row_class}
+            - css_class_suffix = change >= 0 ? "success" : "danger"
+          %tr
             %td
               .text-truncate{style: "max-width: 160px;"}
                 %span.d-md-none.small= instrument.symbol
@@ -64,10 +64,10 @@
               - if last_candle
                 = last_candle["low"]
             %td= @instrument_ltp_mapping[instrument.id]
-            %td.d-none.d-sm-table-cell
+            %td.d-none.d-sm-table-cell{class: "text-#{css_class_suffix}"}
               - if change
                 = "#{change >= 0 ? '+' : ''}#{'%.2f' % change}"
-            %td
+            %td{class: "text-#{css_class_suffix}"}
               - if change_pct
                 = "#{'%.2f' % change_pct}%"
             %td.d-none.d-md-table-cell= instrument.exchange.upcase

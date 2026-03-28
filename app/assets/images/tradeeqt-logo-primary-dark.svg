@@ -1,0 +1,11 @@
+<svg width="400" height="80" viewBox="0 0 400 80" xmlns="http://www.w3.org/2000/svg">
+  <rect x="0" y="0" width="80" height="80" rx="22" fill="#534AB7"/>
+  <line x1="18" y1="22" x2="38" y2="22" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>
+  <line x1="28" y1="22" x2="28" y2="58" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>
+  <line x1="44" y1="22" x2="44" y2="58" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>
+  <line x1="44" y1="22" x2="62" y2="22" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>
+  <line x1="44" y1="40" x2="60" y2="40" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>
+  <line x1="44" y1="58" x2="62" y2="58" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>
+  <text x="100" y="38" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="30" font-weight="500" fill="#ffffff" letter-spacing="-0.8">trade</text>
+  <text x="100" y="66" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="30" font-weight="500" fill="#AFA9EC" letter-spacing="-0.8">eqt</text>
+</svg>
