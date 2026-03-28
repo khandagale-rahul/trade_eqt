@@ -3,11 +3,11 @@
 .card.bg-body-secondary.mb-3
   .card-body.py-2
     .d-flex.justify-content-between.align-items-center
-      %h3.mb-0 Strategies
+      %h4.mb-0 Strategies
       = link_to new_strategy_path, class: "btn btn-sm btn-primary" do
         %i.fas.fa-plus
         .d-none.d-md-inline-flex.ms-2
-          New Strategy
+          Create Strategy
 
 .d-flex.justify-content-center.mb-3
   %ul.nav.nav-pills.nav-fill.bg-body-secondary.rounded-pill.p-1{style: "min-width: 280px"}
@@ -29,7 +29,7 @@
     %i.fas.fa-layer-group.fa-3x.text-muted.mb-3
     %p.text-muted.mb-0 No strategies found.
 - else
-  .row.g-3
+  .row.g-3.p-2
     - @strategies.each do |strategy|
       .col-12
         .card.bg-body-tertiary

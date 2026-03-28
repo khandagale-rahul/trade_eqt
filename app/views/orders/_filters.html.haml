@@ -1,0 +1,31 @@
+= form_tag orders_path, method: :get, class: "mb-0" do
+  .row.g-2
+    .col-6.col-md-2
+      %label.form-label Date From
+      = date_field_tag :date_from, @filters[:date_from], class: "form-control form-control-sm"
+
+    .col-6.col-md-2
+      %label.form-label Date To
+      = date_field_tag :date_to, @filters[:date_to], class: "form-control form-control-sm"
+
+    .col-6.col-md-2
+      %label.form-label Status
+      = select_tag :status, options_for_select([["All", ""], ["Active", "active"], ["Completed", "completed"], ["Failed", "failed"]], @filters[:status]), class: "form-select form-select-sm"
+
+    .col-6.col-md-2
+      %label.form-label Side
+      = select_tag :side, options_for_select([["All", ""], ["Buy", "buy"], ["Sell", "sell"]], @filters[:side]), class: "form-select form-select-sm"
+
+    .col-6.col-md-2
+      %label.form-label Mode
+      = select_tag :mode, options_for_select([["All", ""], ["Live", "live"], ["Simulation", "simulation"]], @filters[:mode]), class: "form-select form-select-sm"
+
+    .col-6.col-md-2
+      %label.form-label Strategy
+      = select_tag :strategy_id, options_for_select([["All", ""]] + @strategies.map { |s| [s.name, s.id] }, @filters[:strategy_id]), class: "form-select form-select-sm"
+
+  .row.g-2.mt-1
+    .col-12.d-flex.align-items-end.gap-2
+      = submit_tag "Filter", class: "btn btn-sm btn-primary"
+      = link_to "Clear", orders_path, class: "btn btn-sm btn-warning"
+      = link_to "Today", orders_path(date_from: Date.current, date_to: Date.current), class: "btn btn-sm btn-outline-secondary"

@@ -2,6 +2,20 @@ class OrdersController < ApplicationController
   require_non_admin
   include Pagy::Backend
 
+  def index
+    @filters = filter_params
+    @strategies = current_user.strategies.order(:name)
+
+    base = current_user.orders
+      .where(parent_order_id: nil)
+      .includes(:charge, :instrument, :strategy, :parent_order, :child_orders)
+      .order("orders.created_at desc")
+
+    base = apply_filters(base)
+
+    @pagy, @orders = pagy(base)
+  end
+
   def log
     order = current_user.orders.find(params[:id])
 
@@ -16,31 +30,37 @@ class OrdersController < ApplicationController
     render layout: false
   end
 
-  def index
-    @active_tab = params[:tab].in?(%w[today history]) ? params[:tab] : "today"
-    @active_sub_tab = params[:sub_tab].in?(%w[all live simulation]) ? params[:sub_tab] : "all"
+  private
 
-    base = current_user.orders
-      .where(parent_order_id: nil)
-      .includes(:charge, :instrument, :strategy, :parent_order, :child_orders)
-      .order("orders.created_at desc")
+  def filter_params
+    params.permit(:date_from, :date_to, :status, :side, :mode, :strategy_id).to_h.symbolize_keys
+  end
 
-    if @active_tab == "today"
-      base = base.today
-    else
-      base = base.where("DATE(orders.created_at) < ?", Date.current)
+  def apply_filters(scope)
+    @filters[:date_from] ||= Date.current
+    @filters[:date_to] ||= Date.current
+
+    scope = scope.where("DATE(orders.created_at) >= ?", @filters[:date_from])
+    scope = scope.where("DATE(orders.created_at) <= ?", @filters[:date_to])
+
+    case @filters[:status]
+    when "active"    then scope = scope.active
+    when "completed" then scope = scope.completed
+    when "failed"    then scope = scope.failed
     end
 
-    base = case @active_sub_tab
-    when "live"       then base.joins(:strategy).where(strategies: { status: "live" })
-    when "simulation" then base.joins(:strategy).where(strategies: { status: "simulation" })
-    else base
+    if @filters[:side].present?
+      scope = scope.where(transaction_type: @filters[:side])
     end
 
-    if @active_tab == "today"
-      @orders = base
-    else
-      @pagy, @orders = pagy(base)
+    if @filters[:mode].present?
+      scope = scope.joins(:strategy).where(strategies: { status: @filters[:mode] })
     end
+
+    if @filters[:strategy_id].present?
+      scope = scope.where(strategy_id: @filters[:strategy_id])
+    end
+
+    scope
   end
 end

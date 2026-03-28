@@ -1,31 +1,32 @@
 - content_for :title, "Settings"
 
-.card
-  .card-header
-    %h3.card-title Settings
-  .card-body.px-2.px-md-3
-    .page-tabs
-      = link_to settings_path, class: "page-tab #{'active' if @active_tab == 'profile'}", data: { turbo_action: "replace" } do
-        %i.bi.bi-person.me-1.me-md-2
-        Profile
-      = link_to settings_path(tab: "notification"), class: "page-tab #{'active' if @active_tab == 'notification'}", data: { turbo_action: "replace" } do
-        %i.bi.bi-bell.me-1.me-md-2
-        Notification
-      = link_to settings_path(tab: "linked_accounts"), class: "page-tab #{'active' if @active_tab == 'linked_accounts'}", data: { turbo_action: "replace" } do
-        %i.bi.bi-link-45deg.me-1.me-md-2
-        Linked Accounts
-      = link_to settings_path(tab: "broker"), class: "page-tab #{'active' if @active_tab == 'broker'}", data: { turbo_action: "replace" } do
-        %i.bi.bi-key.me-1.me-md-2
-        Broker
-    .tab-panel{ id: "profile-panel", class: ('active' if @active_tab == 'profile') }
-      - if @active_tab == 'profile'
-        = render "profile"
-    .tab-panel{ id: "notification-panel", class: ('active' if @active_tab == 'notification') }
-      - if @active_tab == 'notification'
-        = render "notification"
-    .tab-panel{ id: "linked-accounts-panel", class: ('active' if @active_tab == 'linked_accounts') }
-      - if @active_tab == 'linked_accounts'
-        = render "linked_accounts"
-    .tab-panel{ id: "broker-panel", class: ('active' if @active_tab == 'broker') }
-      - if @active_tab == 'broker'
-        = render "broker"
+.row
+  .col-12.mb-3
+    %h4 Settings
+
+.page-tabs
+  = link_to settings_path, class: "page-tab #{'active' if @active_tab == 'profile'}", data: { turbo_action: "replace" } do
+    %i.bi.bi-person.me-1.me-md-2
+    Profile
+  = link_to settings_path(tab: "notification"), class: "page-tab #{'active' if @active_tab == 'notification'}", data: { turbo_action: "replace" } do
+    %i.bi.bi-bell.me-1.me-md-2
+    Notification
+  = link_to settings_path(tab: "linked_accounts"), class: "page-tab #{'active' if @active_tab == 'linked_accounts'}", data: { turbo_action: "replace" } do
+    %i.bi.bi-link-45deg.me-1.me-md-2
+    Linked Accounts
+  = link_to settings_path(tab: "broker"), class: "page-tab #{'active' if @active_tab == 'broker'}", data: { turbo_action: "replace" } do
+    %i.bi.bi-key.me-1.me-md-2
+    Broker
+.p-2
+  .tab-panel{ id: "profile-panel", class: ('active' if @active_tab == 'profile') }
+    - if @active_tab == 'profile'
+      = render "profile"
+  .tab-panel{ id: "notification-panel", class: ('active' if @active_tab == 'notification') }
+    - if @active_tab == 'notification'
+      = render "notification"
+  .tab-panel{ id: "linked-accounts-panel", class: ('active' if @active_tab == 'linked_accounts') }
+    - if @active_tab == 'linked_accounts'
+      = render "linked_accounts"
+  .tab-panel{ id: "broker-panel", class: ('active' if @active_tab == 'broker') }
+    - if @active_tab == 'broker'
+      = render "broker"
