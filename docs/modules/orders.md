@@ -183,8 +183,9 @@ Zerodha sends POST /zerodha/postback/:user_id/:api_config_id
       ├── after_commit callback #1: record_status_change
       │   └── creates Orders::StatusHistory (pending → placed → completed)
       │
-      ├── after_commit callback #2: schedule_stop_loss_if_entry_completed
-      │   └── enqueues CreateStopLossJob(order.id) ← (if entry + completed + live + SL enabled)
+      ├── after_commit callback #2: schedule_sl_adjustment_if_filled
+      │   └── enqueues AdjustExitQuantityJob(order.id) ← (if entry + filled_quantity > 0 + SL active)
+      │       → creates SL order if none exists; adjusts SL quantity if one does
       │
       ├── enqueues SyncTradesJob(order.id) ← (filled_quantity increased)
       │
@@ -194,26 +195,32 @@ Zerodha sends POST /zerodha/postback/:user_id/:api_config_id
 ### Phase 5: Stop-Loss Order Auto-Created
 
 ```
-CreateStopLossJob
+AdjustExitQuantityJob (enqueued by schedule_sl_adjustment_if_filled after_commit)
   │
-  ├── checks: entry_order? && completed? && strategy.live? && stop_loss_enabled?
-  ├── checks: no active exit order already exists for this instrument+execution
+  ├── guard: entry_order? && not cancelled? && filled_quantity > 0 && strategy.stop_loss_active?
+  ├── guard: no completed exit exists for this instrument+execution
   │
-  ├── StopLossOrderCreator.call(entry_order)
-  │   ├── sl_level = avg_price × (1 − stop_loss_pct / 100)  [long]
-  │   │            = avg_price × (1 + stop_loss_pct / 100)  [short]
-  │   ├── rounds sl_level to tick size (floor for long, ceil for short)
-  │   ├── sets price/trigger based on strategy.exit_order_type (market/limit/sl_m/sl)
-  │   └── Order.find_or_create_by(execution, instrument, exit_txn_type, stop_loss: true)
-  │       quantity: filled_quantity
+  ├── no active SL exists → create_and_place_sl
+  │   ├── StopLossOrderCreator.call(entry_order)
+  │   │   ├── sl_level = avg_price × (1 − stop_loss_pct / 100)  [long]
+  │   │   │            = avg_price × (1 + stop_loss_pct / 100)  [short]
+  │   │   ├── rounds sl_level to tick size (floor for long, ceil for short)
+  │   │   ├── sets price/trigger based on strategy.exit_order_type (market/limit/sl_m/sl)
+  │   │   └── Order.find_or_create_by(execution, instrument, exit_txn_type, stop_loss: true)
+  │   │       quantity: filled_quantity
+  │   │
+  │   ├── Live: PlaceService.call(sl_order)
+  │   │   └── on PlacementError: logs + Sentry, does NOT re-raise
+  │   │       (pending SL stays in DB → recovered by ScanExitRuleJob.recover_pending_sl_orders)
+  │   │
+  │   └── Simulation: sl_order.update!(status: "trigger_pending")
+  │       → monitored by Simulation::CheckSlTriggersJob
   │
-  ├── PlaceService.call(sl_order)
-  │   └── on failure: logs + Sentry, does NOT re-raise
-  │       (pending SL order stays in DB for retry by ScanExitRuleJob)
+  ├── active SL exists → adjust_sl_quantity to match entry_order.filled_quantity
+  │   (see AdjustExitQuantityJob in Background Jobs for detail)
   │
-  └── if strategy.trailing_sl_active?:
-      └── seed Redis key: trailing_sl:hwm:{sl_order.id} = avg_price (TTL: 8h)
-          (done by AdjustExitQuantityJob; see Trailing Stop-Loss section)
+  └── if strategy.trailing_sl_active? → seed trailing HWM in Redis:
+      trailing_sl:hwm:{sl_order.id} = entry_order.average_price (TTL: 8h)
 ```
 
 ### Phase 6: Exit Rule Match → Exit Order or SL Conversion
@@ -321,10 +328,12 @@ Audited with `paper_trail` — all changes are versioned.
 - `.for_strategy(id)` — by strategy_id
 - `.today` — created today
 
-**After-Commit Callbacks** (on update, when status changes):
-1. `record_status_change` — creates `Orders::StatusHistory` with from/to status, timestamp
-2. `schedule_sl_adjustment_if_filled` — if entry order has fills and `strategy.stop_loss_active?` (live or simulation with SL enabled), enqueues `AdjustExitQuantityJob`
-3. `cancel_parent_entry_if_exit_completed` — if exit order just completed and `strategy.active_mode?` (live or simulation) and parent entry is still active, enqueues `CancelParentEntryJob` to cancel the remaining pending quantity on the entry order
+**After-Commit Callbacks** (on update):
+1. `record_status_change` — fires when `status` changes; creates `Orders::StatusHistory` with from/to status, timestamp
+2. `schedule_sl_adjustment_if_filled` — fires when `filled_quantity` or `status` changes; if entry order has fills and `strategy.stop_loss_active?` (live or simulation with SL enabled), enqueues `AdjustExitQuantityJob`
+3. `cancel_parent_entry_if_exit_completed` — fires when a non-SL exit order completes and `strategy.active_mode?`; enqueues `CancelParentEntryJob` to cancel any remaining active quantity on the parent entry order
+4. `cancel_orphaned_sl_if_entry_cancelled` — fires when an entry order is cancelled and had partial fills and `strategy.stop_loss_active?`; enqueues `CancelOrphanedSlJob` to cancel the active SL order that no longer has a position to protect
+5. `trigger_residual_exit_if_needed` — fires when a stop-loss exit order completes and `strategy.live?`; enqueues `PlaceResidualExitJob` to place a market exit for any residual quantity not covered by the SL fill
 
 **Key Methods**:
 - `entry_order?` — `parent_order_id.nil?`
@@ -462,6 +471,15 @@ Creates rule-based exit orders or converts existing SL orders when exit rules fi
 - `product_type`, `user`, and `api_configuration` are copied from the entry order
 - Uses `find_or_create_by` for idempotency
 
+### Orders::StopLoss::Hwm (`app/services/orders/stop_loss/hwm.rb`)
+
+Constants module for the trailing stop-loss high-water mark Redis key:
+
+- `KEY` — lambda `(order_id) → "trailing_sl:hwm:#{order_id}"` — constructs the Redis key for a given SL order
+- `TTL` — `8.hours.to_i` — expiry applied on every write
+
+Used by `AdjustExitQuantityJob` (seeding), `TrailingStopLossJob` (read/write), and any place that needs the canonical key format or TTL.
+
 ### Orders::StopLoss::PriceCalculator (`app/services/orders/stop_loss/price_calculator.rb`)
 
 Shared module included by `EntryOrderCreator`, `ExitOrderCreator`, `StopLossOrderCreator`, and `TrailingStopLossJob`. Provides three methods:
@@ -537,6 +555,25 @@ Polls the broker for the latest status of a single order. Used as a safety net f
 
 **Flow**: fetch order detail → compare status and filled_quantity → update if changed → sync trades → dispatch notifications.
 
+### Orders::OrderLogger (`app/services/orders/order_logger.rb`)
+
+Async logging facade. Enqueues `Orders::WriteLogJob` to append a structured audit event to the `OrderLog` MongoDB document for an order. All errors are swallowed so Redis/Sidekiq failures never interrupt the trading engine.
+
+**No-op** for simulation orders (`strategy.live?` guard). Live orders only.
+
+**Usage** (called internally by `PlaceService`, `CancelService`, `ModifyService`, `AdjustExitQuantityJob`, etc.):
+
+```ruby
+Orders::OrderLogger.log(
+  order:      order,
+  event_type: "order_placed",
+  source:     "Orders::PlaceService",
+  message:    "Order placed at broker",
+  data:       { broker_order_id: "ABC123" },
+  error:      nil  # optional: Exception, Hash, or String
+)
+```
+
 ### Orders::Simulation::FillService (`app/services/orders/simulation/fill_service.rb`)
 
 Instantly fills orders in simulation mode using LTP prices.
@@ -544,6 +581,21 @@ Instantly fills orders in simulation mode using LTP prices.
 **Price source**: Redis (`ltp:{instrument_id}`) with fallback to Zerodha Quote LTP API.
 
 **Behavior**: marks all orders as `completed` with `average_price = LTP`, `filled_quantity = quantity`. After-commit callbacks fire — including `schedule_sl_adjustment_if_filled`, which enqueues `AdjustExitQuantityJob` if `strategy.stop_loss_active?`. For simulation, `AdjustExitQuantityJob` creates the SL order and sets it to `trigger_pending` (no broker call).
+
+### Orders::Adapters::Base (`app/services/orders/adapters/base.rb`)
+
+Abstract base class for broker adapters. Defines the interface that all adapters must implement:
+
+| Method | Description |
+|--------|-------------|
+| `place_order(order)` | Submit a new order to the broker |
+| `modify_order(order, params)` | Modify an existing open order |
+| `cancel_order(order)` | Cancel an active order |
+| `fetch_trades(order)` | Retrieve fill records for an order |
+| `find_order_by_tag(tag)` | Look up a broker order by its tag (used for reconciliation) |
+| `build_payload(order)` | Build the request payload for the broker API |
+
+All methods raise `NotImplementedError` by default. `MAX_MODIFICATIONS = 28` is defined here as a shared constant (Zerodha enforces a modification limit per order per session).
 
 ### Orders::Adapters::ZerodhaAdapter (`app/services/orders/adapters/zerodha_adapter.rb`)
 
@@ -567,14 +619,16 @@ All order jobs run on the `order_processing` Sidekiq queue.
 
 | Job | Queue | Retry | Lock | Description |
 |-----|-------|-------|------|-------------|
-| `Orders::EntryExecutionJob` | order_processing | default | none | Creates and places entry orders |
-| `Orders::ExitExecutionJob` | order_processing | default | none | Creates and places exit orders |
-| `Orders::CreateStopLossJob` | order_processing | **false** | none | Creates and places SL order after entry fill |
+| `Orders::BaseExecutionJob` | order_processing | — | none | Abstract base for Entry/ExitExecutionJob. Validates OAuth token (live only), calls `order_creator`, dispatches to `PlaceService` (live) or `Simulation::FillService` (simulation). Subclasses implement `order_creator`. |
+| `Orders::EntryExecutionJob` | order_processing | default | none | Creates and places entry orders (inherits `BaseExecutionJob`) |
+| `Orders::ExitExecutionJob` | order_processing | default | none | Creates and places exit orders (inherits `BaseExecutionJob`) |
+| `Orders::AdjustExitQuantityJob` | order_processing | 3 | none | Creates SL order if none exists; adjusts SL quantity as entry fills arrive; seeds trailing HWM in Redis if trailing SL is active; reschedules itself (2s delay, max 20 retries) if SL is in `placed` state |
+| `Orders::PlaceResidualExitJob` | order_processing | 3 | none | Fires when a live SL exit completes with fewer fills than the entry. Calculates residual quantity (`entry.filled_quantity - sl.filled_quantity`) and places a market exit order for the remainder. No-op if SL covered the full entry. |
+| `Orders::WriteLogJob` | order_processing | 3 | none | Atomically upserts an `OrderLog` document in MongoDB with a structured event record (event_type, source, message, status, data, error). Uses `$setOnInsert` + `$push` to avoid race conditions. Live orders only — enqueued by `Orders::OrderLogger`. |
 | `Orders::ProcessPostbackJob` | order_processing | 3 | none | Processes broker postback data |
 | `Orders::SyncTradesJob` | order_processing | 3 | none | Syncs trade records from broker |
-| `Orders::AdjustExitQuantityJob` | order_processing | 3 | none | Adjusts SL order quantity as entry fills arrive; seeds trailing HWM in Redis if trailing SL is active; reschedules itself (2s delay, max 20 retries) if SL is in `placed` state |
 | `Orders::CancelParentEntryJob` | order_processing | 3 | none | Cancels parent entry order when exit completes (partially filled entries); no-op for simulation orders |
-| `Orders::CancelOrphanedSlJob` | order_processing | 3 | none | Cancels SL orders that have become orphaned (entry order cancelled/rejected with no position to protect) |
+| `Orders::CancelOrphanedSlJob` | order_processing | 3 | none | Cancels SL orders that have become orphaned (entry order cancelled with partial fills and no position to protect) |
 | `Orders::TrailingStopLossJob` | order_processing | default | until_executed (global) | Trails SL trigger prices as LTP makes new highs/lows for both live and simulation (cron) |
 | `Orders::SyncFromBrokerJob` | order_processing | default | until_executed (global) | Polls broker for all active orders (cron) |
 | `Orders::Simulation::CheckSlTriggersJob` | order_processing | default | until_executed (global) | Simulation-only: checks LTP against SL trigger prices and fills SL orders locally (cron) |
@@ -657,25 +711,28 @@ When a strategy is in `simulation` status, orders follow a parallel path to live
 ### Lifecycle
 
 ```
-Entry order completes
+Entry order fills (filled_quantity or status changes)
   │
-  ├── after_commit: schedule_stop_loss_if_entry_completed
-  │   └── guard: entry_order? && completed? && strategy.stop_loss_active? (live or simulation)
+  ├── after_commit: schedule_sl_adjustment_if_filled
+  │   └── guard: entry_order? && filled_quantity > 0 && strategy.stop_loss_active?
   │
-  └── CreateStopLossJob
-      ├── guard: no active exit order already exists
+  └── AdjustExitQuantityJob
+      ├── guard: no completed exit exists for this instrument
       │
-      ├── StopLossOrderCreator
-      │   ├── calculate sl_level from avg_price ± stop_loss_percentage (tick-rounded)
-      │   ├── set price/trigger based on strategy.exit_order_type (market/limit/sl_m/sl)
-      │   └── create SL order (stop_loss: true, parent_order: entry_order)
+      ├── no active SL → create_and_place_sl
+      │   ├── StopLossOrderCreator
+      │   │   ├── calculate sl_level from avg_price ± stop_loss_percentage (tick-rounded)
+      │   │   ├── set price/trigger based on strategy.exit_order_type (market/limit/sl_m/sl)
+      │   │   └── create SL order (stop_loss: true, parent_order: entry_order)
+      │   │
+      │   ├── Live: PlaceService.call(sl_order)
+      │   │   ├── success: order is TRIGGER PENDING (sl_m/sl) or OPEN (limit) on exchange
+      │   │   └── failure: order stays "pending" in DB
+      │   │                → recovered by ScanExitRuleJob.recover_pending_sl_orders
+      │   └── Simulation: sl_order.update!(status: "trigger_pending")
+      │       → monitored by Simulation::CheckSlTriggersJob
       │
-      ├── Live: PlaceService.call(sl_order)
-      │   ├── success: order is TRIGGER PENDING (sl_m/sl) or OPEN (limit) on exchange
-      │   └── failure: order stays "pending" in DB
-      │                → recovered by ScanExitRuleJob.recover_pending_sl_orders
-      └── Simulation: sl_order.update!(status: "trigger_pending")
-          → monitored by Simulation::CheckSlTriggersJob
+      └── active SL exists → adjust_sl_quantity to match entry filled_quantity
 ```
 
 ### SL-to-Market Conversion
@@ -699,7 +756,7 @@ ExitOrderCreator detects active SL order
 
 ### Recovery
 
-If `CreateStopLossJob` fails to place the SL order (broker rejection, network error), the order remains `pending` in the database. On each run, `ScanExitRuleJob` calls `recover_pending_sl_orders` which retries `PlaceService.call` on all pending SL orders for that execution (live only — simulation SL orders are created with `trigger_pending` status directly and never enter `pending`, so recovery is a no-op for simulation).
+If `AdjustExitQuantityJob` fails to place the SL order (broker rejection, network error), the order remains `pending` in the database. On each run, `ScanExitRuleJob` calls `recover_pending_sl_orders` which retries `PlaceService.call` on all pending SL orders for that execution (live only — simulation SL orders are created with `trigger_pending` status directly and never enter `pending`, so recovery is a no-op for simulation).
 
 ---
 
@@ -888,10 +945,10 @@ The following items are areas where the current implementation may need attentio
 | Simulation::FillService | `spec/services/orders/simulation/fill_service_spec.rb` |
 | ZerodhaAdapter | `spec/services/orders/adapters/zerodha_adapter_spec.rb` |
 | AdjustExitQuantityJob | `spec/sidekiq/orders/adjust_exit_quantity_job_spec.rb` |
+| PlaceResidualExitJob | `spec/sidekiq/orders/place_residual_exit_job_spec.rb` |
 | TrailingStopLossJob | `spec/sidekiq/orders/trailing_stop_loss_job_spec.rb` |
 | EntryExecutionJob | `spec/sidekiq/orders/entry_execution_job_spec.rb` |
 | ExitExecutionJob | `spec/sidekiq/orders/exit_execution_job_spec.rb` |
-| CreateStopLossJob | `spec/sidekiq/orders/create_stop_loss_job_spec.rb` |
 | ProcessPostbackJob | `spec/sidekiq/orders/process_postback_job_spec.rb` |
 | SyncTradesJob | `spec/sidekiq/orders/sync_trades_job_spec.rb` |
 | CancelParentEntryJob | `spec/sidekiq/orders/cancel_parent_entry_job_spec.rb` |

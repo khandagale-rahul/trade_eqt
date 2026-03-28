@@ -57,6 +57,14 @@ Detailed documentation for individual modules lives in `docs/modules/`:
 
 - **Auth**: `docs/modules/auth.md` — Email/password sign-in, Google OAuth, session management, password reset, registration
 - **Plans**: `docs/modules/plans.md` — Pricing tiers, subscription lifecycle, feature gating (Plannable concern)
+- **Orders**: `docs/modules/orders.md` — Order lifecycle, broker execution, stop-loss, trailing SL, simulation fills, status sync
+- **Strategies**: `docs/modules/strategies.md` — Strategy state machine, daily execution scheduling, entry/exit rule scanning
+- **Screeners**: `docs/modules/screeners.md` — Instrument filters using the Rules DSL, screener-to-strategy linking
+- **Rule Engine**: `docs/modules/rule_engine.md` — DSL pipeline (Parser → Validator → Compiler → Executor), indicator system
+- **Instruments**: `docs/modules/instruments.md` — Instrument import, exchange/broker data, historical candles
+- **Real-Time Data Pipeline**: `docs/modules/realtime_data_pipeline.md` — WebSocket → Redis Stream → candle aggregation flow
+- **Candle Aggregation**: `docs/modules/candle_aggregation.md` — 5m flush, 15m/day aggregation, historical data sync
+- **Notifications**: `docs/modules/notifications.md` — STI notification model, Telegram delivery, order/rule alert dispatch
 
 ## Architecture
 
@@ -75,7 +83,7 @@ Detailed documentation for individual modules lives in `docs/modules/`:
 
 ### Domain Layer (`app/domain/`)
 
-Domain services are organized into two top-level namespaces reflecting the multi-instance deployment topology. Autoloaded via `config/initializers/zeitwerk.rb`.
+Domain services are organized into two top-level namespaces. Autoloaded via `config/initializers/zeitwerk.rb`.
 
 - **TradingEngine/** (`app/domain/trading_engine/`):
   - `CandleLoader`: Loads and caches candle data for analysis
@@ -148,14 +156,11 @@ Sidekiq jobs in `app/sidekiq/`:
 
 Cron jobs configured in `config/schedule.yml` (Sidekiq-Cron settings in `config/initializers/sidekiq-cron.rb`).
 
-**Sidekiq Queues (by instance):**
+**Sidekiq Queues:**
 
-(Trading Engine):
 - `default` (1 worker): General-purpose jobs
 - `order_processing` (2 workers): All `Orders::*` jobs
 - `strategy_execution` (2 workers): `Strategies::*` jobs
-
-(Market Data Engine):
 - `market_data` (5 workers): Market data processing jobs
 - `candle_sync` (1 worker): `MarketData::SyncHistoricalCandleJob` only — intentionally single-threaded due to Zerodha API rate limits
 
