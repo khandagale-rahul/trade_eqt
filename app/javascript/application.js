@@ -33,6 +33,10 @@ document.addEventListener("turbo:load", () => {
   restoreSidebarState()
 
   // Initialize Flatpickr on all date inputs with dd/mm/yyyy format
+  const isDark = document.documentElement.getAttribute("data-bs-theme") === "dark"
+  const darkThemeLink = document.getElementById("flatpickr-dark-theme")
+  if (darkThemeLink) darkThemeLink.disabled = !isDark
+
   document.querySelectorAll('input.flatpickr').forEach(input => {
     if (input._flatpickr) return
     flatpickr(input, {
