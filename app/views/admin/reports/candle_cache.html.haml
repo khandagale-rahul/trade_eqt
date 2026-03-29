@@ -1,10 +1,10 @@
 - content_for :title, "Candle Cache"
 
-.row
+.row.mb-2
   .col-12
     %h4 Candle Cache
 
-.card
+.card.mb-3
   .card-body
     = form_with url: candle_cache_admin_reports_path, method: :get, local: true, class: "d-flex align-items-center gap-2 w-100 w-md-auto", data: { controller: "auto-submit" } do |f|
       %div.instrument-select-wrapper
@@ -15,11 +15,11 @@
         Select an instrument to view cached candles.
 
     - else
-      .row.g-3.my-3
+      .row.g-3.my-2
         .col-126.col-md-3
           .card.text-center
             .card-body.py-2
-              %strong= @instrument.symbol
+              .fs-4.fw-bold= @instrument.symbol
               .text-muted= "#{@instrument.name} (#{@instrument.exchange.upcase})"
         .col-6.col-md-3
           .card.text-center
@@ -42,43 +42,46 @@
               .fs-4.fw-bold= @candles["day"].size
               .text-muted Day Candles
 
-      .page-tabs.mb-3.d-flex.flex-nowrap.overflow-auto
-        - %w[5minute 15minute day].each do |interval|
-          - label = { "5minute" => "5 Minute", "15minute" => "15 Minute", "day" => "Day" }[interval]
-          = link_to candle_cache_admin_reports_path(instrument_id: @instrument.id, tab: interval), class: "page-tab #{'active' if @active_tab == interval}" do
-            = "#{label} (#{@candles[interval].size})"
+- if @instrument.present?
+  .page-tabs.mb-3.d-flex.flex-nowrap
+    - %w[5minute 15minute day].each do |interval|
+      - label = { "5minute" => "5 Minute", "15minute" => "15 Minute", "day" => "Day" }[interval]
+      = link_to candle_cache_admin_reports_path(instrument_id: @instrument.id, tab: interval), class: "page-tab #{'active' if @active_tab == interval}" do
+        = "#{label} (#{@candles[interval].size})"
 
+.card
+  .card-body
+    - if @candles.nil?
+      .alert.alert-warning.mb-0
+        %i.bi.bi-exclamation-triangle.me-1
+        No cached candles for this interval.
+    - else
       - candles = @candles[@active_tab]
-      - if candles.empty?
-        .alert.alert-warning.mb-0
-          %i.bi.bi-exclamation-triangle.me-1
-          No cached candles for this interval.
-      - else
-        .table-responsive.table-fixed-height
-          %table.table.table-striped.table-hover.mb-0.table-sticky-header
-            %thead
-              %tr
-                %th Timestamp
-                %th.text-end Open
-                %th.text-end High
-                %th.text-end Low
-                %th.text-end Close
-            %tbody
-              - candles.each do |c|
-                - bullish = c[:close] > c[:open]
-                - bearish = c[:close] < c[:open]
-                %tr{class: (bullish ? "table-success" : (bearish ? "table-danger" : nil))}
-                  %td.text-nowrap
-                    - if @active_tab == "day"
-                      %span.d-none.d-md-inline= c[:timestamp].strftime("%Y-%m-%d")
-                      %span.d-md-none= c[:timestamp].strftime("%d %b")
-                    - else
-                      %span.d-none.d-md-inline= c[:timestamp].strftime("%Y-%m-%d %H:%M")
-                      %span.d-md-none= c[:timestamp].strftime("%d %b %H:%M")
-                  %td.text-end= number_with_precision(c[:open], precision: 2)
-                  %td.text-end= number_with_precision(c[:high], precision: 2)
-                  %td.text-end= number_with_precision(c[:low], precision: 2)
-                  %td.text-end= number_with_precision(c[:close], precision: 2)
+      .table-responsive.table-fixed-height
+        %table.table.table-striped.table-hover.mb-0.table-sticky-header
+          %thead
+            %tr
+              %th Timestamp
+              %th.text-end Open
+              %th.text-end High
+              %th.text-end Low
+              %th.text-end Close
+          %tbody
+            - candles.each do |c|
+              - bullish = c[:close] > c[:open]
+              - bearish = c[:close] < c[:open]
+              %tr{class: (bullish ? "table-success" : (bearish ? "table-danger" : nil))}
+                %td.text-nowrap
+                  - if @active_tab == "day"
+                    %span.d-none.d-md-inline= c[:timestamp].strftime("%Y-%m-%d")
+                    %span.d-md-none= c[:timestamp].strftime("%d %b")
+                  - else
+                    %span.d-none.d-md-inline= c[:timestamp].strftime("%Y-%m-%d %H:%M")
+                    %span.d-md-none= c[:timestamp].strftime("%d %b %H:%M")
+                %td.text-end= number_with_precision(c[:open], precision: 2)
+                %td.text-end= number_with_precision(c[:high], precision: 2)
+                %td.text-end= number_with_precision(c[:low], precision: 2)
+                %td.text-end= number_with_precision(c[:close], precision: 2)
 
 :css
   .page-tab {
