@@ -16,7 +16,7 @@ module TradingEngine
 
       def self.editor_metadata
         { label: "stoch_k", snippet: "stoch_k('${1|day,5minute,15minute|}', ${2:14})",
-          documentation: "Stochastic %K — momentum relative to recent high/low range (0–100). E.g. stoch_k('day', 14) < 20 is oversold." }
+          documentation: "Stochastic %K — momentum relative to recent high/low range (0-100). E.g. stoch_k('day', 14) < 20 is oversold." }
       end
 
       def value(interval, period = 14)

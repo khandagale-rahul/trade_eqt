@@ -5,6 +5,28 @@
         %a.nav-link{"data-lte-toggle" => "sidebar", href: "#", role: "button"}
           %i.bi.bi-list
     %ul.navbar-nav.ms-auto
+      %li.nav-item.d-flex.align-items-center.me-2
+        - now = Time.zone.now
+        - if TradingDay.active?
+          - market_label = "Live"
+          - market_dot_class = "market-dot market-dot-live"
+          - market_title = "Active Session (9:15–15:30)"
+        - elsif TradingDay.open? && now < now.change(hour: 9, min: 15)
+          - market_label = "Opens 9:15"
+          - market_dot_class = "market-dot market-dot-open"
+          - market_title = "Market opens at 9:15 AM"
+        - elsif TradingDay.open?
+          - market_label = "Open"
+          - market_dot_class = "market-dot market-dot-open"
+          - market_title = "Trading Day · Session ended at 15:30"
+        - else
+          - market_label = "Closed"
+          - market_dot_class = "market-dot market-dot-closed"
+          - market_title = "Market Closed"
+        = link_to trading_calendar_path, class: "btn btn-outline-secondary d-flex align-items-center gap-2", style: "padding: 0.2rem 0.5rem; font-size: 0.8rem;", title: market_title do
+          %i.bi.bi-calendar-check
+          %span.d-none.d-md-inline.small= market_label
+          %span{ class: market_dot_class }
       %li.nav-item.d-flex.align-items-center
         .theme-toggle{"data-action" => "click->theme#toggle", "title" => "Toggle theme", "role" => "button"}
           .theme-toggle-track

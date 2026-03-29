@@ -124,6 +124,7 @@ Rails.application.routes.draw do
   end
 
   get "dashboard", to: "dashboard#index", as: :dashboard
+  get "trading_calendar", to: "trading_days#calendar", as: :trading_calendar
   get "pricing", to: "public/home#pricing", as: :pricing
   root "public/home#index"
 end

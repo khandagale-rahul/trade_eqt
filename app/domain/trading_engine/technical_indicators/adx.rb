@@ -16,7 +16,7 @@ module TradingEngine
 
       def self.editor_metadata
         { label: "adx", snippet: "adx('${1|day,5minute,15minute|}', ${2:14})",
-          documentation: "Average Directional Index — trend strength 0–100 (above 25 = strong trend). E.g. adx('day', 14) > 25" }
+          documentation: "Average Directional Index — trend strength 0-100 (above 25 = strong trend). E.g. adx('day', 14) > 25" }
       end
 
       def value(interval, period = 14)

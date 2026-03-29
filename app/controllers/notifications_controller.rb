@@ -1,4 +1,5 @@
 class NotificationsController < ApplicationController
+  require_non_admin
   before_action :set_notifications, only: %i[ index show ]
   before_action :set_notification, only: %i[ show ]
 

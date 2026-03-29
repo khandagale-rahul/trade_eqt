@@ -1,136 +1,387 @@
 - content_for :title, "Trading Calendar - #{Date::MONTHNAMES[@month]} #{@year}"
 
-.card
-  .card-header.py-2
-    .d-flex.justify-content-between.align-items-center
-      %h3.card-title.mb-0
-        %span.d-none.d-md-inline Trading Calendar -
-        %span.d-md-none.d-inline Calendar -
-        = "#{Date::MONTHNAMES[@month]} #{@year}"
-      .d-flex.gap-2
-        = link_to admin_trading_days_path(year: @year), class: "btn btn-sm btn-secondary" do
-          %i.fas.fa-list
-          .d-none.d-md-inline-flex.ms-2 List View
-        = link_to new_admin_trading_day_path, class: "btn btn-sm btn-primary" do
-          %i.fas.fa-plus
-          .d-none.d-md-inline-flex.ms-2 Add Exception
+- prev_month = @month == 1 ? 12 : @month - 1
+- prev_year  = @month == 1 ? @year - 1 : @year
+- next_month = @month == 12 ? 1 : @month + 1
+- next_year  = @month == 12 ? @year + 1 : @year
 
-  .card-body
-    .d-flex.justify-content-between.align-items-center.mb-3
-      - prev_month = @month == 1 ? 12 : @month - 1
-      - prev_year = @month == 1 ? @year - 1 : @year
-      = link_to calendar_admin_trading_days_path(year: prev_year, month: prev_month), class: "btn btn-sm btn-outline-secondary" do
+- calendar_start = @start_date.beginning_of_week(:monday)
+- calendar_end   = @end_date.end_of_week(:monday)
+- all_days       = (calendar_start..calendar_end).to_a
+- month_days     = (@start_date..@end_date).to_a
+- trading_count  = month_days.count { |d| e = @exceptions[d]; e ? e.active : d.wday.between?(1, 5) }
+- closed_count   = month_days.count { |d| e = @exceptions[d]; e ? !e.active : !d.wday.between?(1, 5) }
+- exception_count = @exceptions.count { |d, _| d.month == @month }
+
+.tc-page
+  %header.tc-header
+    .tc-header-left
+      = link_to admin_trading_days_path(year: @year), class: "tc-view-btn" do
+        %i.fas.fa-list
+        %span List View
+      = link_to new_admin_trading_day_path, class: "tc-add-btn" do
+        %i.fas.fa-plus
+        %span Add Exception
+
+    .tc-nav
+      = link_to calendar_admin_trading_days_path(year: prev_year, month: prev_month), class: "tc-nav-arrow", aria: { label: "Previous month" } do
         %i.fas.fa-chevron-left
-        .d-none.d-sm-inline-flex.ms-1= "#{Date::MONTHNAMES[prev_month][0..2]} #{prev_year}"
-      - next_month = @month == 12 ? 1 : @month + 1
-      - next_year = @month == 12 ? @year + 1 : @year
-      = link_to calendar_admin_trading_days_path(year: next_year, month: next_month), class: "btn btn-sm btn-outline-secondary" do
-        .d-none.d-sm-inline-flex.me-1= "#{Date::MONTHNAMES[next_month][0..2]} #{next_year}"
+      .tc-month-title
+        %span.tc-month-name= Date::MONTHNAMES[@month]
+        %span.tc-year= @year
+      = link_to calendar_admin_trading_days_path(year: next_year, month: next_month), class: "tc-nav-arrow", aria: { label: "Next month" } do
         %i.fas.fa-chevron-right
 
-    .d-flex.justify-content-center.flex-wrap.gap-2.mb-3
-      %span.badge.bg-success Active Trading Day
-      %span.badge.bg-danger Market Closed
-      %span.badge.bg-info Exception
+    .tc-header-right
+      .tc-stat
+        .tc-stat-value= trading_count
+        .tc-stat-label Trading Days
+      .tc-stat-divider
+      .tc-stat
+        .tc-stat-value= closed_count
+        .tc-stat-label Closed
+      .tc-stat-divider
+      .tc-stat
+        .tc-stat-value= exception_count
+        .tc-stat-label Exceptions
 
-    .table-responsive
-      %table.table.table-bordered.calendar-table
-        %thead
-          %tr
-            %th.text-center
-              %span.d-none.d-md-inline Monday
-              %span.d-md-none Mon
-            %th.text-center
-              %span.d-none.d-md-inline Tuesday
-              %span.d-md-none Tue
-            %th.text-center
-              %span.d-none.d-md-inline Wednesday
-              %span.d-md-none Wed
-            %th.text-center
-              %span.d-none.d-md-inline Thursday
-              %span.d-md-none Thu
-            %th.text-center
-              %span.d-none.d-md-inline Friday
-              %span.d-md-none Fri
-            %th.text-center
-              %span.d-none.d-md-inline Saturday
-              %span.d-md-none Sat
-            %th.text-center
-              %span.d-none.d-md-inline Sunday
-              %span.d-md-none Sun
-        %tbody
-          - calendar_start = @start_date.beginning_of_week(:monday)
-          - calendar_end = @end_date.end_of_week(:monday)
-          - (calendar_start..calendar_end).each_slice(7) do |week|
-            %tr
-              - week.each do |date|
-                - in_month = date.month == @month
-                - exception = @exceptions[date]
-                - is_default_trading_day = date.wday.between?(1, 5)
-                - is_active = exception ? exception.active : is_default_trading_day
-                - today = date == Date.current
+  .tc-calendar
+    .tc-weekdays
+      - %w[Mon Tue Wed Thu Fri Sat Sun].each do |day|
+        .tc-weekday= day
 
-                - if in_month
-                  - cell_class = is_active ? "bg-success bg-opacity-10" : "bg-danger bg-opacity-10"
-                  - cell_class += today ? " current-calender-day" : ""
+    .tc-grid
+      - all_days.each_slice(7) do |week|
+        - week.each do |date|
+          - in_month       = date.month == @month
+          - exception      = @exceptions[date]
+          - is_trading_day = date.wday.between?(1, 5)
+          - is_active      = exception ? exception.active : is_trading_day
+          - is_today       = date == Date.current
+          - is_weekend     = !date.wday.between?(1, 5)
 
-                  %td.text-center.calendar-day{ class: cell_class }
-                    .d-flex.flex-column.h-100
-                      .d-flex.justify-content-between.align-items-start.mb-1
-                        %strong= date.day
-                        - if exception
-                          %span.badge.bg-info.exception-badge
-                            .d-md-none.d-inline-flex E
-                            .d-none.d-md-inline-flex Exception
-                      - if exception && exception.description.present?
-                        .small.text-wrap.d-none.d-md-block= exception.description
-                      .small.text-muted
-                        %span.d-none.d-md-inline= is_active ? "Trading Day" : "Market Closed"
-                        %span.d-md-none= is_active ? "Open" : "Closed"
-                - else
-                  %td.text-center.bg-secondary.bg-opacity-10{ style: "vertical-align: top;" }
+          - cell_mod = []
+          - cell_mod << "tc-day--out"      unless in_month
+          - cell_mod << "tc-day--today"    if is_today && in_month
+          - cell_mod << "tc-day--open"     if in_month && is_active
+          - cell_mod << "tc-day--closed"   if in_month && !is_active
+          - cell_mod << "tc-day--weekend"  if in_month && is_weekend && !exception
+          - cell_mod << "tc-day--exception" if exception && in_month
+
+          .tc-day{ class: cell_mod.join(" ") }
+            - if in_month
+              .tc-day-inner
+                .tc-day-top
+                  %span.tc-day-num{ class: is_today ? "tc-day-num--today" : "" }= date.day
+                  - if exception
+                    %span.tc-exception-dot{ title: exception.description.presence || exception.category.humanize }
+                - if exception && exception.description.present?
+                  %p.tc-day-desc= exception.description
+                .tc-day-status
+                  - if is_today
+                    %span.tc-status-pill.tc-status-pill--today Today
+                  - elsif exception
+                    %span.tc-status-pill.tc-status-pill--exception= exception.category.humanize
+                  - elsif is_active
+                    %span.tc-status-pill.tc-status-pill--open Open
+                  - else
+                    %span.tc-status-pill.tc-status-pill--closed Closed
+            - else
+              .tc-day-inner.tc-day-inner--out
+
+  .tc-legend
+    .tc-legend-item
+      .tc-legend-dot.tc-legend-dot--open
+      %span Trading Day
+    .tc-legend-item
+      .tc-legend-dot.tc-legend-dot--closed
+      %span Market Closed
+    .tc-legend-item
+      .tc-legend-dot.tc-legend-dot--exception
+      %span Exception
+    .tc-legend-item
+      .tc-legend-dot.tc-legend-dot--today
+      %span Today
 
 :css
-  .calendar-table {
-    table-layout: fixed;
-    width: 100%;
+  /* ── Layout ─────────────────────────────────────────────── */
+  .tc-page {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    background: var(--bs-body-bg);
+    border: 1px solid var(--bs-border-color);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 16px rgba(0,0,0,.06);
   }
-  .calendar-table td {
-    width: 14.28%;
-    min-height: 70px;
-    padding: 0.3rem;
-    vertical-align: top;
+
+  /* ── Header ─────────────────────────────────────────────── */
+  .tc-header {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 1rem;
+    padding: .875rem 1.25rem;
+    border-bottom: 1px solid var(--bs-border-color);
+    background: var(--bs-secondary-bg);
   }
-  .calendar-table td:hover {
-    opacity: 0.8;
-    box-shadow: 0 0 10px rgba(0,0,0,0.2);
+  .tc-header-left  { display: flex; gap: .5rem; }
+  .tc-header-right { display: flex; align-items: center; justify-content: flex-end; gap: .75rem; }
+
+  .tc-view-btn, .tc-add-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .35rem .75rem;
+    border-radius: 6px;
+    font-size: .8125rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition: background .15s, color .15s;
   }
-  .calendar-day {
-    transition: all 0.2s ease;
+  .tc-view-btn {
+    background: var(--bs-body-bg);
+    color: var(--bs-secondary-color);
+    border: 1px solid var(--bs-border-color);
   }
-  .current-calender-day {
-    border: 3px solid skyblue !important;
+  .tc-view-btn:hover { background: var(--bs-tertiary-bg); color: var(--bs-body-color); }
+  .tc-add-btn {
+    background: var(--bs-primary);
+    color: #fff;
+    border: 1px solid transparent;
   }
-  .exception-badge {
-    font-size: 0.6rem;
+  .tc-add-btn:hover { background: #0b5ed7; color: #fff; }
+
+  /* ── Month Nav ───────────────────────────────────────────── */
+  .tc-nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .75rem;
   }
-  @media (min-width: 576px) {
-    .calendar-table td {
-      min-height: 90px;
-      padding: 0.4rem;
+  .tc-nav-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    background: var(--bs-body-bg);
+    border: 1px solid var(--bs-border-color);
+    color: var(--bs-body-color);
+    text-decoration: none;
+    transition: background .15s;
+  }
+  .tc-nav-arrow:hover { background: var(--bs-tertiary-bg); color: var(--bs-body-color); }
+  .tc-month-title {
+    display: flex;
+    align-items: baseline;
+    gap: .4rem;
+    min-width: 170px;
+    justify-content: center;
+  }
+  .tc-month-name { font-size: 1.125rem; font-weight: 700; color: var(--bs-body-color); }
+  .tc-year       { font-size: .9rem; color: var(--bs-secondary-color); font-weight: 500; }
+
+  /* ── Stats ───────────────────────────────────────────────── */
+  .tc-stat { text-align: center; }
+  .tc-stat-value {
+    font-size: 1.1rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--bs-body-color);
+  }
+  .tc-stat-label {
+    font-size: .7rem;
+    color: var(--bs-secondary-color);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    margin-top: 2px;
+  }
+  .tc-stat-divider {
+    width: 1px;
+    height: 28px;
+    background: var(--bs-border-color);
+  }
+
+  /* ── Calendar Grid ───────────────────────────────────────── */
+  .tc-calendar { padding: 1rem 1.25rem .75rem; }
+
+  .tc-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    margin-bottom: 4px;
+  }
+  .tc-weekday {
+    text-align: center;
+    font-size: .7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--bs-secondary-color);
+    padding: .25rem 0;
+  }
+
+  .tc-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+  }
+
+  /* ── Day Cell ────────────────────────────────────────────── */
+  .tc-day {
+    border-radius: 8px;
+    min-height: 80px;
+    border: 1px solid transparent;
+    transition: box-shadow .15s, border-color .15s;
+    position: relative;
+  }
+  .tc-day:not(.tc-day--out):hover {
+    box-shadow: 0 2px 8px rgba(0,0,0,.12);
+    border-color: var(--bs-border-color);
+    z-index: 1;
+  }
+
+  .tc-day--out      { background: transparent; border-color: transparent !important; }
+  .tc-day--open     { background: rgba(25,135,84,.09); border-color: rgba(25,135,84,.2); }
+  .tc-day--closed   { background: rgba(220,53,69,.07); border-color: rgba(220,53,69,.15); }
+  .tc-day--weekend  { background: var(--bs-tertiary-bg); }
+  .tc-day--exception {
+    background: rgba(13,202,240,.09) !important;
+    border-color: rgba(13,202,240,.3) !important;
+  }
+  .tc-day--today {
+    border-color: var(--bs-primary) !important;
+    box-shadow: 0 0 0 1px var(--bs-primary);
+  }
+
+  .tc-day-inner {
+    padding: .4rem .45rem;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: .2rem;
+  }
+  .tc-day-inner--out { opacity: 0; pointer-events: none; }
+
+  .tc-day-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+
+  .tc-day-num {
+    font-size: .9rem;
+    font-weight: 600;
+    color: var(--bs-body-color);
+    line-height: 1;
+  }
+  .tc-day-num--today {
+    background: var(--bs-primary);
+    color: #fff;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: .8rem;
+  }
+
+  .tc-exception-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #0dcaf0;
+    margin-top: 3px;
+    cursor: help;
+    flex-shrink: 0;
+  }
+
+  .tc-day-desc {
+    font-size: .68rem;
+    color: var(--bs-secondary-color);
+    margin: 0;
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .tc-day-status { margin-top: auto; }
+
+  .tc-status-pill {
+    font-size: .6rem;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    padding: .1rem .35rem;
+    border-radius: 4px;
+  }
+  .tc-status-pill--open      { background: rgba(25,135,84,.15); color: #198754; }
+  .tc-status-pill--closed    { background: rgba(220,53,69,.12); color: #dc3545; }
+  .tc-status-pill--exception { background: rgba(13,202,240,.15); color: #0a8a9f; }
+  .tc-status-pill--today     { background: rgba(13,110,253,.15); color: var(--bs-primary); }
+
+  [data-bs-theme=dark] .tc-status-pill--exception { color: #0dcaf0; }
+  [data-bs-theme=dark] .tc-status-pill--open      { color: #4dd68c; }
+  [data-bs-theme=dark] .tc-status-pill--closed    { color: #f1707c; }
+
+  /* ── Legend ─────────────────────────────────────────────── */
+  .tc-legend {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.25rem;
+    padding: .625rem 1.25rem .875rem;
+    border-top: 1px solid var(--bs-border-color);
+    flex-wrap: wrap;
+  }
+  .tc-legend-item {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    font-size: .75rem;
+    color: var(--bs-secondary-color);
+  }
+  .tc-legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+  .tc-legend-dot--open      { background: rgba(25,135,84,.7); }
+  .tc-legend-dot--closed    { background: rgba(220,53,69,.55); }
+  .tc-legend-dot--exception { background: rgba(13,202,240,.7); }
+  .tc-legend-dot--today     { background: var(--bs-primary); border-radius: 50%; }
+
+  /* ── Responsive ─────────────────────────────────────────── */
+  @media (max-width: 767px) {
+    .tc-header {
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: auto auto;
     }
+    .tc-header-left  { grid-column: 1; grid-row: 1; }
+    .tc-header-right { grid-column: 2; grid-row: 1; gap: .5rem; }
+    .tc-nav          { grid-column: 1 / -1; grid-row: 2; }
+    .tc-stat-value   { font-size: .95rem; }
+    .tc-stat-label   { font-size: .65rem; }
+    .tc-add-btn span, .tc-view-btn span { display: none; }
+    .tc-day { min-height: 56px; }
+    .tc-day-desc { display: none; }
+    .tc-status-pill { display: none; }
+    .tc-legend { gap: .75rem; }
   }
-  @media (min-width: 768px) {
-    .calendar-table td {
-      height: 120px;
-      padding: 0.5rem;
-    }
-    .current-calender-day {
-      border-width: 4px !important;
-    }
-  }
-  @media (min-width: 1200px) {
-    .calendar-table td {
-      height: 125px;
-    }
+  @media (max-width: 479px) {
+    .tc-calendar { padding: .5rem; }
+    .tc-grid      { gap: 2px; }
+    .tc-weekdays  { gap: 2px; }
+    .tc-day { min-height: 44px; border-radius: 6px; }
+    .tc-day-inner { padding: .25rem; }
+    .tc-day-num { font-size: .8rem; }
+    .tc-header-right { display: none; }
   }

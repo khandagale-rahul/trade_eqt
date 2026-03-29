@@ -91,3 +91,25 @@
   vertical-align: middle;
   box-sizing: border-box;
 }
+
+/* Market status dot (header calendar link) */
+.market-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.market-dot-live {
+  background-color: #01ac61;
+  animation: live-broadcast 2s ease-out infinite;
+}
+
+.market-dot-open {
+  background-color: #01ac61;
+}
+
+.market-dot-closed {
+  background-color: #dc3545;
+}

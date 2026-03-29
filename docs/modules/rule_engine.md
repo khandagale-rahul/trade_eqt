@@ -264,7 +264,7 @@ end
 | `ltp` | `ltp.rb` | `value()` | Live price from Redis (`ltp:{id}`), falls back to previous day close if market closed; returns `nil` if no candle data is available (Executor treats `nil` operands as `false`) |
 | `entry_price` | `entry_price.rb` | `value()` | Entry order average price for the instrument. Reads from `context[:entry_prices]`, which is populated by `ScanExitRuleJob` from entry orders with `filled_quantity > 0` (covers both fully completed and partially-filled-then-cancelled orders). **Only allowed in exit rules.** Returns `nil` if no matching entry order is found; Executor treats `nil` operands as `false`. |
 | `current_time` | `current_time.rb` | `value()` | `Time.now` |
-| `parse_time` | `parse_time.rb` | `value(hour, minute, second=0)` | `Time.now.change(hour:, minute:, second:)`; raises `ArgumentError` if any value is out of range (hour 0–23, minute 0–59, second 0–59) |
+| `parse_time` | `parse_time.rb` | `value(hour, minute, second=0)` | `Time.now.change(hour:, minute:, second:)`; raises `ArgumentError` if any value is out of range (hour 0-23, minute 0-59, second 0-59) |
 | `sma` | `sma.rb` | `value(interval, period)` | Simple Moving Average of close prices over the most recent `period` candles |
 | `ema` | `ema.rb` | `value(interval, period)` | Exponential Moving Average; seeds with SMA of oldest `period` candles then applies EMA formula over the next `period` candles (loads `2×period` candles for warm-up) |
 

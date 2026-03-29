@@ -32,6 +32,17 @@ document.addEventListener("turbo:before-render", (event) => {
 document.addEventListener("turbo:load", () => {
   restoreSidebarState()
 
+  // Initialize Flatpickr on all date inputs with dd/mm/yyyy format
+  document.querySelectorAll('input.flatpickr').forEach(input => {
+    if (input._flatpickr) return
+    flatpickr(input, {
+      dateFormat: "Y-m-d",
+      altInput: true,
+      altFormat: "d/m/Y",
+      allowInput: true
+    })
+  })
+
   // Persist sidebar state on toggle — runs on every load (including initial)
   // so it catches both AdminLTE's own handlers and our re-bound ones.
   document.querySelectorAll('[data-lte-toggle="sidebar"]').forEach(btn => {

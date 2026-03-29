@@ -1,0 +1,137 @@
+- content_for :title, "Trading Calendar - #{Date::MONTHNAMES[@month]} #{@year}"
+
+.card
+  .card-header.py-2
+    .d-flex.justify-content-between.align-items-center
+      %h3.card-title.mb-0
+        %span.d-none.d-md-inline Trading Calendar -
+        %span.d-md-none.d-inline Calendar -
+        = "#{Date::MONTHNAMES[@month]} #{@year}"
+      - if current_user.admin?
+        .d-flex.gap-2
+          = link_to admin_trading_days_path(year: @year), class: "btn btn-sm btn-secondary" do
+            %i.fas.fa-list
+            .d-none.d-md-inline-flex.ms-2 List View
+          = link_to new_admin_trading_day_path, class: "btn btn-sm btn-primary" do
+            %i.fas.fa-plus
+            .d-none.d-md-inline-flex.ms-2 Add Exception
+
+  .card-body
+    .d-flex.justify-content-between.align-items-center.mb-3
+      - prev_month = @month == 1 ? 12 : @month - 1
+      - prev_year = @month == 1 ? @year - 1 : @year
+      = link_to trading_calendar_path(year: prev_year, month: prev_month), class: "btn btn-sm btn-outline-secondary" do
+        %i.fas.fa-chevron-left
+        .d-none.d-sm-inline-flex.ms-1= "#{Date::MONTHNAMES[prev_month][0..2]} #{prev_year}"
+      - next_month = @month == 12 ? 1 : @month + 1
+      - next_year = @month == 12 ? @year + 1 : @year
+      = link_to trading_calendar_path(year: next_year, month: next_month), class: "btn btn-sm btn-outline-secondary" do
+        .d-none.d-sm-inline-flex.me-1= "#{Date::MONTHNAMES[next_month][0..2]} #{next_year}"
+        %i.fas.fa-chevron-right
+
+    .d-flex.justify-content-center.flex-wrap.gap-2.mb-3
+      %span.badge.bg-success Active Trading Day
+      %span.badge.bg-danger Market Closed
+      %span.badge.bg-info Exception
+
+    .table-responsive
+      %table.table.table-bordered.calendar-table
+        %thead
+          %tr
+            %th.text-center
+              %span.d-none.d-md-inline Monday
+              %span.d-md-none Mon
+            %th.text-center
+              %span.d-none.d-md-inline Tuesday
+              %span.d-md-none Tue
+            %th.text-center
+              %span.d-none.d-md-inline Wednesday
+              %span.d-md-none Wed
+            %th.text-center
+              %span.d-none.d-md-inline Thursday
+              %span.d-md-none Thu
+            %th.text-center
+              %span.d-none.d-md-inline Friday
+              %span.d-md-none Fri
+            %th.text-center
+              %span.d-none.d-md-inline Saturday
+              %span.d-md-none Sat
+            %th.text-center
+              %span.d-none.d-md-inline Sunday
+              %span.d-md-none Sun
+        %tbody
+          - calendar_start = @start_date.beginning_of_week(:monday)
+          - calendar_end = @end_date.end_of_week(:monday)
+          - (calendar_start..calendar_end).each_slice(7) do |week|
+            %tr
+              - week.each do |date|
+                - in_month = date.month == @month
+                - exception = @exceptions[date]
+                - is_default_trading_day = date.wday.between?(1, 5)
+                - is_active = exception ? exception.active : is_default_trading_day
+                - today = date == Date.current
+
+                - if in_month
+                  - cell_class = is_active ? "bg-success bg-opacity-10" : "bg-danger bg-opacity-10"
+                  - cell_class += today ? " current-calender-day" : ""
+
+                  %td.text-center.calendar-day{ class: cell_class }
+                    .d-flex.flex-column.h-100
+                      .d-flex.justify-content-between.align-items-start.mb-1
+                        %strong= date.day
+                        - if exception
+                          %span.badge.bg-info.exception-badge
+                            .d-md-none.d-inline-flex E
+                            .d-none.d-md-inline-flex Exception
+                      - if exception && exception.description.present?
+                        .small.text-wrap.d-none.d-md-block= exception.description
+                      .small.text-muted
+                        %span.d-none.d-md-inline= is_active ? "Trading Day" : "Market Closed"
+                        %span.d-md-none= is_active ? "Open" : "Closed"
+                - else
+                  %td.text-center.bg-secondary.bg-opacity-10{ style: "vertical-align: top;" }
+
+:css
+  .calendar-table {
+    table-layout: fixed;
+    width: 100%;
+  }
+  .calendar-table td {
+    width: 14.28%;
+    min-height: 70px;
+    padding: 0.3rem;
+    vertical-align: top;
+  }
+  .calendar-table td:hover {
+    opacity: 0.8;
+    box-shadow: 0 0 10px rgba(0,0,0,0.2);
+  }
+  .calendar-day {
+    transition: all 0.2s ease;
+  }
+  .current-calender-day {
+    border: 3px solid skyblue !important;
+  }
+  .exception-badge {
+    font-size: 0.6rem;
+  }
+  @media (min-width: 576px) {
+    .calendar-table td {
+      min-height: 90px;
+      padding: 0.4rem;
+    }
+  }
+  @media (min-width: 768px) {
+    .calendar-table td {
+      height: 120px;
+      padding: 0.5rem;
+    }
+    .current-calender-day {
+      border-width: 4px !important;
+    }
+  }
+  @media (min-width: 1200px) {
+    .calendar-table td {
+      height: 125px;
+    }
+  }

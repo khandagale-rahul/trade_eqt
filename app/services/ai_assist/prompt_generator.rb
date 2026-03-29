@@ -77,7 +77,7 @@ module AiAssist
       --- MOMENTUM & OSCILLATORS ---
 
       rsi(interval, period=14)
-        Relative Strength Index. Scale 0–100.
+        Relative Strength Index. Scale 0-100.
         Below 30 = oversold (potential buy signal), above 70 = overbought (potential sell signal).
         Example: rsi('day', 14) < 30   → RSI oversold on daily timeframe
 
@@ -87,7 +87,7 @@ module AiAssist
         Example: macd('day', 12, 26) > 0   → bullish MACD
 
       stoch_k(interval, period=14)
-        Stochastic %K oscillator. Scale 0–100.
+        Stochastic %K oscillator. Scale 0-100.
         Below 20 = oversold, above 80 = overbought.
         Example: stoch_k('day', 14) < 20   → stochastic oversold
 
@@ -98,7 +98,7 @@ module AiAssist
         Example: atr('day', 14) > 10   → high volatility day (ATR above 10)
 
       adx(interval, period=14)
-        Average Directional Index — measures trend strength. Scale 0–100.
+        Average Directional Index — measures trend strength. Scale 0-100.
         Above 25 = strong trend, below 20 = weak/ranging market.
         Example: adx('day', 14) > 25   → strong trend present
 
