@@ -1,19 +1,18 @@
 - content_for :title, "API Logs"
 
 .row
-  .col-12
+  .col-12.mb-3
     .d-flex.justify-content-between.align-items-center
       %h4
         %i.bi.bi-journal-text.me-2
         API Logs
         %small.text-muted.ms-2 (#{@total_count} total)
+.filter-box.rounded.p-2.mb-3
+  = render "filters"
 .card
   .card-body
-    .card.mb-3
-      .card-header.filter-box
-        = render "filters"
     .table-responsive
-      %table.table.table-sm.table-hover.mb-0
+      %table.table.table-hover.mb-0
         %thead
           %tr
             %th Time

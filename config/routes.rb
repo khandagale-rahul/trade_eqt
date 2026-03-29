@@ -48,7 +48,7 @@ Rails.application.routes.draw do
   resources :orders, only: [ :index ] do
     member { get :log }
   end
-  resources :notifications
+  resources :notifications, only: [ :index, :show ]
 
   namespace :admin do
     resources :api_configurations, except: [ :index, :show ]
@@ -72,7 +72,6 @@ Rails.application.routes.draw do
     resources :logs, only: [ :index, :show ] do
       member do
         get :download
-        get :tail
       end
     end
     resources :reports, only: [] do

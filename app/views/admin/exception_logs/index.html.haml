@@ -2,51 +2,52 @@
 
 .row
   .col-12
-    %h3.card-title.mb-0
+    %h4.mb-3
       %i.bi.bi-bug.me-2
       Exception Logs
       %small.text-muted.ms-2 (#{@total_count} total)
 
-.card.my-3
-  .card-header.filter-box
-    = render "filters"
+.filter-box.rounded.p-3.mb-3
+  = render "filters"
 
-.table-responsive.p-1
-  %table.table.table-hover.mb-0
-    %thead
-      %tr
-        %th Time
-        %th Exception Class
-        %th.d-none.d-md-table-cell Message
-        %th Count
-        %th Env
-        %th
-    %tbody
-      - @exception_logs.each do |log|
-        %tr{class: (log.count > 5 ? "table-danger" : "")}
-          %td.text-nowrap= log.occurred_at&.strftime("%Y-%m-%d %H:%M:%S")
-          %td= log.exception_class
-          %td.d-none.d-md-table-cell= truncate(log.exception_message, length: 80)
-          %td
-            - if log.count > 1
-              %span.badge.bg-warning.text-dark= "x #{log.count}"
-            - else
-              %span.badge.bg-secondary= "x 1"
-          %td
-            %span.badge.bg-dark= log.environment
-          %td
-            = link_to admin_exception_log_path(log), class: "btn btn-sm btn-primary", title: "View" do
-              %i.bi.bi-eye
+.card
+  .card-body
+    .table-responsive
+      %table.table.table-hover.mb-0
+        %thead
+          %tr
+            %th Time
+            %th Exception Class
+            %th.d-none.d-md-table-cell Message
+            %th Count
+            %th Env
+            %th
+        %tbody
+          - @exception_logs.each do |log|
+            %tr{class: (log.count > 5 ? "table-danger" : "")}
+              %td.text-nowrap= log.occurred_at&.strftime("%Y-%m-%d %H:%M:%S")
+              %td= log.exception_class
+              %td.d-none.d-md-table-cell= truncate(log.exception_message, length: 80)
+              %td
+                - if log.count > 1
+                  %span.badge.bg-warning.text-dark= "x #{log.count}"
+                - else
+                  %span.badge.bg-secondary= "x 1"
+              %td
+                %span.badge.bg-dark= log.environment
+              %td
+                = link_to admin_exception_log_path(log), class: "btn btn-sm btn-primary", title: "View" do
+                  %i.bi.bi-eye
 
-- if @total_pages > 1
-  %nav.mt-3
-    %ul.pagination.pagination-sm.justify-content-center
-      - if @page > 1
-        %li.page-item
-          = link_to "Prev", admin_exception_logs_path(@filters.merge(page: @page - 1)), class: "page-link"
-      - [1, @page - 1, @page, @page + 1, @total_pages].uniq.sort.select { |p| p >= 1 && p <= @total_pages }.each do |p|
-        %li.page-item{class: ("active" if p == @page)}
-          = link_to p, admin_exception_logs_path(@filters.merge(page: p)), class: "page-link"
-      - if @page < @total_pages
-        %li.page-item
-          = link_to "Next", admin_exception_logs_path(@filters.merge(page: @page + 1)), class: "page-link"
+    - if @total_pages > 1
+      %nav.mt-3
+        %ul.pagination.pagination-sm.justify-content-center
+          - if @page > 1
+            %li.page-item
+              = link_to "Prev", admin_exception_logs_path(@filters.merge(page: @page - 1)), class: "page-link"
+          - [1, @page - 1, @page, @page + 1, @total_pages].uniq.sort.select { |p| p >= 1 && p <= @total_pages }.each do |p|
+            %li.page-item{class: ("active" if p == @page)}
+              = link_to p, admin_exception_logs_path(@filters.merge(page: p)), class: "page-link"
+          - if @page < @total_pages
+            %li.page-item
+              = link_to "Next", admin_exception_logs_path(@filters.merge(page: @page + 1)), class: "page-link"

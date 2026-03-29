@@ -1,20 +1,20 @@
 - content_for :title, "Logs"
 
 .row
-  .col-12
-    %h3 Logs
-.card
-  .card-body
-    .page-tabs.mb-3
-      = link_to admin_logs_path(tab: "job"), class: "page-tab #{'active' if @active_tab == 'job'}" do
-        %i.bi.bi-briefcase.me-2
-        Job Logs
-      = link_to admin_logs_path(tab: "service"), class: "page-tab #{'active' if @active_tab == 'service'}" do
-        %i.bi.bi-hdd-stack.me-2
-        Service Logs
+  .col-12.mb-3
+    %h4 Logs
 
-    .tab-panel.active
-      = render "logs_list"
+.page-tabs.mb-3
+  = link_to admin_logs_path(tab: "job"), class: "page-tab #{'active' if @active_tab == 'job'}" do
+    %i.bi.bi-briefcase.me-2
+    Job Logs
+  = link_to admin_logs_path(tab: "service"), class: "page-tab #{'active' if @active_tab == 'service'}" do
+    %i.bi.bi-hdd-stack.me-2
+    Service Logs
+
+.p-2
+  .tab-panel.active
+    = render "logs_list"
 
 :css
   .page-tab {

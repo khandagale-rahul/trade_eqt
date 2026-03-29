@@ -10,6 +10,13 @@
         = render "layouts/application/sidebar/admin"
       - else
         = render "layouts/application/sidebar/user"
+    .sidebar-footer
+      .sidebar-user-card
+        .sidebar-user-avatar
+          = current_user.full_name.split.map(&:first).first(2).join.upcase
+        .sidebar-user-info
+          %span.sidebar-user-name= current_user.full_name
+          %span.sidebar-user-role= current_user.admin? ? "Administrator" : "Trader"
 
 = javascript_tag nonce: true do
   :plain

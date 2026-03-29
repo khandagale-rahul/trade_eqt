@@ -6,11 +6,17 @@ module ApplicationHelper
   end
 
   def nav_link(link, options = {}, &block)
-    options[:class] += " active" if current_page?(link)
+    normalized = link.chomp("/")
+    is_active = normalized.empty? ? request.path == "/" : request.path.start_with?(normalized)
+    options[:class] += " active" if is_active
 
     link_to link, **options do
       capture(&block)
     end
+  end
+
+  def menu_open?(*paths)
+    paths.any? { |p| request.path.start_with?(p.chomp("/")) }
   end
 
   def current_theme

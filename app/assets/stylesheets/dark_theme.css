@@ -80,3 +80,32 @@ dialog.modal-dialog .modal-footer {
   color: #aecbfa;
   border-color: #aecbfa;
 }
+
+/* Sidebar active state — higher contrast in dark mode */
+[data-bs-theme="dark"] .app-sidebar .sidebar-menu > .nav-item > .nav-link.active {
+  background-color: rgba(83, 74, 183, 0.3);
+  color: #fff;
+}
+
+[data-bs-theme="dark"] .app-sidebar .sidebar-menu > .nav-item > .nav-link.active .nav-icon,
+[data-bs-theme="dark"] .app-sidebar .sidebar-menu > .nav-item > .nav-link.active > p {
+  color: #fff;
+}
+
+[data-bs-theme="dark"] .app-sidebar .sidebar-menu > .nav-item > .nav-link:hover {
+  background-color: rgba(83, 74, 183, 0.15);
+}
+
+[data-bs-theme="dark"] .app-sidebar .sidebar-menu .nav-treeview .nav-link.active {
+  background-color: rgba(83, 74, 183, 0.28);
+  color: #fff;
+}
+
+[data-bs-theme="dark"] .app-sidebar .sidebar-menu .nav-treeview .nav-link.active .nav-icon,
+[data-bs-theme="dark"] .app-sidebar .sidebar-menu .nav-treeview .nav-link.active > p {
+  color: #fff;
+}
+
+[data-bs-theme="dark"] .app-sidebar .sidebar-menu .nav-treeview .nav-link:hover {
+  background-color: rgba(83, 74, 183, 0.15);
+}

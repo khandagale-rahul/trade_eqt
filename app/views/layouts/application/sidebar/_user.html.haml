@@ -1,30 +1,33 @@
 %ul#navigation.nav.sidebar-menu.flex-column{"aria-label" => "Main navigation", "data-accordion" => "false", "data-lte-toggle" => "treeview", role: "navigation"}
-  %li.nav-header Market
   %li.nav-item
     = nav_link(root_path, class: "nav-link") do
-      %i.nav-icon.bi.bi-speedometer
+      %i.nav-icon.bi.bi-speedometer2
       %p Dashboard
+
+  %li.nav-header Market
   %li.nav-item
     = nav_link(instruments_path, class: 'nav-link') do
-      %i.nav-icon.bi.bi-graph-up
+      %i.nav-icon.bi.bi-bar-chart-line
       %p Stocks
   %li.nav-item
     = nav_link(screeners_path, class: 'nav-link') do
-      %i.nav-icon.bi.bi-funnel
+      %i.nav-icon.bi.bi-funnel-fill
       %p Screener
+
   %li.nav-header Trading
   %li.nav-item
     = nav_link(strategies_path, class: 'nav-link') do
-      %i.nav-icon.bi.bi-lightbulb
+      %i.nav-icon.bi.bi-lightning-charge
       %p Strategy
   %li.nav-item
     = nav_link(orders_path, class: 'nav-link') do
-      %i.nav-icon.bi.bi-activity
+      %i.nav-icon.bi.bi-receipt
       %p Orders
+
   %li.nav-header Account
   %li.nav-item
     = nav_link(notifications_path, class: 'nav-link') do
-      %i.nav-icon.bi.bi-bell
+      %i.nav-icon.bi.bi-bell-fill
       %p.d-flex.align-items-center
         Notifications
         - pending_count = current_user.notifications.today.count
@@ -36,7 +39,9 @@
       %p.d-flex
         Indicator Docs
         %i.nav-icon.bi.bi-box-arrow-up-right.ms-1
-  %li.nav-item.mt-auto
+
+  %li.nav-header Settings
+  %li.nav-item
     = nav_link(settings_path, class: 'nav-link') do
-      %i.nav-icon.bi.bi-gear
+      %i.nav-icon.bi.bi-sliders
       %p Settings

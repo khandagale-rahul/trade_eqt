@@ -2,7 +2,7 @@
 
 .row
   .col-12.mb-3
-    %h3 Settings
+    %h4 Settings
 
 .page-tabs
   = link_to admin_setting_path, class: "page-tab #{'active' if @active_tab == 'notification'}", data: { turbo_action: "replace" } do
