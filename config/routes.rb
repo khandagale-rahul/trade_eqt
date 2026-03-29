@@ -51,6 +51,7 @@ Rails.application.routes.draw do
   resources :notifications
 
   namespace :admin do
+    resources :api_configurations, except: [ :index, :show ]
     resources :plans, except: [ :show, :destroy ]
     resources :users, except: [ :show, :destroy ] do
       member do

@@ -1,4 +1,5 @@
 class ApiConfigurationsController < ApplicationController
+  require_non_admin
   before_action :set_api_configuration, only: %i[ edit update destroy ]
 
   def new

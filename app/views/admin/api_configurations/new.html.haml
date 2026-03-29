@@ -1,0 +1,7 @@
+- content_for :title, "Connect Broker"
+
+= turbo_frame_tag "api_configuration_modal" do
+  .modal-header
+    %h5.modal-title Connect Broker
+    %button.btn-close{"aria-label" => "Close", "data-action" => "modal#close", type: "button"}
+  = render "modal_form", api_configuration: @api_configuration
