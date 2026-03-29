@@ -19,7 +19,13 @@ class Strategies::ScheduleExecutionJob
     start_time = Time.zone.now
     scheduled_count = 0
 
-    Strategy.active_for_execution.order(:status).includes(:todays_execution).find_each do |strategy|
+    simulation = Strategy.active_for_execution.where(status: :simulation)
+    live_authorized = Strategy.active_for_execution
+                               .where(status: :live)
+                               .joins(:api_configuration)
+                               .merge(ApiConfiguration.active)
+
+    simulation.or(live_authorized).order(:status).includes(:todays_execution).find_each do |strategy|
       execution = strategy.todays_execution || strategy.create_todays_execution(initiated_at: Time.current)
 
       job_logger.info({ message: "Scheduling scans for strategy", strategy_id: strategy.id, strategy_name: strategy.name, execution_id: execution.id })

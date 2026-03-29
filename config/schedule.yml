@@ -56,6 +56,12 @@ Orders::SyncChargesJob:
   class: Orders::SyncChargesJob
   queue: order_processing
 
+# Subscriptions
+subscriptions_expire:
+  cron: "5 0 * * *"
+  class: "Subscriptions::ExpireJob"
+  queue: default
+
 # Maintenance Jobs
 trim_tick_stream:
   namespace: maintenance

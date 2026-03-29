@@ -40,7 +40,12 @@ class DashboardController < ApplicationController
     entries  = @today_orders.size
     open_pos = @today_orders.count do |o|
       filled = o.completed? || (o.cancelled? && o.filled_quantity.to_i > 0)
-      filled && !o.child_orders.any?(&:completed?)
+      if filled
+        exit_filled = o.child_orders.select(&:completed?).sum { |c| c.filled_quantity.to_i }
+        exit_filled < o.filled_quantity.to_i
+      else
+        false
+      end
     end
     net_pnl = @today_orders.sum do |o|
       next 0 unless o.child_orders.any?(&:completed?)

@@ -18,7 +18,6 @@ class Instrument < ApplicationRecord
   scope :tradeable, -> { active.mis_eligible }
 
   def self.available_for_trading
-    # tradeable
-    all
+    where.not(zerodha_token: nil)
   end
 end

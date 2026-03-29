@@ -23,6 +23,11 @@ class Strategies::ScanEntryRuleJob
 
     job_logger.info({ message: "Loaded strategy", strategy_id: strategy.id, strategy_name: strategy.name })
 
+    unless strategy.user.can_place_order_today?
+      job_logger.info({ message: "Daily order limit reached, skipping dispatch", strategy_id: strategy.id })
+      return
+    end
+
     instrument_ids_to_scan = strategy.instruments_to_scan.distinct.ids
     if instrument_ids_to_scan.empty?
       job_logger.info({ message: "No instruments to scan", strategy_id: strategy.id })
@@ -79,4 +84,5 @@ class Strategies::ScanEntryRuleJob
   def self.lock_args_method(execution_id)
     [ execution_id ]
   end
+
 end

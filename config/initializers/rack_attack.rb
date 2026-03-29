@@ -38,7 +38,12 @@ class Rack::Attack
 
   # Throttle public screener scan (unauthenticated, stricter)
   throttle("public_screener/scan", limit: 5, period: 1.minute) do |req|
-    req.ip if req.path == "/public/screener/scan" && req.post?
+    req.ip if req.path == "/explore_screener" && req.post?
+  end
+
+  # Throttle public screener validate_rule (parse-only but still CPU-bound)
+  throttle("public_screener/validate_rule", limit: 20, period: 1.minute) do |req|
+    req.ip if req.path == "/explore_screener/validate_rule" && req.post?
   end
 
   # Throttle screener scan operations (expensive)
