@@ -1,6 +1,7 @@
 class User < ApplicationRecord
   include PublicIdentifiable
   include Plannable
+  include DisposableEmailBlockable
 
   has_secure_password validations: false
   generates_token_for :email_verification, expires_in: 24.hours do
