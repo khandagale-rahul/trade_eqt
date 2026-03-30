@@ -38,7 +38,7 @@ class User < ApplicationRecord
   has_one :current_subscription, -> { current.order(created_at: :desc) }, class_name: "Subscription"
 
   def current_plan
-    current_subscription&.plan || Plan.free
+    @current_plan ||= current_subscription&.plan || Plan.free
   end
 
   def oauth_user?

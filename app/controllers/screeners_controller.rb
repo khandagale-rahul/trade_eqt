@@ -22,6 +22,12 @@ class ScreenersController < ApplicationController
   def create
     @screener = current_user.screeners.new(screener_params)
 
+    unless current_user.can_create_screener?
+      plan = current_user.current_plan
+      flash.now[:alert] = "Screener limit reached. Your plan allows #{plan.max_screeners} #{"screener".pluralize(plan.max_screeners)}."
+      return render :new, status: :unprocessable_content
+    end
+
     if @screener.save
       redirect_to edit_screener_path(@screener), notice: "Screener was successfully created."
     else

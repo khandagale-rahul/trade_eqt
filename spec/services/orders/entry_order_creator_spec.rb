@@ -24,6 +24,7 @@ RSpec.describe Orders::EntryOrderCreator do
   end
 
   before do
+    user.current_plan.update_columns(max_orders_per_day: 100)
     RuleExecutions::Instrument.create!(
       rule_execution: rule_execution,
       instrument: instrument
@@ -103,7 +104,7 @@ RSpec.describe Orders::EntryOrderCreator do
     end
 
     it "returns empty array when daily max is reached" do
-      strategy.update!(daily_max_entry: 0)
+      strategy.update_columns(daily_max_entry: 0)
 
       orders = described_class.call(
         execution: execution,

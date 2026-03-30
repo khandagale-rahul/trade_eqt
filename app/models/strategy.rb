@@ -87,9 +87,12 @@ class Strategy < ApplicationRecord
 
   validates :entry_rule, :exit_rule, presence: true
 
+  validates :daily_max_entry,
+            numericality: { greater_than: 0, only_integer: true }
   validate :validate_entry_rule,
            :validate_exit_rule
   validate :validate_api_configuration_belongs_to_user
+  validate :validate_daily_max_entry_within_plan_limit
 
   before_save :clear_redundant_pre_scan_data, :clear_redundant_quantity_data
 
@@ -187,5 +190,17 @@ class Strategy < ApplicationRecord
     return if api_configuration.user_id == user_id
 
     errors.add(:api_configuration, "must belong to the same user")
+  end
+
+  def validate_daily_max_entry_within_plan_limit
+    return unless changes.include?(:daily_max_entry)
+    return unless user.present?
+
+    plan = user.current_plan
+    return if plan.unlimited_orders_per_day?
+
+    if daily_max_entry > plan.max_orders_per_day
+      errors.add(:daily_max_entry, "cannot exceed your plan's daily order limit of #{plan.max_orders_per_day}")
+    end
   end
 end

@@ -34,6 +34,14 @@ class StrategiesController < ApplicationController
 
   def create
     @strategy = @strategies.new(strategy_params)
+
+    unless current_user.can_create_strategy?
+      plan = current_user.current_plan
+      set_prerequisites
+      flash.now[:alert] = "Strategy limit reached. Your plan allows #{plan.max_strategies} #{"strategy".pluralize(plan.max_strategies)}."
+      return render :new, status: :unprocessable_content
+    end
+
     if @strategy.save
       redirect_to @strategy, notice: "Strategy was successfully created."
     else
@@ -58,7 +66,20 @@ class StrategiesController < ApplicationController
 
   def deploy
     mode = params[:mode]
+    unless %w[live simulation].include?(mode)
+      return redirect_to strategies_path, alert: "Invalid deployment mode."
+    end
+
     event = mode == "live" ? :go_live : :go_simulation
+
+    plan_check = mode == "live" ? :can_create_live_strategy? : :can_create_simulation_strategy?
+
+    unless current_user.send(plan_check)
+      plan = current_user.current_plan
+      limit = mode == "live" ? plan.max_live_strategies : plan.max_simulation_strategies
+      flash[:alert] = "#{mode.capitalize} strategy limit reached. Your plan allows #{limit} #{mode} #{"strategy".pluralize(limit)}."
+      return redirect_to strategies_path
+    end
 
     if @strategy.send("may_#{event}?")
       @strategy.send("#{event}!")

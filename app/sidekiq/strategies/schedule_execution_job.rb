@@ -25,15 +25,23 @@ class Strategies::ScheduleExecutionJob
                                .joins(:api_configuration)
                                .merge(ApiConfiguration.active)
 
-    simulation.or(live_authorized).order(:status).includes(:todays_execution).find_each do |strategy|
+    simulation.or(live_authorized)
+              .order(:status)
+              .includes(:todays_execution, :user)
+              .find_each do |strategy|
       execution = strategy.todays_execution || strategy.create_todays_execution(initiated_at: Time.current)
 
       job_logger.info({ message: "Scheduling scans for strategy", strategy_id: strategy.id, strategy_name: strategy.name, execution_id: execution.id })
 
-      Strategies::ScanEntryRuleJob.perform_async(execution.id)
       Strategies::ScanExitRuleJob.perform_async(execution.id)
-
       scheduled_count += 1
+
+      unless strategy.user&.can_place_order_today?
+        job_logger.info({ message: "Skipping entry scan - daily order limit reached", strategy_id: strategy.id })
+        next
+      end
+
+      Strategies::ScanEntryRuleJob.perform_async(execution.id)
     end
 
     log_job_end(start_time: start_time, strategies_scheduled: scheduled_count)

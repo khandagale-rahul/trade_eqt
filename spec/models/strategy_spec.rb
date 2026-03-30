@@ -366,6 +366,48 @@ RSpec.describe Strategy, type: :model do
     end
   end
 
+  describe 'daily_max_entry validations' do
+    let(:user) { create(:user) }
+
+    it 'rejects daily_max_entry of zero' do
+      strategy = build(:strategy, :custom, user: user, daily_max_entry: 0)
+      expect(strategy).not_to be_valid
+      expect(strategy.errors[:daily_max_entry]).to be_present
+    end
+
+    it 'rejects daily_max_entry exceeding the plan daily order limit' do
+      strategy = build(:strategy, :custom, user: user, daily_max_entry: 6)
+      expect(strategy).not_to be_valid
+      expect(strategy.errors[:daily_max_entry]).to include("cannot exceed your plan's daily order limit of 5")
+    end
+
+    it 'accepts daily_max_entry equal to the plan daily order limit' do
+      strategy = build(:strategy, :custom, user: user, daily_max_entry: 5)
+      expect(strategy).to be_valid
+    end
+
+    it 'accepts daily_max_entry below the plan daily order limit' do
+      strategy = build(:strategy, :custom, user: user, daily_max_entry: 3)
+      expect(strategy).to be_valid
+    end
+
+    it 'skips plan limit check when plan has unlimited orders' do
+      unlimited_plan = instance_double(Plan, unlimited_orders_per_day?: true)
+      allow(user).to receive(:current_plan).and_return(unlimited_plan)
+      strategy = build(:strategy, :custom, user: user, daily_max_entry: 1000)
+      expect(strategy).to be_valid
+    end
+
+    it 'only validates when daily_max_entry changes' do
+      strategy = create(:strategy, :custom, user: user)
+      allow(user).to receive(:current_plan).and_call_original
+
+      strategy.name = "Updated name"
+      strategy.save!
+      expect(user).not_to have_received(:current_plan)
+    end
+  end
+
   describe '#stop_loss_active?' do
     let(:user) { create(:user) }
 

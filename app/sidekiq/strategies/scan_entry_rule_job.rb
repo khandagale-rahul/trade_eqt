@@ -84,5 +84,4 @@ class Strategies::ScanEntryRuleJob
   def self.lock_args_method(execution_id)
     [ execution_id ]
   end
-
 end

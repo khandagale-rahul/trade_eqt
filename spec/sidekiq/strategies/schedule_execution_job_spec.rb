@@ -82,6 +82,28 @@ RSpec.describe Strategies::ScheduleExecutionJob, type: :job do
           expect(Strategies::ScanExitRuleJob.jobs.first['args']).to eq([ execution.id ])
         end
       end
+
+      context 'when user has reached the daily order limit' do
+        before do
+          allow_any_instance_of(User).to receive(:can_place_order_today?).and_return(false)
+        end
+
+        it 'does not enqueue entry rule job' do
+          Sidekiq::Testing.fake! do
+            described_class.new.perform
+
+            expect(Strategies::ScanEntryRuleJob.jobs.size).to eq(0)
+          end
+        end
+
+        it 'still enqueues exit rule job' do
+          Sidekiq::Testing.fake! do
+            described_class.new.perform
+
+            expect(Strategies::ScanExitRuleJob.jobs.size).to eq(1)
+          end
+        end
+      end
     end
 
     context 'with no active strategies' do
