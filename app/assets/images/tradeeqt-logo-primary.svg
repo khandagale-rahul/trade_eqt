@@ -6,6 +6,6 @@
   <line x1="44" y1="22" x2="62" y2="22" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>
   <line x1="44" y1="40" x2="60" y2="40" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>
   <line x1="44" y1="58" x2="62" y2="58" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>
-  <text x="100" y="38" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="30" font-weight="500" fill="#1a1a1a" letter-spacing="-0.8">trade</text>
-  <text x="100" y="66" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="30" font-weight="500" fill="#534AB7" letter-spacing="-0.8">eqt</text>
+  <text x="100" y="38" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="30" font-weight="500" fill="#1a1a1a" letter-spacing="-0.8">Trade</text>
+  <text x="100" y="66" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="30" font-weight="500" fill="#534AB7" letter-spacing="-0.8">EQT</text>
 </svg>
