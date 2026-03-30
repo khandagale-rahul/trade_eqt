@@ -20,6 +20,7 @@
               %th Email
               %th.d-none.d-md-table-cell Status
               %th.d-none.d-md-table-cell Created
+              %th.d-none.d-md-table-cell Plan
               %th Actions
           %tbody.table-group-divider
             - @users.each do |user|
@@ -32,6 +33,20 @@
                   - else
                     %span.badge.bg-secondary Inactive
                 %td.d-none.d-md-table-cell= user.created_at.strftime("%b %d, %Y")
+                %td.d-none.d-md-table-cell
+                  - if user.current_subscription
+                    = user.current_subscription.plan.name
+                    - case user.current_subscription.status
+                    - when "active"
+                      %span.badge.bg-success.ms-1 Active
+                    - when "trialing"
+                      %span.badge.bg-info.ms-1 Trialing
+                    - when "expired"
+                      %span.badge.bg-warning.text-dark.ms-1 Expired
+                    - when "cancelled"
+                      %span.badge.bg-secondary.ms-1 Cancelled
+                  - else
+                    %span.text-muted None
                 %td
                   .d-flex.flex-wrap.gap-1
                     = link_to edit_admin_user_path(user.id), class: "btn btn-sm btn-warning", title: "Edit" do

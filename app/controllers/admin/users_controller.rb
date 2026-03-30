@@ -2,9 +2,10 @@ module Admin
   class UsersController < ApplicationController
     require_admin
     before_action :set_user, only: %i[edit update deactivate activate]
+    before_action :set_plans, only: %i[edit update]
 
     def index
-      @users = User.where(admin: false).order(created_at: :desc)
+      @users = User.where(admin: false).includes(current_subscription: :plan).order(created_at: :desc)
     end
 
     def new
@@ -29,7 +30,13 @@ module Admin
       update_params = update_params.except(:password, :password_confirmation) if update_params[:password].blank?
 
       if @user.update(update_params)
-        redirect_to admin_users_path, notice: "User was successfully updated."
+        begin
+          handle_subscription_update
+          redirect_to admin_users_path, notice: "User was successfully updated."
+        rescue ActiveRecord::RecordInvalid => e
+          flash.now[:alert] = e.record.errors.full_messages.join(", ")
+          render :edit, status: :unprocessable_content
+        end
       else
         render :edit, status: :unprocessable_content
       end
@@ -54,8 +61,29 @@ module Admin
       @user = User.where(admin: false).find(params[:id])
     end
 
+    def set_plans
+      @plans = Plan.active.ordered
+    end
+
     def user_params
       params.require(:user).permit(:full_name, :email_address, :password, :password_confirmation)
+    end
+
+    def subscription_params
+      return nil unless params.dig(:user, :subscription).present?
+      params.require(:user).require(:subscription).permit(:plan_id, :status, :started_at, :expires_at)
+    end
+
+    def handle_subscription_update
+      sub_params = subscription_params
+      return if sub_params.blank?
+
+      subscription = @user.current_subscription
+      if subscription
+        subscription.update!(sub_params)
+      else
+        @user.subscriptions.create!(sub_params)
+      end
     end
   end
 end

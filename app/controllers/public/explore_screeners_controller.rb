@@ -1,5 +1,7 @@
 class Public::ExploreScreenersController < PublicController
   def show
+    start_time = Time.zone.now
+
     @suggestions = TradingEngine::TechnicalIndicators::Registry.editor_suggestions
     if request.get?
       return render :show
@@ -23,10 +25,12 @@ class Public::ExploreScreenersController < PublicController
       return render :show
     end
 
-    start_time = Time.zone.now
+
+    available_ids = Instrument.available_for_trading.ids
+    @scanned_count = available_ids.size
 
     instrument_ids = TradingEngine::Rules::Evaluation.new(
-      instrument_ids: Instrument.available_for_trading.ids,
+      instrument_ids: available_ids,
       rules: @raw_rules
     ).call
 

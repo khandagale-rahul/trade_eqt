@@ -123,6 +123,10 @@ dialog.modal-dialog {
   max-width: 800px;
   width: 90%;
   max-height: 90dvh;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
 }
 
 dialog.modal-dialog::backdrop {

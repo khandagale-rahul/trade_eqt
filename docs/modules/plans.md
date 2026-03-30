@@ -93,11 +93,11 @@ has_one :current_subscription, -> { current.order(created_at: :desc) }, class_na
 
 ```ruby
 def current_plan
-  current_subscription&.plan || Plan.find_by(slug: "free")
+  @current_plan ||= current_subscription&.plan || Plan.free
 end
 ```
 
-Falls back to the free plan record if no active subscription is found (defensive; shouldn't occur in production after seeding).
+Memoized per request. Falls back to the free plan if no active subscription is found.
 
 ### `after_create :assign_free_plan`
 
@@ -149,7 +149,15 @@ end
 
 ## Plan Changes (Upgrades / Downgrades)
 
-No automated self-service yet. Manual process via Rails console:
+### Admin UI
+
+Admins can update a user's subscription directly from the user edit page (`/admin/users/:id/edit`). The form shows the current subscription (plan name, status, start/expiry dates) and provides fields to update plan, status, `started_at`, and `expires_at`.
+
+- If the user has an active subscription, it is updated in place.
+- If no active subscription exists, a new one is created.
+- Invalid subscription params surface as a flash alert without losing the user field changes.
+
+### Rails Console (manual fallback)
 
 ```ruby
 user = User.find_by(email_address: "user@example.com")

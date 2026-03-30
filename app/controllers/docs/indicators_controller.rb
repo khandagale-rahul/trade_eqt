@@ -1,4 +1,4 @@
-class Docs::IndicatorsController < ApplicationController
+class Docs::IndicatorsController < PublicController
   layout "docs"
 
   def index

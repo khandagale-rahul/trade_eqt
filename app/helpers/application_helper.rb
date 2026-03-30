@@ -32,12 +32,8 @@ module ApplicationHelper
   end
 
   def human_duration(seconds, precision: 2)
-    return "0 ms" if seconds.nil? || seconds.zero?
+    return "0 s" if seconds.nil? || seconds.zero?
 
-    if seconds.abs >= 1
-      format("%.#{precision}f s", seconds)
-    else
-      format("%.0f ms", seconds * 1000)
-    end
+    format("%.#{precision}f s", seconds)
   end
 end

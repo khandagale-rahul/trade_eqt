@@ -1,4 +1,4 @@
-= form_with model: [:admin, user] do |form|
+= form_with model: [:admin, user], url: user.new_record? ? admin_users_path : admin_user_path(user.id) do |form|
   .card
     .card-body
       - if user.errors.any?
@@ -35,6 +35,58 @@
         .col-12.col-md-6.mb-3
           = form.label :password_confirmation, class: "form-label"
           = form.password_field :password_confirmation, class: "form-control", required: user.new_record?
+  - unless user.new_record?
+    .card.mt-3
+      .card-header.bg-body-secondary.py-2
+        %h5.card-title.mb-0 Subscription
+      .card-body
+        - subscription_record = user.current_subscription || Subscription.new
+        - if subscription_record.persisted?
+          .mb-3.pb-3.border-bottom
+            .d-flex.align-items-center.gap-2.flex-wrap
+              %span
+                %strong Plan:
+                = subscription_record.plan.name
+              - case subscription_record.status
+              - when "active"
+                %span.badge.bg-success Active
+              - when "trialing"
+                %span.badge.bg-info Trialing
+              - when "expired"
+                %span.badge.bg-warning.text-dark Expired
+              - when "cancelled"
+                %span.badge.bg-secondary Cancelled
+            - if subscription_record.started_at
+              %small.text-muted
+                = "Started: #{subscription_record.started_at.strftime("%b %d, %Y")}"
+                - if subscription_record.expires_at
+                  = " · Expires: #{subscription_record.expires_at.strftime("%b %d, %Y")}"
+        = form.fields_for :subscription, subscription_record do |sub_form|
+          .row.mt-3
+            .col-12.col-md-6.mb-3
+              = sub_form.label :plan_id, "Plan", class: "form-label"
+              = sub_form.select :plan_id,
+                  options_from_collection_for_select(@plans, :id, :name, subscription_record.plan_id),
+                  { include_blank: "Select a plan" },
+                  class: "form-select"
+            .col-12.col-md-6.mb-3
+              = sub_form.label :status, class: "form-label"
+              = sub_form.select :status,
+                  Subscription.statuses.keys.map { |s| [s.humanize, s] },
+                  { selected: subscription_record.status },
+                  class: "form-select"
+          .row
+            .col-12.col-md-6.mb-3
+              = sub_form.label :started_at, class: "form-label"
+              = sub_form.date_field :started_at,
+                  value: subscription_record.started_at&.to_date,
+                  class: "form-control",
+                  required: true
+            .col-12.col-md-6.mb-3
+              = sub_form.label :expires_at, class: "form-label"
+              = sub_form.date_field :expires_at,
+                  value: subscription_record.expires_at&.to_date,
+                  class: "form-control"
   .d-flex.justify-content-between.align-items-center.mt-3
     .d-flex.gap-2
       = form.submit class: "btn btn-sm btn-primary"

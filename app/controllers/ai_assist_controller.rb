@@ -1,4 +1,4 @@
-class AiAssistController < ApplicationController
+class AiAssistController < PublicController
   def generate_prompt
     description = params[:description].to_s.strip
     rule_type   = params[:rule_type].to_s

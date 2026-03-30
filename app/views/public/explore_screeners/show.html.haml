@@ -5,12 +5,23 @@
     .col-12.col-md-9.col-lg-7.col-xl-6
       .public-hero-title
         %h1.mb-1 Screener
-        %p.mb-4.small.hero-highlight Enter rules using our DSL to find matching instruments in real time.
+        %p.mb-4.small.hero-highlight
+          Enter rules using our DSL to find matching instruments in real time.
 
       - if flash[:alert]
         .alert.alert-danger= flash[:alert]
 
       = form_with url: explore_screener_path, method: :post, data: { turbo: false } do |form|
+        .d-flex.justify-content-between.align-items-center.mb-1
+          %label.form-label.mb-0 Rules
+          .d-flex.gap-3{data: {controller: "ai-assist", "ai-assist-generate-url-value": ai_assist_generate_prompt_path}}
+            = link_to docs_indicators_path, class: "text-primary text-decoration-none", target: "_blank" do
+              View indicator docs
+              %i.bi.bi-box-arrow-up-right
+            %button.btn.btn-sm.btn-primary{type: "button", data: {action: "ai-assist#open", "rule-type": "screener"}}
+              %i.bi.bi-robot.me-1
+              AI Assist
+            = render 'shared/ai_assist_modal'
         %div{"data-controller" => "monaco-editor", "data-monaco-editor-validation-url-value" => validate_rule_explore_screener_path, "data-monaco-editor-suggestions-value" => @suggestions.to_json}
           .monaco-container{"data-monaco-editor-target" => "editor"}
           = form.text_area :raw_rules, class: "d-none", "data-monaco-editor-target" => "textarea", value: @raw_rules
@@ -28,10 +39,12 @@
                 %h5.mb-0 Scan Results
                 .d-flex.flex-column.small
                   %span
-                    Scanned in:
+                    Scanned
+                    %strong.text-body= @scanned_count
+                    stocks in
                     %strong.text-body= human_duration(@execution_time, precision: 2)
                   %span
-                    Total stocks:
+                    Matched:
                     %strong.text-body= @instruments.count
           .table-responsive{style: "max-height: 50vh; overflow-y: auto;"}
             %table.table.table-hover
