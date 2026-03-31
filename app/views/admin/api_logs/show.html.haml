@@ -113,7 +113,7 @@
                 %button.btn.btn-sm.btn-outline-secondary.ms-2.dropdown-toggle{"data-action" => "click->dropdown#toggle"}
                   %i.bi.bi-chevron-down
               #request-headers.collapse{"data-dropdown-target" => "menu", style: "right: 0; left: auto;"}
-                %pre.bg-light.p-3.rounded{style: "overflow-x: auto;"}
+                %pre.border-secondary.p-3.rounded{style: "border: 2px solid; overflow-x: auto;"}
                   %code= JSON.pretty_generate(@api_log.request_headers) rescue @api_log.request_headers.to_s
 
           .col-md-6
@@ -123,19 +123,19 @@
                 %button.btn.btn-sm.btn-outline-secondary.ms-2.dropdown-toggle{"data-action" => "click->dropdown#toggle"}
                   %i.bi.bi-chevron-down
               #response-headers.collapse{"data-dropdown-target" => "menu", style: "right: 0; left: auto;"}
-                %pre.bg-light.p-3.rounded{style: "overflow-x: auto;"}
+                %pre.border-secondary.p-3.rounded{style: "border: 2px solid; overflow-x: auto;"}
                   %code= JSON.pretty_generate(@api_log.response_headers) rescue @api_log.response_headers.to_s
 
     %hr
     .row.mt-3
       .col-md-6.mb-3.mb-md-0
         %h5 Request Body
-        %pre.bg-light.p-3.rounded{style: "max-height: 400px; overflow-y: auto; overflow-x: auto;"}
+        %pre.border-secondary.p-3.rounded{style: "border: 2px solid; max-height: 400px; overflow-y: auto; overflow-x: auto;"}
           %code= JSON.pretty_generate(@api_log.request_body) rescue @api_log.request_body.to_s
 
       .col-md-6
         %h5 Response Body
-        %pre.bg-light.p-3.rounded{style: "max-height: 400px; overflow-y: auto; overflow-x: auto;"}
+        %pre.border-secondary.p-3.rounded{style: "border: 2px solid; max-height: 400px; overflow-y: auto; overflow-x: auto;"}
           - begin
             %code= JSON.pretty_generate(JSON.parse(@api_log.response_body))
           - rescue

@@ -57,15 +57,17 @@ Predicate methods generated with prefix: `entry_order_type_market?`, `entry_orde
 - Active mode + `fixed` or `margin_capped`: `quantity` required (integer, > 0)
 - Active mode + `margin_based` or `margin_capped`: `max_margin_per_order` required (> 0)
 - `max_margin_per_order`: must be > 0 when present (nullable at DB level)
-- `stop_loss_percentage`: required when `stop_loss_enabled?`; 1.0-5.0
+- `stop_loss_percentage`: required when `stop_loss_enabled?`; 0.1-5.0
 - `trailing_sl_enabled`: requires `stop_loss_enabled` to be true
-- `trail_percentage`: required when `trailing_sl_enabled?`; 0.5-5.0
+- `trail_percentage`: required when `trailing_sl_enabled?`; 0.1-5.0
 - `trail_step_percentage`: optional (nil = no throttle); when set, SL only updates if HWM moves ≥ this % (0.1-5.0)
+- `daily_max_entry`: integer > 0; must not exceed user's plan limit (`validate_daily_max_entry_within_plan_limit`)
 - Entry/exit rules validated via `Rules::Parser` + `Rules::Validator`
 - api_configuration must belong to same user
 
 **Callbacks**:
 - `before_save :clear_redundant_pre_scan_data` — nullifies screener data for custom mode (and vice versa)
+- `before_save :clear_redundant_quantity_data` — clears `max_margin_per_order` when `fixed` mode, clears `quantity` when `margin_based` mode; both kept for `margin_capped`
 
 ### Strategies::Execution (`app/models/strategies/execution.rb`)
 - **Purpose**: Daily execution record per strategy
@@ -80,7 +82,7 @@ Predicate methods generated with prefix: `entry_order_type_market?`, `entry_orde
   - `has_many :entry_orders` — orders where parent_order_id is nil
   - `has_many :exit_orders` — orders where parent_order_id is present
 - **Key Methods**:
-  - `instruments_pending_exit` — instruments with completed entry orders and no active **rule-based** exit orders (stop_loss orders do not count; used by ScanExitRuleJob in active mode)
+  - `instruments_pending_exit` — instruments with completed (or partially-filled cancelled) entry orders, no active rule-based exit orders (`pending/placed/open/trigger_pending`, `stop_loss: false`), and no completed exit orders. Stop-loss orders do not block. Used by ScanExitRuleJob in active mode.
 
 ### RuleExecution (`app/models/rule_execution.rb`)
 - **Purpose**: Records each rule evaluation result
@@ -118,44 +120,53 @@ Populated by `Instruments::Imports::DataProvider::NseIndexImporterService`, whic
 
 ### ScheduleExecutionJob (`app/sidekiq/strategies/schedule_execution_job.rb`)
 - **Cron**: Every 5 minutes during 09:00-15:00
-- **Queue**: default | **Lock**: until_executed, 1min timeout
-- **Gate**: `TradingDay.open?`
+- **Queue**: strategy_execution | **Lock**: until_executed, 5min timeout
+- **Gate**: `TradingDay.active?`
 - **Logic**:
-  1. For each `Strategy.active_for_execution`:
+  1. Load simulation strategies + live strategies with an active `api_configuration`
+  2. For each qualifying strategy:
      - Gets or creates today's `Strategies::Execution`
-     - Enqueues `ScanEntryRuleJob` and `ScanExitRuleJob`
+     - Always enqueues `ScanExitRuleJob`
+     - Enqueues `ScanEntryRuleJob` only if `strategy.user.can_place_order_today?` (plan daily limit check)
 
 ### ScanEntryRuleJob (`app/sidekiq/strategies/scan_entry_rule_job.rb`)
 - **Parameters**: `execution_id`
-- **Lock**: until_executed, unique by execution_id
+- **Lock**: until_executed, 5min timeout, unique by execution_id
 - **Logic**:
   1. Skip if after 3 PM (Asia/Kolkata)
-  2. Get instruments via `strategy.instruments_to_scan`
-  3. Evaluate `strategy.entry_rule` via `RuleEvaluationService`
-  4. Create `RuleExecution` record (system_tag="entry_rule")
-  5. Bulk insert matched instruments (`RuleExecutions::Instrument.insert_all`)
-  6. If `strategy.active_mode?`: enqueue `Orders::EntryExecutionJob`
-  7. Dispatch Telegram notification
+  2. Skip if `strategy.user.can_place_order_today?` is false (plan daily limit)
+  3. Get instruments via `strategy.instruments_to_scan`
+  4. Evaluate `strategy.entry_rule` via `TradingEngine::Rules::Evaluation`
+  5. Create `RuleExecution` record (system_tag="entry_rule")
+  6. Bulk insert matched instruments (`RuleExecutions::Instrument.insert_all`)
+  7. If `strategy.active_mode?`: enqueue `Orders::EntryExecutionJob`
 
 ### ScanExitRuleJob (`app/sidekiq/strategies/scan_exit_rule_job.rb`)
 - **Parameters**: `execution_id`
 - Similar to ScanEntryRuleJob, but with key differences:
   - Uses `strategy.exit_rule`, system_tag="exit_rule", enqueues `Orders::ExitExecutionJob`
-  - **No 3 PM cutoff** — runs at any time (unlike ScanEntryRuleJob, the after-market guard was removed so positions can exit even after 3 PM)
+  - **No 3 PM cutoff** — runs at any time so positions can exit even after 3 PM
   - **Instrument selection is conditional on strategy mode**:
-    - `active_mode?` (simulation/live): uses `execution.instruments_pending_exit` — only instruments with a completed entry order and no active rule-based exit order (SL orders do not block)
+    - `active_mode?` (simulation/live): uses `execution.instruments_pending_exit` — only instruments with a completed entry order, no active rule-based exit order, and no completed exit order (SL orders do not block)
     - Draft mode: uses `execution.entered_instruments` (rule-based, no orders exist)
+  - **Entry prices context**: collects `{ instrument_id => average_price }` from active entry orders (excluding those whose exits are already completed) and passes them as `context: { entry_prices: }` to `TradingEngine::Rules::Evaluation`
   - **SL recovery**: calls `recover_pending_sl_orders(execution)` before scanning when `active_mode?`. For simulation this is a no-op (simulation SL orders are created with `trigger_pending` status directly, never `pending`). For live, retries `PlaceService.call` on any pending SL orders that failed initial placement
+  - **Telegram notification**: dispatches exit rule notification (rule execution + user) after matching instruments are found
 
 ## Controller
 
 ### StrategiesController (`app/controllers/strategies_controller.rb`)
 - **Filter**: `require_non_admin`
-- **Actions**: index, show, new, edit, create, update, destroy, deploy, deactivate
-- **Deploy action**: Accepts `mode` param (live/simulation), calls `go_simulation` or `go_live`
+- **Actions**: index, show, new, edit, create, update, destroy, deploy, deactivate, todays_execution, instruments, validate_rule
+- **index**: Loads strategies with optional `?status=` filter; computes per-strategy PnL stats (`compute_strategy_pnl_stats`)
+- **show**: Loads `@todays_execution`, entry/exit rule executions, and pre-rule instrument data (LTP + candle snapshot) when custom mode
+- **todays_execution** / **instruments**: Partial renders (layout: false) for the show page's turbo frames
+- **validate_rule**: JSON endpoint (`POST /strategies/validate_rule`) — parses + validates rule DSL, returns `{ valid: true }` or `{ valid: false, error: "..." }`
+- **Deploy action**: Accepts `mode` param (live/simulation), enforces plan limits (`can_create_live_strategy?` / `can_create_simulation_strategy?`), calls `go_live!` or `go_simulation!`
+- **Create action**: Enforces plan strategy limit (`can_create_strategy?`) before saving
 - **Deactivate action**: Calls `deactivate!` AASM event
-- **Set prerequisites**: Loads `@market_indices`, `@screeners`, `@pre_rule_execution`, `@instruments_json` (all instruments with their index memberships as JSON), and `@selected_instrument_ids` for form display
-- **Permitted params**: name, description, entry_rule, exit_rule, pre_scan_type, screener_id, run_screener_at, api_configuration_id, entry_order_type, exit_order_type, product_type, quantity_mode, quantity, max_margin_per_order, daily_max_entries, stop_loss_enabled, stop_loss_percentage, trailing_sl_enabled, trail_percentage, trail_step_percentage, pre_rule_execution_attributes
+- **Set prerequisites**: Loads `@market_indices`, `@screeners`, `@pre_rule_execution`, `@instruments_json` (available-for-trading instruments with index memberships as JSON), and `@selected_instrument_ids` for form display
+- **Permitted params**: name, description, entry_rule, exit_rule, pre_scan_type, screener_id, run_screener_at, api_configuration_id, entry_order_type, exit_order_type, product_type, position_type, quantity_mode, quantity, max_margin_per_order, daily_max_entry, stop_loss_enabled, stop_loss_percentage, trailing_sl_enabled, trail_percentage, trail_step_percentage, pre_rule_execution_attributes
 
 ## Views
 
@@ -172,26 +183,28 @@ Populated by `Instruments::Imports::DataProvider::NseIndexImporterService`, whic
 
 ```
 ScheduleExecutionJob (cron, every 5 min)
-    ↓ for each active strategy
+    ↓ gate: TradingDay.active?
+    ↓ simulation strategies + live strategies with active api_configuration
 Strategies::Execution (find or create today's record)
-    ↓ enqueue both
-┌─ ScanEntryRuleJob ──────────────────────┐
-│  instruments_to_scan (screener or custom)│
-│  → RuleEvaluationService (entry_rule)   │
-│  → RuleExecution + matched instruments  │
-│  → if active_mode: EntryExecutionJob    │
-│  → Telegram notification                │
-└─────────────────────────────────────────┘
-┌─ ScanExitRuleJob ───────────────────────┐
-│  if active_mode:                        │
-│    instruments_pending_exit (order-based)│
-│  else:                                  │
-│    entered_instruments (rule-based)     │
-│  → RuleEvaluationService (exit_rule)    │
-│  → RuleExecution + matched instruments  │
-│  → if active_mode: ExitExecutionJob     │
-│  → Telegram notification                │
-└─────────────────────────────────────────┘
+    ↓ always enqueue exit; skip entry if daily order limit reached
+┌─ ScanEntryRuleJob ──────────────────────────┐
+│  skip if after 3 PM or daily limit reached   │
+│  instruments_to_scan (screener or custom)    │
+│  → Rules::Evaluation (entry_rule)            │
+│  → RuleExecution + matched instruments       │
+│  → if active_mode: EntryExecutionJob         │
+└──────────────────────────────────────────────┘
+┌─ ScanExitRuleJob ────────────────────────────┐
+│  recover_pending_sl_orders (live only)        │
+│  if active_mode:                              │
+│    instruments_pending_exit (order-based)     │
+│  else:                                        │
+│    entered_instruments (rule-based)           │
+│  → Rules::Evaluation (exit_rule, entry_prices)│
+│  → RuleExecution + matched instruments        │
+│  → Telegram notification                      │
+│  → if active_mode: ExitExecutionJob           │
+└──────────────────────────────────────────────┘
 ```
 
 ## Specs
@@ -207,8 +220,9 @@ Strategies::Execution (find or create today's record)
 ## Key Patterns
 
 - **Daily execution record**: One `Strategies::Execution` per strategy per day — prevents duplicate scheduling
-- **Entry feeds exit**: In draft mode, exit scanning evaluates instruments that matched entry today. In active mode (simulation/live), exit scanning uses order state — only instruments with completed entry orders and no active rule-based exit orders (SL-only orders do not block exit scanning)
-- **TradingDay gate**: All jobs check `TradingDay.open?` before doing work
+- **Entry feeds exit**: In draft mode, exit scanning evaluates instruments that matched entry today. In active mode (simulation/live), exit scanning uses order state — only instruments with completed (or partially-filled cancelled) entry orders, no active rule-based exit orders, and no completed exit orders (SL-only orders do not block)
+- **Plan limits**: `ScheduleExecutionJob` skips `ScanEntryRuleJob` if the user has reached their daily order limit; `create` and `deploy` actions enforce strategy count limits per plan
+- **TradingDay gate**: `ScheduleExecutionJob` checks `TradingDay.active?` before doing work
 - **Conditional order placement**: Orders only created when `active_mode?` (simulation or live)
 - **Polymorphic rule execution**: Same `RuleExecution` model serves screeners (pre-rules) and strategies (entry/exit)
 - **Nested attributes**: Strategy form uses `accepts_nested_attributes_for :pre_rule_execution` for custom mode instrument selection
