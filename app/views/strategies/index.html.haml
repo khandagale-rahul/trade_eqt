@@ -9,8 +9,8 @@
         .d-none.d-md-inline-flex.ms-2
           Create Strategy
 
-.d-flex.justify-content-center.mb-3
-  %ul.nav.nav-pills.nav-fill.bg-body-secondary.rounded-pill.p-1.small{style: "min-width: 180px"}
+.d-flex.justify-content-center.mb-1
+  %ul.nav.nav-pills.nav-fill.bg-body-secondary.rounded-pill.p-1.xs{style: "min-width: 180px"}
     %li.nav-item
       = link_to strategies_path, class: "nav-link rounded-pill #{params[:status].blank? ? 'active' : 'text-muted'}" do
         %i.fas.fa-list.me-1
@@ -32,7 +32,7 @@
   .row.g-3.p-2
     - @strategies.each do |strategy|
       .col-12
-        .card.bg-body-tertiary
+        .card.bg-body-tertiary.card-outline.card-app
           .card-body
             .row.align-items-start.align-items-md-center.g-2
               .col-12.col-md-3.d-flex.flex-column.justify-content-center
@@ -53,7 +53,7 @@
               .col-12.col-md-3.d-flex.flex-column.align-items-start.align-items-md-center.justify-content-center
                 = render 'status', strategy: strategy
                 %div.mt-2{"data-controller": "modal", "data-modal-frame-url-value": todays_execution_strategy_path(strategy)}
-                  %button.btn.btn-sm.btn-outline-info{"data-action": "modal#open", type: "button"}
+                  %button.btn.btn-xs.btn-outline-info{"data-action": "modal#open", type: "button"}
                     %i.fas.fa-chart-line.me-1
                     View Today's Execution
                   %dialog.modal-dialog.modal-xl{"data-modal-target": "dialog", "data-action": "click->modal#clickOutside"}
@@ -68,7 +68,7 @@
                               %span.visually-hidden Loading...
                 - if strategy.is_custom? && strategy.pre_rule_execution&.rule_executions_instruments&.any?
                   %div.mt-2{"data-controller": "modal", "data-modal-frame-url-value": instruments_strategy_path(strategy)}
-                    %button.btn.btn-sm.btn-outline-primary{"data-action": "modal#open", type: "button"}
+                    %button.btn.btn-xs.btn-outline-primary{"data-action": "modal#open", type: "button"}
                       %i.fas.fa-list.me-1
                       Show Instruments
                       %span.badge.bg-secondary.ms-1= strategy.pre_rule_execution.rule_executions_instruments.size
@@ -89,18 +89,18 @@
               .col-12.col-md-3.d-flex.flex-column.justify-content-center
                 .d-flex.flex-row.flex-wrap.flex-md-column.align-items-md-center.gap-2
                   - if strategy.may_go_simulation?
-                    = link_to deploy_strategy_path(strategy, mode: "simulation"), class: "btn btn-sm btn-warning strategy-action-btn", title: "Move to Simulation mode", data: { turbo_method: :patch, turbo_confirm: "Move this strategy to Simulation mode?" } do
+                    = link_to deploy_strategy_path(strategy, mode: "simulation"), class: "btn btn-xs btn-warning strategy-action-btn", title: "Move to Simulation mode", data: { turbo_method: :patch, turbo_confirm: "Move this strategy to Simulation mode?" } do
                       %i.fas.fa-flask.me-1
                       Simulation
                   - if strategy.may_go_live?
-                    = link_to deploy_strategy_path(strategy, mode: "live"), class: "btn btn-sm btn-success strategy-action-btn", title: "Go Live", data: { turbo_method: :patch, turbo_confirm: "Go Live with this strategy? It will start placing real orders." } do
+                    = link_to deploy_strategy_path(strategy, mode: "live"), class: "btn btn-xs btn-success strategy-action-btn", title: "Go Live", data: { turbo_method: :patch, turbo_confirm: "Go Live with this strategy? It will start placing real orders." } do
                       %i.fas.fa-bolt.me-1
                       Go Live
                   - if strategy.may_deactivate?
-                    = link_to deactivate_strategy_path(strategy), class: "btn btn-sm btn-secondary strategy-action-btn", title: "Deactivate", data: { turbo_method: :patch, turbo_confirm: "Deactivate this strategy? It will stop executing." } do
+                    = link_to deactivate_strategy_path(strategy), class: "btn btn-xs btn-secondary strategy-action-btn", title: "Deactivate", data: { turbo_method: :patch, turbo_confirm: "Deactivate this strategy? It will stop executing." } do
                       %i.fas.fa-stop.me-1
                       Deactivate
-                  = link_to strategy, class: "btn btn-sm btn-danger strategy-action-btn", data: { turbo_method: :delete, turbo_confirm: "Delete this strategy? This action cannot be undone." } do
+                  = link_to strategy, class: "btn btn-xs btn-danger strategy-action-btn", data: { turbo_method: :delete, turbo_confirm: "Delete this strategy? This action cannot be undone." } do
                     %i.fas.fa-trash.me-1
                     Delete
               .col-md-3.d-none.d-md-flex.flex-column.align-items-center.justify-content-center.h-100

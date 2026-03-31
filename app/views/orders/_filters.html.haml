@@ -2,11 +2,11 @@
   .row.g-2
     .col-6.col-md-2
       %label.form-label Date From
-      = date_field_tag :date_from, @filters[:date_from], class: "form-control form-control-sm"
+      = date_field_tag :date_from, @filters[:date_from], class: "form-control form-control-sm flatpickr"
 
     .col-6.col-md-2
       %label.form-label Date To
-      = date_field_tag :date_to, @filters[:date_to], class: "form-control form-control-sm"
+      = date_field_tag :date_to, @filters[:date_to], class: "form-control form-control-sm flatpickr"
 
     .col-6.col-md-2
       %label.form-label Status

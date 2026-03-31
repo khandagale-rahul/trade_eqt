@@ -1,35 +1,6 @@
-- market_open = TradingDay.active?
-- api_status_class = @api_configurations.any?(&:requires_reauthorization?) ? 'card-danger' : (@api_configurations.empty? ? 'card-secondary' : 'card-success')
-.card.card-outline.mb-3{class: api_status_class, "data-controller": "collapsible"}
-  .card-header.py-2{"data-action": "click->collapsible#toggle", style: "cursor: pointer;"}
-    .card-title.mb-0.me-3
-      %i.fas.fa-shield-alt.me-2{class: @api_configurations.any?(&:requires_reauthorization?) ? 'text-danger' : (@api_configurations.empty? ? 'text-muted' : 'text-success')}
-      Broker API
-    .card-tools
-      %button.btn.btn-tool{type: "button"}
-        %i.fas{"data-collapsible-target": "icon", class: market_open ? 'fa-chevron-up' : 'fa-chevron-down'}
-  .card-body.py-2{"data-collapsible-target": "content", class: market_open ? nil : 'd-none'}
-    .d-flex.align-items-center.flex-wrap.gap-2
-      - if @api_configurations.empty?
-        = link_to settings_path(tab: "broker"), class: "btn btn-sm btn-outline-secondary", title: "Manage" do
-          %i.fas.fa-cog
-          Connect Broker
-      - else
-        - @api_configurations.each do |config|
-          .d-flex.align-items-center.gap-1
-            %span.badge{class: config.oauth_status_badge_class}= config.api_name.humanize
-            - if config.requires_reauthorization?
-              .unauthorized-indicator.mx-1
-              = button_to oauth_path_for(config), method: :post, class: "btn btn-success btn-sm", form: { data: { turbo: false } } do
-                %i.fas.fa-link.me-1
-                Authorize
-            - else
-              = button_to oauth_path_for(config), method: :post, class: "btn btn-sm btn-outline-secondary", form: { data: { turbo: false, turbo_confirm: "Re-authorize this configuration?" } } do
-                %i.fas.fa-sync
-        = link_to settings_path(tab: "broker"), class: "btn btn-sm btn-outline-secondary", title: "Manage" do
-          %i.fas.fa-cog
+= render "api_configuration"
 
-.card.card-outline.card-primary
+.card.card-outline.card-app
   .card-header.py-2
     .d-flex.align-items-center.justify-content-between.flex-wrap.gap-2
       %h5.mb-0 Performance Dashboard

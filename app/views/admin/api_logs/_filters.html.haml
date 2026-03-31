@@ -31,11 +31,11 @@
 
     .col-6.col-md-2
       %label.form-label Date From
-      = date_field_tag :date_from, @filters[:date_from], class: "form-control form-control-sm"
+      = date_field_tag :date_from, @filters[:date_from], class: "form-control form-control-sm flatpickr"
 
     .col-6.col-md-2
       %label.form-label Date To
-      = date_field_tag :date_to, @filters[:date_to], class: "form-control form-control-sm"
+      = date_field_tag :date_to, @filters[:date_to], class: "form-control form-control-sm flatpickr"
 
     .col-12.col-md-3.d-flex.align-items-end
       = submit_tag "Filter", class: "btn btn-sm btn-primary me-2"

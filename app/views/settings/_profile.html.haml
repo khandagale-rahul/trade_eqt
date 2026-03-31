@@ -1,4 +1,4 @@
-.card
+.card.card-outline.card-app
   .card-body
     = form_with(model: @user, url: settings_path, method: :patch) do |form|
       - if @user.errors.any?

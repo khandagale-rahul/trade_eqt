@@ -1,32 +1,11 @@
 .row
   .col-12.mb-3
     .d-grid.d-sm-flex.gap-2.justify-content-sm-end
-      = link_to rails_performance_path, class: "btn btn-info", target: '_blank' do
+      = link_to rails_performance_path, class: "btn btn-sm btn-info", target: '_blank' do
         %i.bi.bi-cpu.me-1
         Performance
-      = link_to sidekiq_web_path, class: "btn btn-secondary", target: '_blank' do
+      = link_to sidekiq_web_path, class: "btn btn-sm btn-secondary", target: '_blank' do
         %i.fas.fa-tachometer-alt.me-1
         Sidekiq Dashboard
-.row
-  .col-12
-    .d-flex.align-items-center.gap-2.flex-wrap
-      - if @api_configurations.empty?
-        %i.fas.fa-shield-alt.text-muted
-        = link_to admin_setting_path(tab: "broker"), class: "btn btn-sm btn-outline-secondary" do
-          %i.bi.bi-plus-lg.me-1
-          Add API
-      - else
-        %i.fas.fa-shield-alt{class: @api_configurations.any?(&:requires_reauthorization?) ? 'text-danger' : 'text-success'}
-        - @api_configurations.each do |config|
-          .d-flex.align-items-center.gap-1
-            %span.badge{class: config.oauth_status_badge_class}= config.api_name.humanize
-            - if config.requires_reauthorization?
-              .unauthorized-indicator.mx-1
-              = button_to oauth_path_for(config), method: :post, class: "btn btn-success btn-sm", form: { data: { turbo: false } } do
-                %i.fas.fa-link.me-1
-                Authorize
-            - else
-              = button_to oauth_path_for(config), method: :post, class: "btn btn-sm btn-outline-secondary", form: { data: { turbo: false, turbo_confirm: "Re-authorize this configuration?" } } do
-                %i.fas.fa-sync
-        = link_to admin_setting_path(tab: "broker"), class: "btn btn-sm btn-outline-secondary", title: "Manage" do
-          %i.fas.fa-cog
+
+= render "api_configuration"

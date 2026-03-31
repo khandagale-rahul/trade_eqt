@@ -49,14 +49,14 @@
                     %span.text-muted None
                 %td
                   .d-flex.flex-wrap.gap-1
-                    = link_to edit_admin_user_path(user.id), class: "btn btn-sm btn-warning", title: "Edit" do
+                    = link_to edit_admin_user_path(user.id), class: "btn btn-xs btn-warning", title: "Edit" do
                       %i.fas.fa-edit
                       .d-none.d-md-inline-flex.ms-1 Edit
                     - if user.active?
-                      = link_to deactivate_admin_user_path(user.id), data: { turbo_method: :patch, turbo_confirm: "Are you sure you want to deactivate this user?" }, class: "btn btn-sm btn-danger", title: "Deactivate" do
+                      = link_to deactivate_admin_user_path(user.id), data: { turbo_method: :patch, turbo_confirm: "Are you sure you want to deactivate this user?" }, class: "btn btn-xs btn-danger", title: "Deactivate" do
                         %i.fas.fa-ban
                         .d-none.d-md-inline-flex.ms-1 Deactivate
                     - else
-                      = link_to activate_admin_user_path(user.id), data: { turbo_method: :patch }, class: "btn btn-sm btn-success", title: "Activate" do
+                      = link_to activate_admin_user_path(user.id), data: { turbo_method: :patch }, class: "btn btn-xs btn-success", title: "Activate" do
                         %i.fas.fa-check
                         .d-none.d-md-inline-flex.ms-1 Activate

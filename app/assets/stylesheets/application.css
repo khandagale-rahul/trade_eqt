@@ -703,3 +703,24 @@ th[data-sort-dir="desc"]::after {
   content: "\2193";
 }
 
+/* Extra-small text (smaller than .small) */
+.xs {
+  font-size: 0.75em;
+}
+
+/* Extra-small button (smaller than .btn-sm) */
+.btn-xs, .btn-group-xs > .btn {
+  --bs-btn-padding-y: 0.15rem;
+  --bs-btn-padding-x: 0.35rem;
+  --bs-btn-font-size: 0.75rem;
+  --bs-btn-border-radius: var(--bs-border-radius-sm);
+}
+
+.card-app,
+.bg-app,
+.text-bg-app {
+  --lte-card-variant-bg: #534AB7;
+  --lte-card-variant-bg-rgb: 108, 117, 125;
+  --lte-card-variant-color: #fff;
+  --lte-card-variant-color-rgb: 255, 255, 255;
+}

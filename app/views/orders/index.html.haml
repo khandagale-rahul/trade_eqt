@@ -15,7 +15,10 @@
     %i.bi.bi-activity.fs-1.d-block.mb-3.opacity-25
     %p.mb-0 No orders found for the selected filters.
 - else
-  = render "order_pairs_table", orders: @orders
-  - if @pagy
-    .d-flex.justify-content-center.mt-3
-      != pagy_bootstrap_nav(@pagy)
+  .card.card-outline.card-app
+    .card-body
+      = render "order_pairs_table", orders: @orders
+    .card-footer
+      - if @pagy
+        .d-flex.justify-content-center.mt-3
+          != pagy_bootstrap_nav(@pagy)

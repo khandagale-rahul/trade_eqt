@@ -5,7 +5,7 @@
     .d-flex.justify-content-between.align-items-center.flex-wrap.gap-2
       %h3.card-title.mb-0 Missing Candles Report
       = form_with url: missing_candles_admin_reports_path, method: :get, local: true, class: "d-flex align-items-center gap-2" do |f|
-        = f.date_field :date, value: @date, class: "form-control form-control-sm"
+        = f.date_field :date, value: @date, class: "form-control form-control-sm flatpickr"
         = f.submit "View", class: "btn btn-sm btn-primary"
 
   .card-body

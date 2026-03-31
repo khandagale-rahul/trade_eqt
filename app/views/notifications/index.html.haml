@@ -10,7 +10,7 @@
         = form_tag notifications_path, method: :get, class: "d-flex align-items-center gap-2", data: { controller: "auto-submit", turbo_action: "replace" } do
           - if @active_tab
             = hidden_field_tag :tab, @active_tab
-          = date_field_tag :date, @filter_date, class: "form-control form-control", data: { action: "change->auto-submit#submit" }, style: "max-width: 200px"
+          = date_field_tag :date, @filter_date, class: "form-control flatpickr", data: { action: "change->auto-submit#submit" }, style: "max-width: 200px"
           - if @filter_date
             = link_to notifications_path(tab: @active_tab), class: "btn btn-sm btn-outline-secondary" do
               %i.bi.bi-x-lg
@@ -25,7 +25,7 @@
 
 
 .p-2
-  .card
+  .card.card-outline.card-app
     .card-body
       - if @notifications.empty?
         .text-center.py-5
