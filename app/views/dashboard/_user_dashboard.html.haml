@@ -1,46 +1,58 @@
-.d-flex.align-items-center.justify-content-between.flex-wrap.gap-2.mb-3
-  %h5.mb-0 Performance Dashboard
-  .d-flex.align-items-center.gap-2.flex-wrap
-    - if @api_configurations.empty?
-      %i.fas.fa-shield-alt.text-muted
-      = link_to settings_path(tab: "broker"), class: "btn btn-sm btn-outline-secondary" do
-        %i.bi.bi-plus-lg.me-1
-        Add API
-    - else
-      %i.fas.fa-shield-alt{class: @api_configurations.any?(&:requires_reauthorization?) ? 'text-danger' : 'text-success'}
-      - @api_configurations.each do |config|
-        .d-flex.align-items-center.gap-1
-          %span.badge{class: config.oauth_status_badge_class}= config.api_name.humanize
-          - if config.requires_reauthorization?
-            .unauthorized-indicator.mx-1
-            = button_to oauth_path_for(config), method: :post, class: "btn btn-success btn-sm", form: { data: { turbo: false } } do
-              %i.fas.fa-link.me-1
-              Authorize
-          - else
-            = button_to oauth_path_for(config), method: :post, class: "btn btn-sm btn-outline-secondary", form: { data: { turbo: false, turbo_confirm: "Re-authorize this configuration?" } } do
-              %i.fas.fa-sync
-      = link_to settings_path(tab: "broker"), class: "btn btn-sm btn-outline-secondary", title: "Manage" do
-        %i.fas.fa-cog
-  %ul.nav.nav-pills.nav-fill.bg-body-secondary.rounded-pill.p-1{style: "min-width: 220px"}
-    %li.nav-item
-      = link_to dashboard_path(mode: "live"), class: "nav-link rounded-pill #{@mode == 'live' ? 'active bg-success' : 'text-muted'}" do
-        %i.fas.fa-bolt.me-1
-        Live
-    %li.nav-item
-      = link_to dashboard_path(mode: "simulation"), class: "nav-link rounded-pill #{@mode == 'simulation' ? 'active bg-warning text-dark' : 'text-muted'}" do
-        %i.fas.fa-flask.me-1
-        Simulation
+- market_open = TradingDay.active?
+- api_status_class = @api_configurations.any?(&:requires_reauthorization?) ? 'card-danger' : (@api_configurations.empty? ? 'card-secondary' : 'card-success')
+.card.card-outline.mb-3{class: api_status_class, "data-controller": "collapsible"}
+  .card-header.py-2{"data-action": "click->collapsible#toggle", style: "cursor: pointer;"}
+    .card-title.mb-0.me-3
+      %i.fas.fa-shield-alt.me-2{class: @api_configurations.any?(&:requires_reauthorization?) ? 'text-danger' : (@api_configurations.empty? ? 'text-muted' : 'text-success')}
+      Broker API
+    .card-tools
+      %button.btn.btn-tool{type: "button"}
+        %i.fas{"data-collapsible-target": "icon", class: market_open ? 'fa-chevron-up' : 'fa-chevron-down'}
+  .card-body.py-2{"data-collapsible-target": "content", class: market_open ? nil : 'd-none'}
+    .d-flex.align-items-center.flex-wrap.gap-2
+      - if @api_configurations.empty?
+        = link_to settings_path(tab: "broker"), class: "btn btn-sm btn-outline-secondary", title: "Manage" do
+          %i.fas.fa-cog
+          Connect Broker
+      - else
+        - @api_configurations.each do |config|
+          .d-flex.align-items-center.gap-1
+            %span.badge{class: config.oauth_status_badge_class}= config.api_name.humanize
+            - if config.requires_reauthorization?
+              .unauthorized-indicator.mx-1
+              = button_to oauth_path_for(config), method: :post, class: "btn btn-success btn-sm", form: { data: { turbo: false } } do
+                %i.fas.fa-link.me-1
+                Authorize
+            - else
+              = button_to oauth_path_for(config), method: :post, class: "btn btn-sm btn-outline-secondary", form: { data: { turbo: false, turbo_confirm: "Re-authorize this configuration?" } } do
+                %i.fas.fa-sync
+        = link_to settings_path(tab: "broker"), class: "btn btn-sm btn-outline-secondary", title: "Manage" do
+          %i.fas.fa-cog
 
-= render 'kpi_row'
+.card.card-outline.card-primary
+  .card-header.py-2
+    .d-flex.align-items-center.justify-content-between.flex-wrap.gap-2
+      %h5.mb-0 Performance Dashboard
+      %ul.nav.nav-pills.nav-fill.bg-body-secondary.rounded-pill.p-1.small{style: "min-width: 180px"}
+        %li.nav-item
+          = link_to dashboard_path(mode: "live"), class: "nav-link rounded-pill py-1 px-2 #{@mode == 'live' ? 'active bg-success' : 'text-muted'}" do
+            %i.fas.fa-bolt.me-1
+            Live
+        %li.nav-item
+          = link_to dashboard_path(mode: "simulation"), class: "nav-link rounded-pill py-1 px-2 #{@mode == 'simulation' ? 'active bg-warning text-dark' : 'text-muted'}" do
+            %i.fas.fa-flask.me-1
+            Simulation
+  .card-body
+    = render 'kpi_row'
 
-.row.g-4.mt-1
-  .col-lg-8
-    = render 'strategy_pnl_chart'
-  .col-lg-4
-    = render 'order_status_chart'
+    .row.g-4.mt-1
+      .col-lg-8
+        = render 'strategy_pnl_chart'
+      .col-lg-4
+        = render 'order_status_chart'
 
-.row.g-4.mt-2
-  .col-lg-6
-    = render 'orders_funnel_chart'
-  .col-lg-6
-    = render 'intraday_pnl_chart'
+    .row.g-4.mt-2
+      .col-lg-6
+        = render 'orders_funnel_chart'
+      .col-lg-6
+        = render 'intraday_pnl_chart'

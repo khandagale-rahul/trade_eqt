@@ -14,23 +14,25 @@
 
   %body{style: "margin: 0; font-family: 'Source Sans 3', sans-serif;"}
     / Navigation Bar
-    %nav.public-nav
+    %nav.public-nav{"data-controller" => "nav"}
       %a.public-nav-brand{href: root_path}
         = image_tag "tradeeqt-logo-primary.svg", alt: "TradeEqt", class: "logo-light-only", style: "height: 36px; width: auto;"
         = image_tag "tradeeqt-logo-primary-dark.svg", alt: "TradeEqt", class: "logo-dark-only", style: "height: 36px; width: auto;"
-      .public-nav-links
-        %li.nav-item.d-flex.align-items-center{style: "padding: 0 1rem;"}
-          .theme-toggle{"data-action" => "click->theme#toggle", "title" => "Toggle theme", "role" => "button"}
-            .theme-toggle-track
-              %span.theme-icon-sun
-                %i.bi.bi-sun-fill
-              %span.theme-icon-moon
-                %i.bi.bi-moon-fill
-              .theme-toggle-thumb
+      .public-nav-end
+        .theme-toggle.me-0.me-md-2{"data-action" => "click->theme#toggle", "title" => "Toggle theme", "role" => "button"}
+          .theme-toggle-track
+            %span.theme-icon-sun
+              %i.bi.bi-sun-fill
+            %span.theme-icon-moon
+              %i.bi.bi-moon-fill
+            .theme-toggle-thumb
+        %button.public-nav-hamburger.d-md-none{"data-action" => "click->nav#toggle", type: "button", "aria-label" => "Toggle navigation"}
+          %i.bi.bi-list
+      .public-nav-collapse{"data-nav-target" => "menu"}
         %a.public-nav-link{href: root_path, class: ("active" if controller_name == "home" && action_name == "index")} Home
         %a.public-nav-link{href: explore_screener_path, class: ("active" if controller.is_a?(Public::ExploreScreenersController))} Screener
         %a.public-nav-link{href: pricing_path, class: ("active" if controller_name == "home" && action_name == "pricing")} Pricing
-        .d-none.d-md-flex.gap-1
+        .public-nav-auth
           = link_to new_session_path, class: "hero-btn hero-btn-primary" do
             %i.bi.bi-box-arrow-in-right
             Sign in

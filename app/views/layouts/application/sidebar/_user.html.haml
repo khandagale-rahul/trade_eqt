@@ -30,9 +30,6 @@
       %i.nav-icon.bi.bi-bell-fill
       %p.d-flex.align-items-center
         Notifications
-        - pending_count = current_user.notifications.today.count
-        - if pending_count > 0
-          %span.badge.bg-warning.text-black.ms-1= pending_count
   %li.nav-item
     = nav_link(docs_indicators_path, target: "_blank", class: 'nav-link') do
       %i.nav-icon.bi.bi-journal-code
