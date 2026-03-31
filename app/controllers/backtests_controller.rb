@@ -1,7 +1,7 @@
 class BacktestsController < ApplicationController
   require_non_admin
   before_action :set_backtests
-  before_action :set_backtest, only: %i[ show destroy ]
+  before_action :set_backtest, only: %i[ show edit update destroy rerun ]
 
   ASYNC_THRESHOLD = 500
 
@@ -10,6 +10,10 @@ class BacktestsController < ApplicationController
 
   def new
     @backtest = @backtests.new(position_type: :long)
+    set_prerequisites
+  end
+
+  def edit
     set_prerequisites
   end
 
@@ -59,8 +63,51 @@ class BacktestsController < ApplicationController
     end
   end
 
+  def update
+    instrument_ids = params.dig(:backtest, :instrument_ids)&.reject(&:blank?) || []
+    if instrument_ids.empty?
+      @backtest.errors.add(:base, "At least one instrument must be selected")
+      set_prerequisites
+      render :edit, status: :unprocessable_content
+      return
+    end
+
+    valid_ids = Instrument.where(id: instrument_ids.map(&:to_i)).pluck(:id)
+    if valid_ids.size != instrument_ids.size
+      @backtest.errors.add(:base, "One or more selected instruments are invalid")
+      set_prerequisites
+      render :edit, status: :unprocessable_content
+      return
+    end
+
+    saved = ActiveRecord::Base.transaction do
+      if @backtest.update(backtest_params)
+        @backtest.backtests_instruments.delete_all
+        attach_instruments(valid_ids)
+        true
+      else
+        set_prerequisites
+        render :edit, status: :unprocessable_content
+        raise ActiveRecord::Rollback
+      end
+    end
+
+    redirect_to @backtest, notice: "Backtest was successfully updated." if saved
+  end
+
   def show
     @trades = @backtest.trades.includes(:instrument).order(:entry_timestamp)
+  end
+
+  def rerun
+    @backtest.trades.delete_all
+    @backtest.update!(status: :pending, summary_stats: nil, error_message: nil)
+    begin
+      run_or_enqueue
+    rescue StandardError
+      # Runner persists :failed status — redirect to show so failure is visible
+    end
+    redirect_to @backtest, notice: "Backtest re-run started."
   end
 
   def destroy
@@ -112,11 +159,11 @@ class BacktestsController < ApplicationController
     trading_days = (calendar_days * 5.0 / 7).ceil
     workload = @backtest.instruments.count * trading_days
 
-    if workload > ASYNC_THRESHOLD
-      Backtests::RunJob.perform_async(@backtest.id)
-    else
+      # if workload > ASYNC_THRESHOLD
+      #   Backtests::RunJob.perform_async(@backtest.id)
+      # else
       TradingEngine::Backtesting::Runner.call(backtest: @backtest)
-    end
+    # end
   end
 
   def backtest_params

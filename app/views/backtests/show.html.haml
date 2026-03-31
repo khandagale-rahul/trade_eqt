@@ -88,6 +88,14 @@
       = link_to backtests_path, class: "btn btn-secondary" do
         %i.fas.fa-arrow-left.me-1
         Back
-      = button_to @backtest, method: :delete, class: "btn btn-danger", data: { turbo_confirm: "Delete this backtest?" } do
-        %i.fas.fa-trash.me-1
-        Delete
+      .d-flex.gap-2
+        = link_to edit_backtest_path(@backtest), class: "btn btn-secondary" do
+          %i.fas.fa-edit.me-1
+          Edit
+        - if @backtest.completed? || @backtest.failed?
+          = button_to rerun_backtest_path(@backtest), method: :post, class: "btn btn-primary" do
+            %i.fas.fa-redo.me-1
+            Re-run
+        = button_to @backtest, method: :delete, class: "btn btn-danger", data: { turbo_confirm: "Delete this backtest?" } do
+          %i.fas.fa-trash.me-1
+          Delete

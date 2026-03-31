@@ -65,22 +65,21 @@ class Backtest < ApplicationRecord
   def validate_entry_rule
     return unless changes.include?(:entry_rule)
 
-    ast = TradingEngine::Rules::Parser.parse(entry_rule)
-    TradingEngine::Rules::Validator.call(ast)
-  rescue TradingEngine::Rules::ValidationError => e
-    errors.add(:entry_rule, e.message)
-  rescue StandardError
-    errors.add(:entry_rule, "contains a syntax error")
+    validate_rule(entry_rule, rule_type: :entry)
+  rescue => e
+    errors.add(:entry_rule, e.message || "is not following Guidelines")
   end
 
   def validate_exit_rule
     return unless changes.include?(:exit_rule)
 
-    ast = TradingEngine::Rules::Parser.parse(exit_rule)
-    TradingEngine::Rules::Validator.call(ast)
-  rescue TradingEngine::Rules::ValidationError => e
-    errors.add(:exit_rule, e.message)
-  rescue StandardError
-    errors.add(:exit_rule, "contains a syntax error")
+    validate_rule(exit_rule, rule_type: :exit)
+  rescue => e
+    errors.add(:exit_rule, e.message || "is not following Guidelines")
+  end
+
+  def validate_rule(raw_rules, rule_type: nil)
+    ast = TradingEngine::Rules::Parser.parse(raw_rules)
+    TradingEngine::Rules::Validator.call(ast, rule_type: rule_type)
   end
 end

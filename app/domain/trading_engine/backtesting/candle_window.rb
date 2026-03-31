@@ -30,7 +30,18 @@ module TradingEngine
             next unless idx
 
             window_start = [ idx - needed, 0 ].max
-            result[interval] = candles[window_start..idx].reverse
+            window = candles[window_start..idx].reverse
+
+            # When iterating at 5-minute granularity, replace the current day's candle
+            # (offset 0) with a synthetic partial-day candle built from 5-minute data
+            # seen so far. This prevents look-ahead bias: a stored day candle contains
+            # the full session's OHLCV, so indicators like high('day', 0) would return
+            # the end-of-day high rather than the running high up to the current step.
+            if interval == "day" && iteration_interval == "5minute" && @candles_by_interval.key?("5minute")
+              window[0] = partial_day_candle(window[0], step_index)
+            end
+
+            result[interval] = window
           end
         end
 
@@ -58,6 +69,59 @@ module TradingEngine
           offsets[interval] = [ offsets[interval] || 0, max_offset ].max
         end
         offsets
+      end
+
+      # Builds a partial day candle from 5-minute data up to fivemin_step_index,
+      # replacing the stored complete day candle to eliminate look-ahead bias.
+      # open  = first 5-min candle of the session open
+      # high  = running max of highs seen so far
+      # low   = running min of lows seen so far
+      # close = most recent 5-min candle close
+      def partial_day_candle(day_candle, fivemin_step_index)
+        fivemin = @candles_by_interval["5minute"]
+        return day_candle unless fivemin
+
+        current_ts = fivemin[fivemin_step_index]["timestamp"]
+        # Midnight IST of the current trading date — the first intraday candle
+        # (09:15 IST) is the earliest candle >= this boundary.
+        day_start_ist = current_ts.in_time_zone("Asia/Kolkata").beginning_of_day
+
+        first_idx = binary_search_ge(fivemin, day_start_ist)
+        return day_candle unless first_idx
+
+        intraday = fivemin[first_idx..fivemin_step_index]
+        return day_candle if intraday.empty?
+
+        {
+          "timestamp" => day_candle["timestamp"],
+          "open"      => intraday.first["open"],
+          "high"      => intraday.map { |c| c["high"] }.max,
+          "low"       => intraday.map { |c| c["low"] }.min,
+          "close"     => intraday.last["close"]
+        }
+      end
+
+      # Binary search for the first candle with timestamp >= target
+      def binary_search_ge(candles, target)
+        return nil if candles.empty?
+
+        lo = 0
+        hi = candles.size - 1
+        result = nil
+
+        while lo <= hi
+          mid = (lo + hi) / 2
+          mid_ts = candles[mid]["timestamp"]
+
+          if mid_ts >= target
+            result = mid
+            hi = mid - 1
+          else
+            lo = mid + 1
+          end
+        end
+
+        result
       end
 
       # Binary search for the last candle with timestamp <= target

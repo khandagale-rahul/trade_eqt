@@ -87,6 +87,15 @@ module TradingEngine
         candles_by_interval = load_candles(instrument.id, merged_deps, iteration_interval)
         return [] if candles_by_interval.empty?
 
+        # If the rule-derived interval is 'day' but 5-minute candles are available,
+        # upgrade to 5-minute so the backtest evaluates rules at the same cadence as
+        # the live strategy (which runs on every 5-minute candle close).
+        effective_interval = if iteration_interval == "day" && candles_by_interval.key?("5minute")
+          "5minute"
+        else
+          iteration_interval
+        end
+
         window = CandleWindow.new(
           candles_by_interval: candles_by_interval,
           dependencies: merged_deps
@@ -102,20 +111,21 @@ module TradingEngine
         )
 
         trades = []
-        total_steps = window.iteration_size(iteration_interval)
-        start_step = window.min_start_step(iteration_interval)
+        total_steps = window.iteration_size(effective_interval)
+        start_step = window.min_start_step(effective_interval)
 
         (start_step...total_steps).each do |step|
-          candle = window.candle_at_step(iteration_interval, step)
+          candle = window.candle_at_step(effective_interval, step)
           next unless candle
 
-          data = window.data_at(iteration_interval, step)
+          data = window.data_at(effective_interval, step)
           close_price = candle["close"].to_f
           timestamp = candle["timestamp"]
 
           context = {
             backtest_ltp: close_price,
-            backtest_time: timestamp
+            backtest_time: timestamp,
+            entry_prices: tracker.open? ? { instrument.id => tracker.entry_price } : nil
           }
 
           if tracker.open?
@@ -151,7 +161,7 @@ module TradingEngine
         # processed in the main loop above, so calling it again would be a
         # redundant double-update.
         if tracker.open?
-          last_candle = window.candle_at_step(iteration_interval, total_steps - 1)
+          last_candle = window.candle_at_step(effective_interval, total_steps - 1)
           if last_candle
             trade = tracker.close_position(
               price: last_candle["close"].to_f,
@@ -191,13 +201,31 @@ module TradingEngine
       def load_candles(instrument_id, deps, iteration_interval)
         intervals_needed = deps.keys.map { |_, interval| interval }.uniq
         intervals_needed << iteration_interval unless intervals_needed.include?(iteration_interval)
+        # Always attempt 5-minute — if data exists, process_instrument upgrades
+        # the iteration interval from 'day' to '5minute' for live-strategy parity.
+        intervals_needed << "5minute" unless intervals_needed.include?("5minute")
+
+        offsets_per_interval = {}
+        deps.each do |(_, interval), max_offset|
+          offsets_per_interval[interval] = [ offsets_per_interval[interval] || 0, max_offset ].max
+        end
 
         result = {}
         intervals_needed.each do |interval|
+          # Day candles always get extra history before start_date so that offset
+          # references like close('day', 1) are satisfied even on the first
+          # backtest day when iterating at 5-minute granularity.
+          range_start = if interval == "day"
+            offset = offsets_per_interval["day"] || 1
+            @backtest.start_date.advance(days: -(offset * 2 + 10)).beginning_of_day
+          else
+            @backtest.start_date.beginning_of_day
+          end
+
           candles = Instruments::HistoricalCandle
             .where(instrument_id: instrument_id)
             .where(interval: interval)
-            .where(timestamp: @backtest.start_date.beginning_of_day..@backtest.end_date.end_of_day)
+            .where(timestamp: range_start..@backtest.end_date.end_of_day)
             .order(timestamp: :asc)
             .pluck(:timestamp, :open, :high, :low, :close)
             .map do |ts, o, h, l, c|

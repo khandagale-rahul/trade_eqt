@@ -50,7 +50,10 @@ Rails.application.routes.draw do
   end
   resources :notifications, only: [ :index, :show ]
 
-  resources :backtests, only: [ :index, :new, :create, :show, :destroy ] do
+  resources :backtests do
+    member do
+      post :rerun
+    end
     collection do
       post :validate_rule
     end
