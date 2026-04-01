@@ -136,14 +136,14 @@ after "deploy:migrate_all", "deploy:mongoid_create_indexes"
 after "deploy:publishing", "deploy:restart_puma"
 
 # can restart during live market after strategy got executed (should not be frequent)
-# after "deploy:publishing", "deploy:restart_sidekiq_default"
-# after "deploy:publishing", "deploy:restart_sidekiq_order_processing"
+after "deploy:publishing", "deploy:restart_sidekiq_default"
+after "deploy:publishing", "deploy:restart_sidekiq_order_processing"
 after "deploy:publishing", "deploy:restart_sidekiq_strategy_execution"
 
 # Don't restart if job is running
-# after "deploy:publishing", "deploy:restart_sidekiq_candle_sync"
+after "deploy:publishing", "deploy:restart_sidekiq_candle_sync"
 
 # Critical restart during LIVE market(Be cautious)
-# after "deploy:publishing", "deploy:restart_sidekiq_market_data"
-# after "deploy:publishing", "deploy:restart_zerodha_ws"
-# after "deploy:publishing", "deploy:restart_tick_stream_consumer"
+after "deploy:publishing", "deploy:restart_sidekiq_market_data"
+after "deploy:publishing", "deploy:restart_zerodha_ws"
+after "deploy:publishing", "deploy:restart_tick_stream_consumer"
