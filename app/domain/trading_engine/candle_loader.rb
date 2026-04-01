@@ -1,12 +1,13 @@
 module TradingEngine
   class CandleLoader
-    def self.call(instrument_ids:, dependencies:)
-      new(instrument_ids, dependencies).load
+    def self.call(instrument_ids:, dependencies:, till_day: Time.current)
+      new(instrument_ids, dependencies, till_day).load
     end
 
-    def initialize(instrument_ids, dependencies)
+    def initialize(instrument_ids, dependencies, till_day)
       @instrument_ids = instrument_ids
       @dependencies = dependencies
+      @till_day = till_day
     end
 
     def load
@@ -53,8 +54,9 @@ module TradingEngine
           WHERE instrument_id = ANY($1)
             AND interval = $2
             AND timestamp >= $3
+            AND timestamp <= $4
         ) t
-        WHERE rn <= $4
+        WHERE rn <= $5
         ORDER BY instrument_id, timestamp DESC
       SQL
 
@@ -75,6 +77,11 @@ module TradingEngine
           ActiveRecord::Relation::QueryAttribute.new(
             nil,
             days_look_back_based_on(interval: interval, max_offset: max_offset),
+            ActiveRecord::Type::DateTime.new
+          ),
+          ActiveRecord::Relation::QueryAttribute.new(
+            nil,
+            @till_day,
             ActiveRecord::Type::DateTime.new
           ),
           ActiveRecord::Relation::QueryAttribute.new(
@@ -102,7 +109,7 @@ module TradingEngine
 
       look_back_days = (max_offset + 10.0) / candles_par_day[interval]
 
-      look_back_days.ceil.days.ago.beginning_of_day
+      (@till_day - look_back_days.ceil.days).beginning_of_day
     end
   end
 end
