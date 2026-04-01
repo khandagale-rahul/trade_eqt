@@ -19,13 +19,14 @@ class Strategies::ScheduleExecutionJob
     start_time = Time.zone.now
     scheduled_count = 0
 
-    simulation = Strategy.active_for_execution.where(status: :simulation)
-    live_authorized = Strategy.active_for_execution
-                               .where(status: :live)
-                               .joins(:api_configuration)
-                               .merge(ApiConfiguration.active)
+    simulation_ids = Strategy.active_for_execution.where(status: :simulation).select(:id)
+    live_authorized_ids = Strategy.active_for_execution
+                                   .where(status: :live)
+                                   .joins(:api_configuration)
+                                   .merge(ApiConfiguration.active)
+                                   .select(:id)
 
-    simulation.or(live_authorized)
+    Strategy.where(id: simulation_ids).or(Strategy.where(id: live_authorized_ids))
               .order(:status)
               .includes(:todays_execution, :user)
               .find_each do |strategy|
