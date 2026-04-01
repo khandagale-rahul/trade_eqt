@@ -314,7 +314,10 @@ GEM
       oauth2 (>= 2.0.2, < 3)
       omniauth (~> 2.0)
     ostruct (0.6.3)
-    pagy (9.4.0)
+    pagy (43.4.4)
+      json
+      uri
+      yaml
     paper_trail (17.0.0)
       activerecord (>= 7.1)
       request_store (~> 1.4)
@@ -583,6 +586,7 @@ GEM
     websocket-extensions (0.1.5)
     xpath (3.2.0)
       nokogiri (~> 1.8)
+    yaml (0.4.0)
     zeitwerk (2.7.5)
 
 PLATFORMS
@@ -621,7 +625,7 @@ DEPENDENCIES
   letter_opener
   mongoid (~> 9.0)
   omniauth-google-oauth2 (~> 1.2)
-  pagy (~> 9.0)
+  pagy (~> 43.4)
   paper_trail
   pg (~> 1.1)
   propshaft
