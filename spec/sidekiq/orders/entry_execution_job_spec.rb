@@ -28,7 +28,7 @@ RSpec.describe Orders::EntryExecutionJob, type: :job do
         create(:strategy, :custom, :live,
                user: user,
                api_configuration: api_config,
-               daily_max_entry: 10)
+               daily_max_entry: 5)
       end
       let(:execution) { Strategies::Execution.create!(strategy: strategy, initiated_at: Time.current) }
       let(:instrument) { create(:instrument, :tradeable) }
@@ -98,7 +98,7 @@ RSpec.describe Orders::EntryExecutionJob, type: :job do
         create(:strategy, :custom, :simulation,
                user: user,
                api_configuration: api_config,
-               daily_max_entry: 10)
+               daily_max_entry: 5)
       end
       let(:execution) { Strategies::Execution.create!(strategy: strategy, initiated_at: Time.current) }
       let(:instrument) { create(:instrument, :tradeable) }
@@ -328,7 +328,7 @@ RSpec.describe Orders::EntryExecutionJob, type: :job do
         create(:strategy, :custom, :live,
                user: user,
                api_configuration: api_config,
-               daily_max_entry: 10)
+               daily_max_entry: 5)
       end
       let(:execution) { Strategies::Execution.create!(strategy: strategy, initiated_at: Time.current) }
       let(:instrument) { create(:instrument, :tradeable) }

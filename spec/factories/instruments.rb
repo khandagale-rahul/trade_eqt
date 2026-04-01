@@ -14,6 +14,7 @@ FactoryBot.define do
     trait :tradeable do
       status { :active }
       mis_eligible { true }
+      sequence(:zerodha_token) { |n| (100_000 + n).to_s }
     end
 
     trait :with_zerodha do

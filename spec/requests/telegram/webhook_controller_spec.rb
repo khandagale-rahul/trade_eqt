@@ -9,6 +9,10 @@ RSpec.describe "Telegram::WebhookController", type: :request do
       .with(:telegram, :webhook_secret).and_return(webhook_secret)
     allow(Rails.application.credentials).to receive(:dig)
       .with(:telegram, :bot_username).and_return("TestBot")
+    allow(Rails.application.credentials).to receive(:dig)
+      .with(:telegram, :exception_bot_token).and_return(nil)
+    allow(Rails.application.credentials).to receive(:dig)
+      .with(:telegram, :exception_chat_id).and_return(nil)
     allow(Rails.application.credentials).to receive(:[])
       .with(:telegram_bot_token).and_return(bot_token)
   end

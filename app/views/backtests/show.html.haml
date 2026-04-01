@@ -1,0 +1,101 @@
+- content_for :title, "Backtest - #{@backtest.name}"
+
+.card
+  .card-header.py-2
+    .d-flex.justify-content-between.align-items-center
+      %h3.mb-0= @backtest.name
+      - case @backtest.status
+      - when "pending"
+        %span.badge.bg-secondary.fs-6 Pending
+      - when "running"
+        %span.badge.bg-warning.fs-6 Running
+      - when "completed"
+        %span.badge.bg-success.fs-6 Completed
+      - when "failed"
+        %span.badge.bg-danger.fs-6 Failed
+  .card-body.bg-body-secondary
+    .card.card-primary.card-outline.mb-4
+      .card-header.py-2.bg-body-tertiary
+        .card-title
+          %i.fas.fa-info-circle.me-1
+          Configuration
+      .card-body
+        .row
+          .col-md-6
+            %dl.row.mb-0
+              %dt.col-sm-4 Date Range
+              %dd.col-sm-8
+                = @backtest.start_date.strftime("%b %d, %Y")
+                \-
+                = @backtest.end_date.strftime("%b %d, %Y")
+              %dt.col-sm-4 Position Type
+              %dd.col-sm-8= @backtest.position_type.titleize
+              %dt.col-sm-4 Quantity
+              %dd.col-sm-8
+                - if @backtest.quantity_mode_fixed?
+                  = "#{@backtest.quantity} shares (fixed)"
+                - else
+                  = "₹#{number_with_precision(@backtest.max_margin_per_order, precision: 2)} margin / trade"
+              %dt.col-sm-4 Daily Max Entries
+              %dd.col-sm-8
+                - if @backtest.daily_max_entries
+                  = @backtest.daily_max_entries
+                - else
+                  Unlimited
+              %dt.col-sm-4 Stop Loss
+              %dd.col-sm-8
+                - if @backtest.stop_loss_enabled?
+                  = "#{@backtest.stop_loss_percentage}%"
+                  - if @backtest.trailing_sl_enabled?
+                    %span.badge.bg-info.ms-1 Trailing #{@backtest.trail_percentage}%
+                    - if @backtest.trail_step_percentage
+                      %span.text-muted.small (step #{@backtest.trail_step_percentage}%)
+                - else
+                  Disabled
+              %dt.col-sm-4 Instruments
+              %dd.col-sm-8= pluralize(@backtest.instruments.count, "instrument")
+          .col-md-6
+            .row
+              .col-md-6
+                %label.form-label.fw-semibold Entry Rule
+                %div{"data-controller" => "monaco-editor", "data-monaco-editor-readonly-value" => "true"}
+                  .monaco-container{"data-monaco-editor-target" => "editor", "data-value" => @backtest.entry_rule}
+              .col-md-6
+                %label.form-label.fw-semibold Exit Rule
+                %div{"data-controller" => "monaco-editor", "data-monaco-editor-readonly-value" => "true"}
+                  .monaco-container{"data-monaco-editor-target" => "editor", "data-value" => @backtest.exit_rule}
+
+    - if @backtest.failed?
+      .alert.alert-danger
+        %strong Error:
+        = @backtest.error_message
+
+    - if @backtest.running? || @backtest.pending?
+      .text-center.py-5
+        .spinner-border.text-primary{role: "status"}
+        %p.mt-3.text-muted
+          - if @backtest.running?
+            Backtest is running... Refresh this page to check for results.
+          - else
+            Backtest is queued and will start shortly.
+
+    - if @backtest.completed? && @backtest.summary_stats.present?
+      = render "summary_stats", stats: @backtest.summary_stats
+      = render "trade_log", trades: @trades
+
+  .card-footer
+    .d-flex.justify-content-between
+      = link_to backtests_path, class: "btn btn-secondary" do
+        %i.fas.fa-arrow-left.me-1
+        Back
+      .d-flex.gap-2
+        = link_to edit_backtest_path(@backtest), class: "btn btn-secondary" do
+          %i.fas.fa-edit.me-1
+          Edit
+        - if @backtest.completed? || @backtest.failed?
+          = button_to rerun_backtest_path(@backtest), method: :post, class: "btn btn-primary" do
+            %i.fas.fa-redo.me-1
+            Re-run
+        = button_to @backtest, method: :delete, class: "btn btn-danger", data: { turbo_confirm: "Delete this backtest?" } do
+          %i.fas.fa-trash.me-1
+          Delete

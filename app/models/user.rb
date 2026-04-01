@@ -36,6 +36,7 @@ class User < ApplicationRecord
   has_many :notifications, as: :recipient, dependent: :delete_all
   has_many :orders, dependent: :destroy
   has_many :subscriptions, dependent: :destroy
+  has_many :backtests, dependent: :destroy
   has_one :current_subscription, -> { current.order(created_at: :desc) }, class_name: "Subscription"
 
   def current_plan

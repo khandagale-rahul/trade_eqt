@@ -1,0 +1,123 @@
+- editor_suggestions_json = TradingEngine::TechnicalIndicators::Registry.editor_suggestions.to_json
+= form_with model: backtest do |form|
+  - if backtest.errors.any?
+    .alert.alert-danger
+      %h5= "#{pluralize(backtest.errors.count, "error")} prohibited this backtest from being saved:"
+      %ul
+        - backtest.errors.each do |error|
+          %li= error.full_message
+
+  .row.mb-1
+    .col-12
+      %h4= title
+  .card.card-primary.card-outline.mb-4
+    .card-body
+      .row
+        .col-md-6
+          .form-group.mb-3
+            = form.label :name, class: "required form-label"
+            = form.text_field :name, class: "form-control", placeholder: "Enter backtest name", required: true
+        .col-md-3
+          .form-group.mb-3
+            = form.label :start_date, class: "required form-label"
+            = form.date_field :start_date, class: "form-control", required: true
+        .col-md-3
+          .form-group.mb-3
+            = form.label :end_date, class: "required form-label"
+            = form.date_field :end_date, class: "form-control", required: true
+
+  .card.card-warning.card-outline.mb-4
+    .card-header.py-2.bg-body-tertiary
+      .card-title Rules
+    .card-body
+      .row
+        .col-md-6
+          .form-group
+            = form.label :position_type, "Long/Short", class: "form-label required"
+            .d-flex.gap-4.mt-1
+              - Backtest.position_types.each_key do |pt|
+                .form-check
+                  = form.radio_button :position_type, pt, class: "form-check-input", required: true
+                  = form.label "position_type_#{pt}", pt.titleize, class: "form-check-label"
+      %hr
+      .row
+        .col-md-6
+          .form-group
+            = form.label :entry_rule, class: "form-label required"
+            %div{"data-controller" => "monaco-editor", "data-monaco-editor-validation-url-value" => validate_rule_backtests_path, "data-monaco-editor-suggestions-value" => editor_suggestions_json}
+              = form.text_area :entry_rule, class: "d-none", "data-monaco-editor-target" => "textarea"
+              .monaco-container{"data-monaco-editor-target" => "editor"}
+        .col-md-6.mt-3.mt-md-0
+          .form-group
+            = form.label :exit_rule, class: "form-label required"
+            %div{"data-controller" => "monaco-editor", "data-monaco-editor-validation-url-value" => validate_rule_backtests_path, "data-monaco-editor-suggestions-value" => editor_suggestions_json}
+              = form.text_area :exit_rule, class: "d-none", "data-monaco-editor-target" => "textarea"
+              .monaco-container{"data-monaco-editor-target" => "editor"}
+
+  .card.card-secondary.card-outline.mb-4
+    .card-header.py-2.bg-body-tertiary
+      .card-title Position Sizing
+    .card-body
+      .row{"data-controller": "quantity-mode"}
+        .col-md-4.form-group
+          = form.label :quantity_mode, "Quantity Mode", class: "form-label d-block required"
+          - Backtest.quantity_modes.each_key do |mode|
+            .form-check
+              = form.radio_button :quantity_mode, mode, class: "form-check-input", "data-quantity-mode-target": "modeInput", "data-action": "change->quantity-mode#update"
+              = form.label "quantity_mode_#{mode}", mode.humanize, class: "form-check-label"
+        .col-md-4
+          .form-group.mb-2{"data-quantity-mode-target": "quantityField", style: backtest.quantity_mode_margin_based? ? "display:none" : ""}
+            = form.label :quantity, "Quantity (shares)", class: "form-label"
+            = form.number_field :quantity, class: "form-control", placeholder: "e.g. 10", min: 1
+            %small.form-text.text-muted Number of shares per trade
+          .form-group{"data-quantity-mode-target": "marginField", style: backtest.quantity_mode_fixed? ? "display:none" : ""}
+            = form.label :max_margin_per_order, "Max Margin Per Order (₹)", class: "form-label"
+            = form.number_field :max_margin_per_order, class: "form-control", placeholder: "e.g. 5000.00", min: 1, step: 0.1
+            %small.form-text.text-muted Quantity = floor(margin ÷ entry price)
+        .col-md-4.form-group
+          = form.label :daily_max_entries, class: "form-label"
+          = form.number_field :daily_max_entries, class: "form-control", placeholder: "e.g. 3", min: 1
+          %small.form-text.text-muted Max entries per calendar day (optional)
+
+  .card.card-info.card-outline.mb-4
+    .card-header.py-2.bg-body-tertiary
+      .card-title Risk Management
+    .card-body
+      %div{"data-controller": "stop-loss-toggle"}
+        .row
+          .col-md-4.form-group
+            .form-check
+              = form.check_box :stop_loss_enabled, class: "form-check-input", "data-action": "change->stop-loss-toggle#toggle", "data-stop-loss-toggle-target": "checkbox"
+              = form.label :stop_loss_enabled, "Enable Stop Loss", class: "form-check-label fw-semibold"
+            %small.form-text.text-muted.d-block.mt-1 Simulate stop-loss exits during backtest
+          .col-md-4{"data-stop-loss-toggle-target": "fields", style: backtest.stop_loss_enabled? ? "" : "display:none"}
+            .form-group
+              = form.label :stop_loss_percentage, "Stop Loss %", class: "form-label"
+              = form.number_field :stop_loss_percentage, class: "form-control", placeholder: "e.g. 2.0", min: 0.1, max: 5.0, step: 0.1
+              %small.form-text.text-muted 0.1-5.0% below (long) or above (short) entry price
+        .row.mt-3{"data-controller": "trailing-sl-toggle"}
+          .col-md-4.form-group
+            .form-check
+              = form.check_box :trailing_sl_enabled, class: "form-check-input", "data-action": "change->trailing-sl-toggle#toggle", "data-trailing-sl-toggle-target": "checkbox"
+              = form.label :trailing_sl_enabled, "Enable Trailing Stop Loss", class: "form-check-label fw-semibold"
+            %small.form-text.text-muted.d-block.mt-1 Moves SL up (long) or down (short) as price moves favorably
+          .col-md-8{"data-trailing-sl-toggle-target": "fields", style: backtest.trailing_sl_enabled? ? "" : "display:none"}
+            .row
+              .col-md-6.form-group
+                = form.label :trail_percentage, "Trail %", class: "form-label"
+                = form.number_field :trail_percentage, class: "form-control", placeholder: "e.g. 1.0", min: 0.1, max: 5.0, step: 0.1
+                %small.form-text.text-muted 0.1-5.0% gap from highest (long) / lowest (short) since entry
+              .col-md-6.form-group
+                = form.label :trail_step_percentage, "Trail Step %", class: "form-label"
+                = form.number_field :trail_step_percentage, class: "form-control", placeholder: "e.g. 0.5", min: 0.1, max: 5.0, step: 0.01
+                %small.form-text.text-muted Minimum price move before trail updates (optional)
+
+  .card.card-success.card-outline
+    .card-header.py-2
+      .card-title Instrument Selection
+    .card-body
+      = render "instruments_selection", backtest: backtest, form: form
+
+  .d-flex.mt-4
+    = form.submit(backtest.persisted? ? "Save Changes" : "Run Backtest", class: "btn btn-primary me-1")
+    = link_to "Cancel", (backtest.persisted? ? backtest : backtests_path), class: "btn btn-secondary"

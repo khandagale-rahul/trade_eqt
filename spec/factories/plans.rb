@@ -13,7 +13,6 @@ FactoryBot.define do
     historical_data_days { 30 }
     max_screener_scans { 5 }
     max_screener_scan_interval { 60 }
-    notifications_enabled { false }
     telegram_notifications_enabled { false }
     email_notifications_enabled { false }
     push_notifications_enabled { false }
@@ -44,7 +43,6 @@ FactoryBot.define do
       max_orders_per_day { 50 }
       historical_data_days { 365 }
       max_screener_scans { 25 }
-      notifications_enabled { true }
       telegram_notifications_enabled { true }
       sort_order { 1 }
     end
@@ -62,7 +60,6 @@ FactoryBot.define do
       max_orders_per_day { -1 }
       historical_data_days { -1 }
       max_screener_scans { -1 }
-      notifications_enabled { true }
       telegram_notifications_enabled { true }
       email_notifications_enabled { true }
       push_notifications_enabled { true }

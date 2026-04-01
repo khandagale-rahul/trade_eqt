@@ -23,7 +23,8 @@ RSpec.describe Screener, type: :model do
 
     context 'with invalid raw_rules' do
       it 'fails validation when parser raises error' do
-        allow(TradingEngine::Rules::Parser).to receive(:parse).and_raise(StandardError)
+        allow(TradingEngine::Rules::Parser).to receive(:parse)
+          .and_raise(StandardError, 'Defined rules are are not following Guidelines')
 
         screener = build(:screener, user: user, raw_rules: 'invalid rule')
         expect(screener).not_to be_valid
@@ -32,7 +33,8 @@ RSpec.describe Screener, type: :model do
 
       it 'fails validation when validator raises error' do
         allow(TradingEngine::Rules::Parser).to receive(:parse).and_return(double('AST'))
-        allow(TradingEngine::Rules::Validator).to receive(:call).and_raise(StandardError)
+        allow(TradingEngine::Rules::Validator).to receive(:call)
+          .and_raise(StandardError, 'Defined rules are are not following Guidelines')
 
         screener = build(:screener, user: user, raw_rules: 'invalid rule')
         expect(screener).not_to be_valid

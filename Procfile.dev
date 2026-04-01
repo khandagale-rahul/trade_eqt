@@ -11,3 +11,4 @@ tick_stream_consumer: bundle exec ruby bin/tick_stream_consumer
 
 sidekiq_candle_sync: bundle exec sidekiq -q candle_sync -c 1
 sidekiq_market_data: bundle exec sidekiq -q market_data -c 5
+sidekiq_backtests: bundle exec sidekiq -q backtests -c 2

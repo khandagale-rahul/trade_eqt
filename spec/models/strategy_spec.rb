@@ -253,10 +253,10 @@ RSpec.describe Strategy, type: :model do
         expect(strategy.errors[:trail_percentage]).to include("can't be blank")
       end
 
-      it 'rejects trail_percentage below 0.5' do
+      it 'rejects trail_percentage below 0.1' do
         strategy = build(:strategy, :custom, user: user,
                          stop_loss_enabled: true, stop_loss_percentage: 2.0,
-                         trailing_sl_enabled: true, trail_percentage: 0.4)
+                         trailing_sl_enabled: true, trail_percentage: 0.05)
         expect(strategy).not_to be_valid
         expect(strategy.errors[:trail_percentage]).to be_present
       end
@@ -340,8 +340,8 @@ RSpec.describe Strategy, type: :model do
         expect(strategy.errors[:stop_loss_percentage]).to include("can't be blank")
       end
 
-      it 'rejects stop_loss_percentage below 1.0' do
-        strategy = build(:strategy, :custom, user: user, stop_loss_enabled: true, stop_loss_percentage: 0.9)
+      it 'rejects stop_loss_percentage below 0.1' do
+        strategy = build(:strategy, :custom, user: user, stop_loss_enabled: true, stop_loss_percentage: 0.05)
         expect(strategy).not_to be_valid
         expect(strategy.errors[:stop_loss_percentage]).to be_present
       end

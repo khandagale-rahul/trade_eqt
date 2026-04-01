@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_03_27_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_04_01_125238) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -30,6 +30,62 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_27_100000) do
     t.index ["public_uid"], name: "index_api_configurations_on_public_uid", unique: true
     t.index ["user_id", "api_name"], name: "index_api_configurations_on_user_id_and_api_name", unique: true
     t.index ["user_id"], name: "index_api_configurations_on_user_id"
+  end
+
+  create_table "backtests", force: :cascade do |t|
+    t.datetime "completed_at"
+    t.datetime "created_at", null: false
+    t.integer "daily_max_entries"
+    t.date "end_date", null: false
+    t.text "entry_rule", null: false
+    t.text "error_message"
+    t.text "exit_rule", null: false
+    t.decimal "max_margin_per_order", precision: 15, scale: 2
+    t.string "name", null: false
+    t.integer "position_type", default: 1, null: false
+    t.integer "quantity"
+    t.integer "quantity_mode", default: 2, null: false
+    t.date "start_date", null: false
+    t.datetime "started_at"
+    t.integer "status", default: 0, null: false
+    t.boolean "stop_loss_enabled", default: false
+    t.decimal "stop_loss_percentage", precision: 5, scale: 2
+    t.jsonb "summary_stats", default: {}
+    t.decimal "trail_percentage", precision: 5, scale: 2
+    t.decimal "trail_step_percentage", precision: 5, scale: 2
+    t.boolean "trailing_sl_enabled", default: false, null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["user_id"], name: "index_backtests_on_user_id"
+  end
+
+  create_table "backtests_instruments", force: :cascade do |t|
+    t.bigint "backtest_id", null: false
+    t.datetime "created_at", null: false
+    t.bigint "instrument_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["backtest_id", "instrument_id"], name: "index_backtests_instruments_on_backtest_id_and_instrument_id", unique: true
+    t.index ["backtest_id"], name: "index_backtests_instruments_on_backtest_id"
+    t.index ["instrument_id"], name: "index_backtests_instruments_on_instrument_id"
+  end
+
+  create_table "backtests_trades", force: :cascade do |t|
+    t.bigint "backtest_id", null: false
+    t.datetime "created_at", null: false
+    t.decimal "entry_price", precision: 15, scale: 6, null: false
+    t.datetime "entry_timestamp", null: false
+    t.decimal "exit_price", precision: 15, scale: 6
+    t.integer "exit_reason"
+    t.datetime "exit_timestamp"
+    t.bigint "instrument_id", null: false
+    t.decimal "pnl", precision: 15, scale: 6
+    t.decimal "pnl_percentage", precision: 10, scale: 4
+    t.integer "position_type", null: false
+    t.decimal "stop_loss_trigger_price", precision: 15, scale: 6
+    t.datetime "updated_at", null: false
+    t.index ["backtest_id", "instrument_id"], name: "index_backtests_trades_on_backtest_id_and_instrument_id"
+    t.index ["backtest_id"], name: "index_backtests_trades_on_backtest_id"
+    t.index ["instrument_id"], name: "index_backtests_trades_on_instrument_id"
   end
 
   create_table "instruments", force: :cascade do |t|
@@ -179,7 +235,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_27_100000) do
     t.index ["rule_executions_instrument_id"], name: "index_orders_on_rule_executions_instrument_id"
     t.index ["status"], name: "index_orders_on_status"
     t.index ["stop_loss"], name: "index_orders_stop_loss_true", where: "(stop_loss = true)"
-    t.index ["strategies_execution_id", "instrument_id", "transaction_type", "stop_loss"], name: "index_orders_on_execution_instrument_transaction", unique: true, where: "((strategies_execution_id IS NOT NULL) AND ((status)::text <> ALL ((ARRAY['cancelled'::character varying, 'rejected'::character varying])::text[])))"
+    t.index ["strategies_execution_id", "instrument_id", "transaction_type"], name: "index_orders_on_execution_instrument_transaction", unique: true, where: "((strategies_execution_id IS NOT NULL) AND ((status)::text <> ALL ((ARRAY['cancelled'::character varying, 'rejected'::character varying, 'completed'::character varying])::text[])))"
     t.index ["strategies_execution_id"], name: "index_orders_on_strategies_execution_id"
     t.index ["strategy_id", "status"], name: "index_orders_on_strategy_id_and_status"
     t.index ["strategy_id"], name: "index_orders_on_strategy_id"
@@ -375,6 +431,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_27_100000) do
   end
 
   add_foreign_key "api_configurations", "users"
+  add_foreign_key "backtests", "users"
+  add_foreign_key "backtests_instruments", "backtests"
+  add_foreign_key "backtests_instruments", "instruments"
+  add_foreign_key "backtests_trades", "backtests"
+  add_foreign_key "backtests_trades", "instruments"
   add_foreign_key "instruments_historical_candles", "instruments"
   add_foreign_key "market_indices_instruments", "instruments"
   add_foreign_key "market_indices_instruments", "market_indices"

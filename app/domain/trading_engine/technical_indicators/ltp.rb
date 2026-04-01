@@ -14,6 +14,9 @@ module TradingEngine
       end
 
       def value
+        # Backtest mode: context provides the current bar's close as synthetic LTP
+        return context[:ltp_override][instrument_id] if context[:ltp_override]&.key?(instrument_id)
+
         if active_trading_day?
           fetch_ltp_from_redis
         else

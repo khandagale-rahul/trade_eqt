@@ -121,7 +121,7 @@ RSpec.describe TradingEngine::Rules::Validator do
 
         expect { described_class.call(ast) }.to raise_error(
           TradingEngine::Rules::ValidationError,
-          /Function 'unknown_function' is not supported/
+          /Function 'unknown_function\(\)' is not supported/
         )
       end
 
@@ -134,7 +134,7 @@ RSpec.describe TradingEngine::Rules::Validator do
 
         expect { described_class.call(ast) }.to raise_error(
           TradingEngine::Rules::ValidationError,
-          /Wrong number of arguments for close/
+          /Wrong number of arguments for 'close\(\)'/
         )
       end
 
@@ -160,7 +160,7 @@ RSpec.describe TradingEngine::Rules::Validator do
 
         expect { described_class.call(ast) }.to raise_error(
           TradingEngine::Rules::ValidationError,
-          /Invalid interval 'invalid' for close/
+          /Invalid interval 'invalid' for 'close\(\)'/
         )
       end
     end
@@ -214,7 +214,7 @@ RSpec.describe TradingEngine::Rules::Validator do
 
         expect { described_class.call(ast) }.to raise_error(
           TradingEngine::Rules::ValidationError,
-          /Function 'bad_fn' is not supported/
+          /Function 'bad_fn\(\)' is not supported/
         )
       end
 
@@ -256,7 +256,7 @@ RSpec.describe TradingEngine::Rules::Validator do
 
         expect { described_class.call(ast) }.to raise_error(
           TradingEngine::Rules::ValidationError,
-          /Invalid interval 'bad' for close/
+          /Invalid interval 'bad' for 'close\(\)'/
         )
       end
     end
@@ -319,7 +319,7 @@ RSpec.describe TradingEngine::Rules::Validator do
 
         expect { described_class.call(ast) }.to raise_error(
           TradingEngine::Rules::ValidationError,
-          /Function 'phantom_fn' is not supported/
+          /Function 'phantom_fn\(\)' is not supported/
         )
       end
     end
@@ -347,7 +347,7 @@ RSpec.describe TradingEngine::Rules::Validator do
 
           expect { described_class.call(ast) }.to raise_error(
             TradingEngine::Rules::ValidationError,
-            /Invalid interval 'bad_interval' for #{fn}/
+            /Invalid interval 'bad_interval' for '#{fn}\(\)'/
           )
         end
       end

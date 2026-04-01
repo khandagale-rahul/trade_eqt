@@ -249,9 +249,9 @@ RSpec.describe ApiConfiguration, type: :model do
           .and_return('https://example.com/api')
       end
 
-      it 'generates postback URL with user_id and config id' do
+      it 'generates postback URL with user public_uid' do
         config = create(:api_configuration, user: user, api_name: :zerodha)
-        expected_url = "https://example.com/api/zerodha/postback/#{user.id}/#{config.id}"
+        expected_url = "https://example.com/api/zerodha/postback/#{user.public_uid}"
         expect(config.generate_postback_url).to eq(expected_url)
       end
     end

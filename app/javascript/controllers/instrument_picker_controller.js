@@ -3,7 +3,8 @@ import { Controller } from "@hotwired/stimulus"
 export default class extends Controller {
   static values = {
     instruments: Array,
-    selectedIds: Array
+    selectedIds: Array,
+    fieldName: { type: String, default: "strategy[pre_rule_execution_attributes][instrument_ids][]" }
   }
 
   static targets = [
@@ -113,7 +114,7 @@ export default class extends Controller {
 
   syncHiddenInputs() {
     this.hiddenContainerTarget.innerHTML = Array.from(this.selectedSet).map(id =>
-      `<input type="hidden" name="strategy[pre_rule_execution_attributes][instrument_ids][]" value="${id}">`
+      `<input type="hidden" name="${this.fieldNameValue}" value="${id}">`
     ).join("")
   }
 }

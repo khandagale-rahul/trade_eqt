@@ -1,0 +1,57 @@
+.card.card-warning.card-outline
+  .card-header.py-2.bg-body-tertiary
+    .card-title
+      %i.fas.fa-list.me-1
+      Trade Log
+      %span.badge.bg-secondary.ms-2= trades.size
+  .card-body.p-0
+    - if trades.empty?
+      .text-center.py-4
+        %p.text-muted.mb-0 No trades were generated.
+    - else
+      .table-responsive
+        %table.table.table-sm.table-bordered.table-striped.table-hover.mb-0
+          %thead.table-light
+            %tr
+              %th #
+              %th Instrument
+              %th Entry Date
+              %th Entry Price
+              %th Qty
+              %th Exit Date
+              %th Exit Price
+              %th Exit Reason
+              %th PnL
+              %th PnL %
+          %tbody
+            - trades.each_with_index do |trade, index|
+              %tr
+                %td= index + 1
+                %td= trade.instrument.symbol
+                %td= trade.entry_timestamp.strftime("%b %d, %H:%M")
+                %td= number_with_precision(trade.entry_price, precision: 2)
+                %td= trade.quantity || "-"
+                %td
+                  - if trade.exit_timestamp
+                    = trade.exit_timestamp.strftime("%b %d, %H:%M")
+                  - else
+                    \-
+                %td
+                  - if trade.exit_price
+                    = number_with_precision(trade.exit_price, precision: 2)
+                  - else
+                    \-
+                %td
+                  - case trade.exit_reason
+                  - when "rule"
+                    %span.badge.bg-primary Rule
+                  - when "stop_loss"
+                    %span.badge.bg-danger SL
+                  - when "end_of_data"
+                    %span.badge.bg-secondary EOD
+                  - else
+                    \-
+                %td{class: trade.pnl.to_f >= 0 ? "text-success" : "text-danger"}
+                  = number_with_precision(trade.pnl, precision: 2)
+                %td{class: trade.pnl_percentage.to_f >= 0 ? "text-success" : "text-danger"}
+                  = "#{number_with_precision(trade.pnl_percentage, precision: 2)}%"

@@ -50,6 +50,17 @@ Rails.application.routes.draw do
   end
   resources :notifications, only: [ :index, :show ]
 
+  resources :backtests do
+    member do
+      post :rerun
+    end
+    collection do
+      post :validate_rule
+    end
+
+    resources :trades, only: [ :index ], module: :backtests
+  end
+
   namespace :admin do
     resources :api_configurations, except: [ :index, :show ]
     resources :plans, except: [ :show, :destroy ]

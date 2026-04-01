@@ -7,7 +7,7 @@ RSpec.describe Instrument, type: :model do
   end
 
   describe 'enums' do
-    it { should define_enum_for(:status).with_values(active: 1).with_default(:active) }
+    it { should define_enum_for(:status).with_values(active: 1, inactive: 2).with_default(:active) }
     it { should define_enum_for(:exchange).with_values(nse: 1, bse: 2) }
   end
 
@@ -54,10 +54,11 @@ RSpec.describe Instrument, type: :model do
 
   describe '.available_for_trading' do
     let!(:tradeable_instrument) { create(:instrument, :tradeable) }
-    let!(:mis_ineligible_instrument) { create(:instrument, mis_eligible: false) }
+    let!(:instrument_with_token) { create(:instrument, :with_zerodha) }
+    let!(:instrument_without_token) { create(:instrument) }
 
-    it 'returns all instruments regardless of MIS eligibility' do
-      expect(Instrument.available_for_trading).to contain_exactly(tradeable_instrument, mis_ineligible_instrument)
+    it 'returns instruments with a zerodha_token' do
+      expect(Instrument.available_for_trading).to contain_exactly(tradeable_instrument, instrument_with_token)
     end
   end
 end
