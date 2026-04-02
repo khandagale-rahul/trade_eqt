@@ -235,7 +235,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_01_125238) do
     t.index ["rule_executions_instrument_id"], name: "index_orders_on_rule_executions_instrument_id"
     t.index ["status"], name: "index_orders_on_status"
     t.index ["stop_loss"], name: "index_orders_stop_loss_true", where: "(stop_loss = true)"
-    t.index ["strategies_execution_id", "instrument_id", "transaction_type"], name: "index_orders_on_execution_instrument_transaction", unique: true, where: "((strategies_execution_id IS NOT NULL) AND ((status)::text <> ALL ((ARRAY['cancelled'::character varying, 'rejected'::character varying, 'completed'::character varying])::text[])))"
+    t.index ["strategies_execution_id", "instrument_id", "transaction_type"], name: "index_orders_on_execution_instrument_transaction", unique: true, where: "((strategies_execution_id IS NOT NULL) AND ((status)::text <> ALL (ARRAY[('cancelled'::character varying)::text, ('rejected'::character varying)::text, ('completed'::character varying)::text])))"
     t.index ["strategies_execution_id"], name: "index_orders_on_strategies_execution_id"
     t.index ["strategy_id", "status"], name: "index_orders_on_strategy_id_and_status"
     t.index ["strategy_id"], name: "index_orders_on_strategy_id"

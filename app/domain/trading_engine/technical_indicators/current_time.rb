@@ -11,9 +11,12 @@ module TradingEngine
       end
 
       def initialize(**options)
+        @context = options.fetch(:context, {})
       end
 
       def value
+        return @context[:backtest_time] if @context.key?(:backtest_time)
+
         Time.zone.now
       end
     end

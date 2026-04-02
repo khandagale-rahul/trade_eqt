@@ -1,5 +1,6 @@
 class Backtest::RunnerService
   NUMBER_OF_CANDLES = 75 # for 5min interval, can be adjusted based on the rules' dependencies
+  INTERVAL = 5 # for 5min interval
 
   def self.call(backtest:)
     new(backtest).run
@@ -15,9 +16,11 @@ class Backtest::RunnerService
     entry_plan, exit_plan = compile_rules
     merged_deps = merge_dependencies(entry_plan, exit_plan)
 
-    past_candles = load_candles_before_start_date(merged_deps)
-    future_candles = load_candles_from_start_date
-    debugger
+    @past_candles = load_candles_before_start_date(merged_deps)
+    @future_candles = load_candles_from_start_date
+
+    run_simulation(entry_plan, exit_plan)
+    @backtest.update!(status: :completed, completed_at: Time.current)
   rescue => e
     @backtest.update!(status: :failed, error_message: e.message)
     raise
@@ -70,6 +73,50 @@ class Backtest::RunnerService
       instrument_ids: @backtest.instrument_ids,
       dependencies: dependencies,
       till_day: @backtest.end_date.end_of_day.in_time_zone
+    )
+  end
+
+  def run_simulation(entry_plan, exit_plan)
+    instruments = []
+    (@backtest.start_date..@backtest.end_date).to_a.each do |date|
+      start_time = date.beginning_of_day.in_time_zone.change(hour: 9, min: 10)
+      end_time = date.end_of_day.in_time_zone.change(hour: 15, min: 25)
+
+      NUMBER_OF_CANDLES.times do |i|
+        current_time = start_time + i*INTERVAL.minutes
+        break if current_time > end_time
+
+        @backtest.instrument_ids.each do |instrument_id|
+          first_candle = @future_candles[instrument_id]["5minute"][-1]
+          if current_time == first_candle["timestamp"]
+            if @past_candles[instrument_id]["day"][0]["timestamp"] == date.beginning_of_day.in_time_zone
+              @past_candles[instrument_id]["day"][0]["high"] = [ @past_candles[instrument_id]["day"][0]["high"], first_candle["high"] ].max
+              @past_candles[instrument_id]["day"][0]["low"] = [ @past_candles[instrument_id]["day"][0]["low"], first_candle["low"] ].min
+              @past_candles[instrument_id]["day"][0]["close"] = first_candle["close"]
+              @future_candles[instrument_id]["5minute"].pop
+            else
+              @past_candles[instrument_id]["day"].unshift(@future_candles[instrument_id]["5minute"].pop)
+              @past_candles[instrument_id]["day"][0]["timestamp"] = date.beginning_of_day.in_time_zone
+            end
+          end
+
+          context = { backtest_time: current_time, ltp: @past_candles[instrument_id]["day"][0]["close"] }
+          if is_rule_satisfied?(entry_plan, instrument_id, @past_candles[instrument_id], context)
+            instruments << instrument_id
+          end
+        end
+      end
+    end
+    p "Instruments satisfying entry rule at each step: #{instruments} ??????????????????????????????????????????????????????"
+  end
+
+  def is_rule_satisfied?(plan, instrument_id, candles, context = {})
+    p "========================================================================================================================"
+    TradingEngine::Rules::Executor.call(
+      plan: plan,
+      instrument_id: instrument_id,
+      data: candles,
+      context: context
     )
   end
 end

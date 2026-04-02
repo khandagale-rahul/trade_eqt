@@ -12,6 +12,7 @@ module TradingEngine
       end
 
       def initialize(**options)
+        @context = options.fetch(:context, {})
       end
 
       def value(hour, minute, second = 0)
@@ -19,7 +20,8 @@ module TradingEngine
         raise ArgumentError, "hour must be 0-23"   unless h.between?(0, 23)
         raise ArgumentError, "minute must be 0-59" unless m.between?(0, 59)
         raise ArgumentError, "second must be 0-59" unless s.between?(0, 59)
-        Time.zone.now.change(hour: h, min: m, second: s)
+        base = @context[:backtest_time] || Time.zone.now
+        base.change(hour: h, min: m, second: s)
       end
     end
   end
