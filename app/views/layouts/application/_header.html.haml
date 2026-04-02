@@ -23,7 +23,8 @@
           - market_label = "Closed"
           - market_dot_class = "market-dot market-dot-closed"
           - market_title = "Market Closed"
-        = link_to trading_calendar_path, class: "btn btn-outline-secondary d-flex align-items-center gap-2", style: "padding: 0.2rem 0.5rem; font-size: 0.8rem;", title: market_title do
+        - calender_link = current_user&.admin? ? calendar_admin_trading_days_path : trading_calendar_path
+        = link_to calender_link, class: "btn btn-outline-secondary d-flex align-items-center gap-2", style: "padding: 0.2rem 0.5rem; font-size: 0.8rem;", title: market_title do
           %i.bi.bi-calendar-check
           %span.d-none.d-md-inline.small= market_label
           %span{ class: market_dot_class }
