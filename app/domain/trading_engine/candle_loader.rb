@@ -95,13 +95,14 @@ module TradingEngine
       grouped = Hash.new { |h, k| h[k] = [] }
       rows.each { |r| grouped[r["instrument_id"]] << r }
       grouped.each do |instrument_id, candles|
-        next if candles.size < (max_offset + 1)
+        next if candles.size < max_offset
         result[instrument_id][interval] = candles
       end
     end
 
     def days_look_back_based_on(interval:, max_offset:)
       candles_par_day = {
+        "minute"  => 75*5,
         "5minute"  => 75,
         "15minute" => 25,
         "day" => 1
