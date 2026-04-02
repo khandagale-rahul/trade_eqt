@@ -145,17 +145,22 @@ module Orders
         order_type_value = params[:order_type] || order.order_type
         validity_value = params[:validity] || order.validity
         trigger_price = params.key?(:trigger_price) ? params[:trigger_price] : order.trigger_price
+        mapped_order_type = ORDER_TYPE_MAP[order_type_value.to_s]
 
-        {
+        payload = {
           variety: order.broker_params["variety"] || "regular",
           order_id: order.broker_order_id,
           quantity: params[:quantity] || order.quantity,
           price: params[:price] || order.price,
           trigger_price: trigger_price,
-          order_type: ORDER_TYPE_MAP[order_type_value.to_s],
+          order_type: mapped_order_type,
           validity: validity_value.upcase,
           disclosed_quantity: params[:disclosed_quantity] || order.disclosed_quantity
-        }.compact
+        }
+
+        payload[:market_protection] = -1 if MARKET_PROTECTION_ORDER_TYPES.include?(mapped_order_type)
+
+        payload.compact
       end
 
       def order_context(order)
