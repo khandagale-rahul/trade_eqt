@@ -18,6 +18,8 @@ module Orders
         "sl_m" => "SL-M"
       }.freeze
 
+      MARKET_PROTECTION_ORDER_TYPES = ORDER_TYPE_MAP.values_at("market", "sl_m").freeze
+
       def place_order(order)
         payload = build_payload(order)
 
@@ -102,12 +104,13 @@ module Orders
       end
 
       def build_payload(order)
-        {
+        mapped_order_type = ORDER_TYPE_MAP[order.order_type]
+        payload = {
           variety: order.broker_params["variety"] || "regular",
           tradingsymbol: order.instrument.symbol,
           exchange: order.exchange.upcase,
           transaction_type: order.transaction_type.upcase,
-          order_type: ORDER_TYPE_MAP[order.order_type],
+          order_type: mapped_order_type,
           quantity: order.quantity,
           product: PRODUCT_MAP[order.product_type],
           price: order.price&.to_f,
@@ -115,7 +118,13 @@ module Orders
           validity: order.validity.upcase,
           disclosed_quantity: order.disclosed_quantity,
           tag: order.tag
-        }.compact
+        }
+
+        if MARKET_PROTECTION_ORDER_TYPES.include?(mapped_order_type)
+          payload[:market_protection] = -1
+        end
+
+        payload.compact
       end
 
       private
