@@ -21,7 +21,7 @@ class Backtests::RunJob
     end
 
     job_logger.info({ message: "Starting backtest run", backtest_id: backtest_id, name: backtest.name })
-    Backtests::RunnerService.call(backtest: backtest)
+    Backtest::RunnerService.call(backtest: backtest)
 
     log_job_end(start_time: start_time, backtest_id: backtest_id)
   rescue => e

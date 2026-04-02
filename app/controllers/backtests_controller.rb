@@ -142,7 +142,7 @@ class BacktestsController < ApplicationController
   private
 
   def run_or_enqueue
-    Backtests::RunnerService.call(backtest: @backtest)
+    Backtest::RunnerService.call(backtest: @backtest)
   end
 
   def set_backtests
