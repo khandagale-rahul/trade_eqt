@@ -1,0 +1,107 @@
+- content_for :title, "Site Visits"
+
+/ Stat cards
+.row.g-3.mb-3
+  .col-6.col-xl-3
+    .card.text-center
+      .card-body.py-3
+        %p.text-muted.small.mb-1 Total Visits
+        %h3.mb-0= number_with_delimiter(@total_visits)
+  .col-6.col-xl-3
+    .card.text-center
+      .card-body.py-3
+        %p.text-muted.small.mb-1 Today's Visits
+        %h3.mb-0= number_with_delimiter(@today_visits)
+  .col-6.col-xl-3
+    .card.text-center
+      .card-body.py-3
+        %p.text-muted.small.mb-1 Unique Visitors
+        %h3.mb-0= number_with_delimiter(@unique_visitors)
+        %small.text-muted all time
+  .col-6.col-xl-3
+    .card.text-center
+      .card-body.py-3
+        %p.text-muted.small.mb-1 Unique Visitors Today
+        %h3.mb-0= number_with_delimiter(@today_unique)
+
+/ Daily visits chart (last 30 days)
+- chart_labels = @daily_visits.keys.map(&:to_s)
+- chart_values = @daily_visits.values
+- chart_data = { labels: chart_labels, datasets: [{ label: "Visits", data: chart_values, backgroundColor: "rgba(54,162,235,0.5)", borderColor: "rgba(54,162,235,1)", borderWidth: 1, borderRadius: 3 }] }
+
+.card.mb-3
+  .card-header.py-2
+    %h6.mb-0
+      %i.bi.bi-bar-chart.me-2
+      Visits — Last 30 Days
+  .card-body
+    - if @daily_visits.empty?
+      .text-center.text-muted.py-5 No visit data yet.
+    - else
+      .position-relative{style: "height: 220px"}
+        %canvas{
+          data: {
+            controller: "chart",
+            "chart-type-value": "bar",
+            "chart-data-value": chart_data.to_json,
+            "chart-options-value": {
+              plugins: { legend: { display: false } },
+              scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+            }.to_json
+          }
+        }
+
+/ Top pages + recent visits
+.row.g-3
+  .col-12.col-xl-5
+    .card.h-100
+      .card-header.py-2
+        %h6.mb-0
+          %i.bi.bi-trophy.me-2
+          Top 10 Pages
+      .card-body.p-0
+        - if @top_pages.empty?
+          .text-center.text-muted.py-5 No data yet.
+        - else
+          .table-responsive
+            %table.table.table-sm.mb-0
+              %thead
+                %tr
+                  %th Path
+                  %th.text-end Visits
+              %tbody.table-group-divider
+                - @top_pages.each do |path, count|
+                  %tr
+                    %td.text-break= path
+                    %td.text-end= number_with_delimiter(count)
+
+  .col-12.col-xl-7
+    .card.h-100
+      .card-header.py-2
+        %h6.mb-0
+          %i.bi.bi-clock-history.me-2
+          Recent Visits
+      .card-body.p-0
+        .table-responsive
+          %table.table.table-sm.mb-0
+            %thead
+              %tr
+                %th Path
+                %th IP
+                %th.d-none.d-lg-table-cell Referrer
+                %th.d-none.d-md-table-cell User
+                %th Time
+            %tbody.table-group-divider
+              - @recent_visits.each do |visit|
+                %tr
+                  %td.text-break= visit.path
+                  %td= visit.ip_address
+                  %td.d-none.d-lg-table-cell.text-truncate{style: "max-width: 180px", title: visit.referrer}= visit.referrer.presence || "—"
+                  %td.d-none.d-md-table-cell
+                    - if visit.user
+                      = visit.user.email_address
+                    - else
+                      %span.text-muted.fst-italic anon
+                  %td.text-nowrap= visit.created_at.in_time_zone("Asia/Kolkata").strftime("%b %d %H:%M")
+      .card-footer.py-2
+        != pagy_bootstrap_nav(@pagy) if @pagy.pages > 1

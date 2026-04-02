@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_04_02_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_04_03_002926) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -242,6 +242,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_02_100000) do
     t.index ["strategy_id"], name: "index_orders_on_strategy_id"
     t.index ["user_id", "status"], name: "index_orders_on_user_id_and_status"
     t.index ["user_id"], name: "index_orders_on_user_id"
+  end
+
+  create_table "page_visits", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "ip_address"
+    t.string "path", null: false
+    t.string "referrer"
+    t.bigint "session_id"
+    t.datetime "updated_at", null: false
+    t.string "user_agent"
+    t.bigint "user_id"
+    t.index ["created_at"], name: "index_page_visits_on_created_at"
+    t.index ["ip_address"], name: "index_page_visits_on_ip_address"
+    t.index ["path"], name: "index_page_visits_on_path"
+    t.index ["user_id"], name: "index_page_visits_on_user_id"
   end
 
   create_table "plans", force: :cascade do |t|

@@ -100,6 +100,7 @@ Rails.application.routes.draw do
         patch :toggle_exception
       end
     end
+    resources :analytics, only: [ :index ]
   end
 
   scope module: :public do

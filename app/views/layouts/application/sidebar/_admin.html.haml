@@ -58,6 +58,12 @@
           %i.nav-icon.bi.bi-bug
           %p Exception Logs
 
+  %li.nav-header Analytics
+  %li.nav-item
+    = nav_link(admin_analytics_path, class: 'nav-link') do
+      %i.nav-icon.bi.bi-graph-up
+      %p Site Visits
+
   %li.nav-header Resources
   %li.nav-item
     = nav_link(docs_indicators_path, target: "_blank", class: 'nav-link') do

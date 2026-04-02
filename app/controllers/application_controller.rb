@@ -1,6 +1,7 @@
 class ApplicationController < ActionController::Base
   include Authentication
   include Authorization
+  include PageVisitTrackable
   include Pagy::Backend
   rescue_from ActiveRecord::RecordNotFound, with: :record_not_found
   before_action :set_paper_trail_whodunnit
@@ -22,4 +23,5 @@ class ApplicationController < ActionController::Base
       format.all { render head: :not_found }
     end
   end
+
 end
