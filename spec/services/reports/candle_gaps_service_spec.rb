@@ -36,8 +36,8 @@ RSpec.describe Reports::CandleGapsService do
 
     context "when instruments have no candle data" do
       it "reports all instruments as gapped" do
-        # available_for_trading returns all instruments regardless of MIS eligibility
-        create(:instrument, mis_eligible: false)
+        # available_for_trading returns all instruments with a zerodha_token regardless of MIS eligibility
+        create(:instrument, :with_zerodha, mis_eligible: false)
 
         report = described_class.call(date: date)
 
@@ -132,7 +132,7 @@ RSpec.describe Reports::CandleGapsService do
     context "with multiple instruments" do
       let!(:complete_instrument) { create(:instrument, :tradeable) }
       let!(:gapped_instrument) { create(:instrument, :tradeable) }
-      let!(:non_tradeable_instrument) { create(:instrument, mis_eligible: false) }
+      let!(:non_tradeable_instrument) { create(:instrument, :with_zerodha, mis_eligible: false) }
 
       before do
         expected_timestamps(date).each do |ts|

@@ -161,7 +161,7 @@ RSpec.describe TradingEngine::CandleLoader do
 
     context 'with insufficient candles for offset' do
       before do
-        # Create only 1 candle when we need 2 (offset 1 requires 2 candles)
+        # Create only 1 candle when we need 2 (max_offset 2 requires at least 2 candles)
         create(:instruments_historical_candle,
           instrument: instrument1,
           interval: 'day',
@@ -171,14 +171,14 @@ RSpec.describe TradingEngine::CandleLoader do
       end
 
       it 'skips instruments with insufficient candle data' do
-        dependencies = { [ 'close', 'day' ] => 1 }
+        dependencies = { [ 'close', 'day' ] => 2 }
 
         result = described_class.call(
           instrument_ids: [ instrument1.id ],
           dependencies: dependencies
         )
 
-        # Instrument should not be included because it only has 1 candle but needs 2
+        # Instrument should not be included because it only has 1 candle but max_offset requires 2
         expect(result[instrument1.id]['day']).to be_nil
       end
     end

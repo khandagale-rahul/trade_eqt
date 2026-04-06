@@ -159,7 +159,7 @@ RSpec.describe Orders::ExitOrderCreator do
                user: user,
                api_configuration: api_config,
                exit_order_type: :sl_m,
-               daily_max_entry: 10)
+               daily_max_entry: 5)
       end
 
       before { TradeEqt.redis.set("ltp:#{instrument.id}", "300.0") }
@@ -223,7 +223,7 @@ RSpec.describe Orders::ExitOrderCreator do
                user: user,
                api_configuration: api_config,
                exit_order_type: :sl,
-               daily_max_entry: 10)
+               daily_max_entry: 5)
       end
 
       before { TradeEqt.redis.set("ltp:#{instrument.id}", "300.0") }
@@ -275,7 +275,7 @@ RSpec.describe Orders::ExitOrderCreator do
                user: user,
                api_configuration: api_config,
                exit_order_type: :limit,
-               daily_max_entry: 10)
+               daily_max_entry: 5)
       end
 
       before { TradeEqt.redis.set("ltp:#{instrument.id}", "300.0") }
@@ -458,7 +458,7 @@ RSpec.describe Orders::ExitOrderCreator do
                user: user,
                api_configuration: api_config,
                exit_order_type: :market,
-               daily_max_entry: 10)
+               daily_max_entry: 5)
       end
       let(:live_execution) { Strategies::Execution.create!(strategy: live_strategy, initiated_at: Time.current) }
       let!(:live_entry_order) do

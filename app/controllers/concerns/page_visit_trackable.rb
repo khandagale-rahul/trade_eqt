@@ -10,7 +10,7 @@ module PageVisitTrackable
   private
 
   def track_page_visit
-    return unless request.get?
+    return unless request.get? || request.head?
     return if SKIP_TRACKING_PREFIXES.any? { |prefix| request.path.start_with?(prefix) }
 
     PageVisits::TrackJob.perform_async(

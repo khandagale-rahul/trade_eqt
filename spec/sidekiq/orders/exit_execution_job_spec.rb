@@ -29,7 +29,7 @@ RSpec.describe Orders::ExitExecutionJob, type: :job do
                user: user,
                api_configuration: api_config,
                exit_order_type: :market,
-               daily_max_entry: 10)
+               daily_max_entry: 5)
       end
       let(:execution) { Strategies::Execution.create!(strategy: strategy, initiated_at: Time.current) }
       let(:instrument) { create(:instrument, :tradeable) }
@@ -84,7 +84,7 @@ RSpec.describe Orders::ExitExecutionJob, type: :job do
                user: user,
                api_configuration: api_config,
                exit_order_type: :market,
-               daily_max_entry: 10)
+               daily_max_entry: 5)
       end
       let(:execution) { Strategies::Execution.create!(strategy: strategy, initiated_at: Time.current) }
       let(:instrument) { create(:instrument, :tradeable) }
@@ -140,7 +140,7 @@ RSpec.describe Orders::ExitExecutionJob, type: :job do
                user: user,
                api_configuration: api_config,
                exit_order_type: :market,
-               daily_max_entry: 10)
+               daily_max_entry: 5)
       end
       let(:execution) { Strategies::Execution.create!(strategy: strategy, initiated_at: Time.current) }
       let(:instrument) { create(:instrument, :tradeable) }

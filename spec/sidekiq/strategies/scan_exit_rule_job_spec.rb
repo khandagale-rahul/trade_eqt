@@ -78,6 +78,7 @@ RSpec.describe Strategies::ScanExitRuleJob, type: :job do
           strategies_execution: live_execution,
           transaction_type: :buy,
           average_price: 105.50,
+          filled_quantity: 1,
           status: :completed,
           parent_order_id: nil
         )

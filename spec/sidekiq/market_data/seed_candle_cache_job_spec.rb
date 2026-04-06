@@ -18,7 +18,7 @@ RSpec.describe MarketData::SeedCandleCacheJob, type: :job do
       before do
         allow(TradeEqt).to receive(:redis).and_return(redis_mock)
         allow(redis_mock).to receive(:pipelined).and_yield(redis_mock)
-        allow(redis_mock).to receive(:zadd)
+        allow(redis_mock).to receive(:eval)
         allow(redis_mock).to receive(:zremrangebyrank)
 
         create(:instruments_historical_candle,
@@ -44,20 +44,21 @@ RSpec.describe MarketData::SeedCandleCacheJob, type: :job do
       end
 
       it 'writes candles to sorted sets for all three intervals' do
-        expect(redis_mock).to receive(:zadd)
-          .with("candles:day:#{instrument.id}", anything, anything)
-        expect(redis_mock).to receive(:zadd)
-          .with("candles:5minute:#{instrument.id}", anything, anything)
-        expect(redis_mock).to receive(:zadd)
-          .with("candles:15minute:#{instrument.id}", anything, anything)
+        expect(redis_mock).to receive(:eval)
+          .with(anything, hash_including(keys: [ "candles:day:#{instrument.id}" ]))
+        expect(redis_mock).to receive(:eval)
+          .with(anything, hash_including(keys: [ "candles:5minute:#{instrument.id}" ]))
+        expect(redis_mock).to receive(:eval)
+          .with(anything, hash_including(keys: [ "candles:15minute:#{instrument.id}" ]))
 
         described_class.new.perform
       end
 
       it 'stores OHLC values as floats in JSON members' do
         written_members = []
-        allow(redis_mock).to receive(:zadd) do |key, score, member|
-          written_members << [ key, member ] if key.include?("day")
+        allow(redis_mock).to receive(:eval) do |_script, opts|
+          key = opts[:keys]&.first
+          written_members << [ key, opts[:argv][1] ] if key&.include?("day")
         end
 
         described_class.new.perform
@@ -70,8 +71,9 @@ RSpec.describe MarketData::SeedCandleCacheJob, type: :job do
       it 'uses the candle timestamp as the sorted set score' do
         candle_time = 1.day.ago.beginning_of_day
         scores = []
-        allow(redis_mock).to receive(:zadd) do |key, score, member|
-          scores << score if key.include?("day")
+        allow(redis_mock).to receive(:eval) do |_script, opts|
+          key = opts[:keys]&.first
+          scores << opts[:argv][0] if key&.include?("day")
         end
 
         described_class.new.perform
@@ -99,8 +101,8 @@ RSpec.describe MarketData::SeedCandleCacheJob, type: :job do
         expect { described_class.new.perform }.not_to raise_error
       end
 
-      it 'makes no ZADD calls' do
-        expect(redis_mock).not_to receive(:zadd)
+      it 'makes no eval calls' do
+        expect(redis_mock).not_to receive(:eval)
         described_class.new.perform
       end
     end

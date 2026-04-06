@@ -3,7 +3,7 @@ class Public::ExploreScreenersController < PublicController
     start_time = Time.zone.now
 
     @suggestions = TradingEngine::TechnicalIndicators::Registry.editor_suggestions
-    if request.get?
+    if request.get? || request.head?
       return render :show
     end
 

@@ -23,5 +23,4 @@ class ApplicationController < ActionController::Base
       format.all { render head: :not_found }
     end
   end
-
 end
