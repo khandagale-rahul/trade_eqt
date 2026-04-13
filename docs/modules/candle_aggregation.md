@@ -68,7 +68,7 @@ DB: corrected candles from broker API
 
 ## Services
 
-### CandleLoader (`app/services/market_data/candle_loader_service.rb`)
+### TradingEngine::CandleLoader (`app/domain/trading_engine/candle_loader.rb`)
 - **Entry**: `.call(instrument_ids:, dependencies:)`
 - **Dependencies**: `{ [indicator_name, interval] => max_offset }` — extracted from compiled rule plan
 - **SQL**: Uses `ROW_NUMBER() OVER (PARTITION BY instrument_id ORDER BY timestamp DESC)` to fetch latest N candles
@@ -79,6 +79,10 @@ DB: corrected candles from broker API
   - 15minute: 25 candles/day → `(offset + 10) / 25` days
   - day: 1 candle/day → `(offset + 10)` days
 
+### TradingEngine::RedisCandleLoader (`app/domain/trading_engine/redis_candle_loader.rb`)
+- Reads candle data from Redis sorted sets (`candles:{interval}:{instrument_id}`) written by `LtpAggregator`
+- Used by `Rules::Evaluation` as the **primary** data source — SQL `CandleLoader` fills only the gaps
+
 ### ZerodhaImportService (`app/services/instruments/historical_candles/zerodha_import_service.rb`)
 - Constructor: `api_service, instrument, interval, from_timestamp, to_timestamp, with_oi`
 - Calls Zerodha API → maps `[timestamp, o, h, l, c, v, oi]` → `upsert_all`
@@ -87,7 +91,7 @@ DB: corrected candles from broker API
 ## Queue Configuration
 
 - **`candle_sync` queue**: 1 worker only — intentionally single-threaded to respect Zerodha API rate limits (3 requests/second)
-- **`market_data` queue**: 3 workers — handles Flush5mJob, WebSocket control jobs, TrimTickStreamJob
+- **`market_data` queue**: 5 workers — handles Flush5mJob, WebSocket control jobs, TrimTickStreamJob
 - **`default` queue**: 10 workers — handles day/15m aggregation
 
 ## Model
@@ -103,11 +107,11 @@ Key intervals used by this module:
 
 | Area | File |
 |------|------|
-| Flush5mJob | `spec/sidekiq/zerodha/candle_flush_job_spec.rb` |
-| BuildDailyJob | `spec/sidekiq/zerodha/aggregate_day_candle_job_spec.rb` |
-| Build15mJob | `spec/sidekiq/zerodha/aggregate_15_minute_candle_job_spec.rb` |
-| SyncHistoricalCandleJob | `spec/sidekiq/zerodha/sync_historical_candle_job_spec.rb` |
-| CandleLoader | `spec/services/market_data/candle_loader_service_spec.rb` |
+| Flush5mJob | `spec/sidekiq/market_data/timeframe/flush5m_job_spec.rb` |
+| BuildDailyJob | `spec/sidekiq/market_data/timeframe/build_daily_job_spec.rb` |
+| Build15mJob | `spec/sidekiq/market_data/timeframe/build15m_job_spec.rb` |
+| SyncHistoricalCandleJob | `spec/sidekiq/market_data/sync_historical_candle_job_spec.rb` |
+| CandleLoader | `spec/domain/trading_engine/candle_loader_spec.rb` |
 | ZerodhaImportService | `spec/services/instruments/historical_candles/zerodha_import_service_spec.rb` |
 
 ## Key Patterns

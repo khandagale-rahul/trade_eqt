@@ -47,8 +47,9 @@ class Backtest::SummaryCalculator
   end
 
   def profit_factor(winners, losers)
+    return nil if winners.empty? && losers.empty?
     return nil if losers.empty?
-    return "∞" if winners.any? && losers.empty?
+    return 0.0 if winners.empty?
     (winners.sum / losers.sum.abs).round(4)
   end
 

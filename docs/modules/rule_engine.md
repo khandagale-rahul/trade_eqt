@@ -43,6 +43,25 @@ ltp() < entry_price() * 0.98            # Stop loss: 2% below entry price
 # Time-based indicators
 current_time() > parse_time(9, 30)       # After 9:30 AM
 
+# Oscillators / volatility
+rsi('day', 14) < 30                      # Oversold on daily RSI
+macd('5minute', 12, 26) > 0             # Bullish MACD momentum
+atr('day', 14) > 10                      # High volatility day
+adx('day', 14) > 25                      # Strong trend
+
+# Volume / VWAP
+ltp() > vwap('5minute')                  # Price above intraday VWAP
+close('day', 0) > vwma('day', 20)       # Close above volume-weighted MA
+volume('5minute', 0) > volume('5minute', 1)  # Volume expanding
+
+# Stochastic
+stoch_k('day', 14) < 20                 # Oversold on daily stochastic
+
+# Pivot points (based on previous candle)
+ltp() > pivot('day')                     # Price above daily pivot
+ltp() > pivot_r1('day')                 # Breakout above first resistance
+ltp() < pivot_s1('day')                 # Breakdown below first support
+
 # Math operations
 close('day', 0) + open('day', 0) > 200
 
@@ -267,6 +286,17 @@ end
 | `parse_time` | `parse_time.rb` | `value(hour, minute, second=0)` | `Time.now.change(hour:, minute:, second:)`; raises `ArgumentError` if any value is out of range (hour 0-23, minute 0-59, second 0-59) |
 | `sma` | `sma.rb` | `value(interval, period)` | Simple Moving Average of close prices over the most recent `period` candles |
 | `ema` | `ema.rb` | `value(interval, period)` | Exponential Moving Average; seeds with SMA of oldest `period` candles then applies EMA formula over the next `period` candles (loads `2×period` candles for warm-up) |
+| `rsi` | `rsi.rb` | `value(interval, period)` | Relative Strength Index (0-100) via Wilder smoothing; loads `2×period` candles |
+| `macd` | `macd.rb` | `value(interval, fast=12, slow=26)` | MACD line (fast EMA − slow EMA); loads `2×slow` candles |
+| `atr` | `atr.rb` | `value(interval, period=14)` | Average True Range via Wilder smoothing; loads `2×period` candles |
+| `adx` | `adx.rb` | `value(interval, period=14)` | Average Directional Index (0-100, above 25 = strong trend); loads `3×period` candles |
+| `vwap` | `vwap.rb` | `value(interval)` | Volume Weighted Average Price over all loaded session candles; raises if total volume is zero |
+| `vwma` | `vwma.rb` | `value(interval, period)` | Volume-Weighted Moving Average over the most recent `period` candles |
+| `volume` | `volume.rb` | `value(interval, candle_number=0)` | Volume of candle at given offset |
+| `stoch_k` | `stoch_k.rb` | `value(interval, period=14)` | Stochastic %K — momentum relative to recent high/low range (0-100); requires `period` candles |
+| `pivot` | `pivot.rb` | `value(interval)` | Classic Pivot Point — `(high + low + close) / 3` of the previous candle (offset 1) |
+| `pivot_r1` | `pivot_r1.rb` | `value(interval)` | Pivot Resistance 1 — `2×pivot − low` of the previous candle |
+| `pivot_s1` | `pivot_s1.rb` | `value(interval)` | Pivot Support 1 — `2×pivot − high` of the previous candle |
 
 **Note**: `current_time` and `parse_time` do NOT inherit from Base — they don't need instrument data. They still define `compute_dependency` and `editor_metadata` as standalone class methods so the Compiler and Monaco editor treat them identically to Base subclasses (duck typing via `respond_to?`).
 
@@ -275,6 +305,18 @@ end
 - `sma(interval, period)` requires at least `period` candles; `compute_dependency` registers `max_offset = period - 1`
 - `ema(interval, period)` requires `2×period` candles for warm-up; `compute_dependency` registers `max_offset = (period * 2) - 1`
 - Both raise `IndexError` if insufficient candles are available
+
+**Oscillator / volatility notes:**
+- `rsi(interval, period)` — seeds with SMA of gains/losses over `period` deltas, then applies Wilder's SMMA; requires `2×period` candles
+- `macd(interval, fast, slow)` — requires `fast < slow`; loads `2×slow` candles; `compute_dependency` uses `(slow * 2) - 1`
+- `atr(interval, period)` — Wilder's SMMA over True Range; loads `2×period` candles
+- `adx(interval, period)` — three-pass Wilder smoothing over TR/+DM/-DM; loads `3×period` candles; `compute_dependency` registers `(period * 3) - 1`
+- `stoch_k(interval, period)` — uses the most recent `period` candles; `compute_dependency` registers `period - 1`
+
+**Volume / pivot notes:**
+- `vwap` loads up to 75 candles for 5minute, 25 for 15minute, 2 for day; raises `ArgumentError` if total volume is zero
+- `vwma(interval, period)` — same candle requirement as `sma`; raises if total volume is zero
+- `pivot`, `pivot_r1`, `pivot_s1` — all use offset 1 (previous candle); `compute_dependency` registers `max_offset = 1`
 
 ### Adding New Indicators
 1. Create a class in `app/domain/trading_engine/technical_indicators/` inheriting from `TradingEngine::TechnicalIndicators::Base`
@@ -306,6 +348,17 @@ end
 | ParseTime | `spec/domain/trading_engine/technical_indicators/parse_time_spec.rb` |
 | SMA | `spec/domain/trading_engine/technical_indicators/sma_spec.rb` |
 | EMA | `spec/domain/trading_engine/technical_indicators/ema_spec.rb` |
+| RSI | `spec/domain/trading_engine/technical_indicators/rsi_spec.rb` |
+| MACD | `spec/domain/trading_engine/technical_indicators/macd_spec.rb` |
+| ATR | `spec/domain/trading_engine/technical_indicators/atr_spec.rb` |
+| ADX | `spec/domain/trading_engine/technical_indicators/adx_spec.rb` |
+| VWAP | `spec/domain/trading_engine/technical_indicators/vwap_spec.rb` |
+| VWMA | `spec/domain/trading_engine/technical_indicators/vwma_spec.rb` |
+| Volume | `spec/domain/trading_engine/technical_indicators/volume_spec.rb` |
+| StochK | `spec/domain/trading_engine/technical_indicators/stoch_k_spec.rb` |
+| Pivot | `spec/domain/trading_engine/technical_indicators/pivot_spec.rb` |
+| PivotR1 | `spec/domain/trading_engine/technical_indicators/pivot_r1_spec.rb` |
+| PivotS1 | `spec/domain/trading_engine/technical_indicators/pivot_s1_spec.rb` |
 | CandleLoader | `spec/domain/trading_engine/candle_loader_spec.rb` |
 
 ## Key Patterns

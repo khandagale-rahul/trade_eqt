@@ -8,12 +8,14 @@ WebSocket connections to Zerodha for live market ticks, Redis Stream-based inges
 Zerodha WebSocket API (wss://ws.kite.trade)
     ↓ binary tick packets
 zerodha_ws_1 / zerodha_ws_2 (Supervisor processes)
-    ↓ ConnectionManager → TickHandler → Parser → StreamProducer
+    ↓ ConnectionManager → Tick::Manager → Parser → StreamProducer
 Redis Stream (stream:ticks, XADD pipelined)
     ↓ XREADGROUP (candle_group consumer)
 tick_stream_consumer process
-    ↓ Aggregator (Lua script, atomic OHLC update)
-Redis Hash (candle:5m:{id}:{bucket}) + Redis Key (ltp:{id})
+    ↓ LtpAggregator (Lua scripts, atomic OHLC update)
+Redis Hash (candle:5m:{id}:{bucket}, DB 2) — used by Flush5mJob
+Redis Sorted Set (candles:{interval}:{id}, DB 0) — used by RedisCandleLoader
+Redis Key (ltp:{id}, DB 0) — used by order jobs and trailing SL
 ```
 
 ## Bin Scripts
@@ -29,14 +31,14 @@ Redis Hash (candle:5m:{id}:{bucket}) + Redis Key (ltp:{id})
   - `"stop"` → waits for connection to stop, deletes command key
 
 ### `bin/tick_stream_consumer`
-- Entry point: calls `Zerodha::Websocket::Tick::StreamConsumer.start`
+- Entry point: calls `MarketData::Core::StreamConsumer.start`
 - Runs as infinite loop consuming from Redis Stream
 
 ## Services
 
 ### Connection Management
 
-**`Zerodha::Websocket::ConnectionManager`** (`app/services/zerodha/websocket/connection_manager.rb`)
+**`MarketData::Brokers::Zerodha::Websocket::ConnectionManager`** (`app/domain/market_data/brokers/zerodha/websocket/connection_manager.rb`)
 - Valid batches: 1, 2 (enforced via `VALID_BATCHES`)
 - Loads all Zerodha broker tokens for tradeable instruments
 - Splits tokens: batch 1 = `tokens[0...mid]`, batch 2 = `tokens[mid..]`
@@ -45,9 +47,9 @@ Redis Hash (candle:5m:{id}:{bucket}) + Redis Key (ltp:{id})
 - `keep_running` loop: checks `zerodha:ws{batch}:command == "stop"` every 3 seconds
 - On connect: sets `zerodha:ws{batch}:running` = "1"
 - On disconnect: sets running = "0"
-- On message: updates `zerodha:ws{batch}:heartbeat` with current timestamp
+- On message: calls `Tick::Manager.call(binary_data, time)` and updates `zerodha:ws{batch}:heartbeat`
 
-**`Zerodha::Websocket::EstablishConnection`** (`app/services/zerodha/websocket/establish_connection.rb`)
+**`MarketData::Brokers::Zerodha::Websocket::EstablishConnection`** (`app/domain/market_data/brokers/zerodha/websocket/establish_connection.rb`)
 - Uses `websocket-client-simple` gem
 - WebSocket URL: `wss://ws.kite.trade?api_key=...&access_token=...`
 - Subscribe message format: `{"a":"mode","v":[mode,[tokens]]}`
@@ -55,10 +57,11 @@ Redis Hash (candle:5m:{id}:{bucket}) + Redis Key (ltp:{id})
 
 ### Tick Processing
 
-**`Zerodha::Websocket::TickHandler`** (`app/services/zerodha/websocket/tick_handler.rb`)
-- Calls `Parser.call(binary_data)` → `StreamProducer.publish_batch(ticks, time)`
+**`MarketData::Brokers::Zerodha::Tick::Manager`** (`app/domain/market_data/brokers/zerodha/tick/manager.rb`)
+- Entry point called by `ConnectionManager` on each WebSocket message
+- Calls `Parser.call(binary_data)` → normalizes ticks (adds `broker:`, strips raw fields) → `StreamProducer.publish_batch(normalized_ticks)`
 
-**`Zerodha::Websocket::Tick::Parser`** (`app/services/zerodha/websocket/tick/parser.rb`)
+**`MarketData::Brokers::Zerodha::Tick::Parser`** (`app/domain/market_data/brokers/zerodha/tick/parser.rb`)
 - Parses Zerodha binary tick format:
   - First 2 bytes: packet count (big-endian short)
   - Per packet: 2-byte length + payload
@@ -68,26 +71,26 @@ Redis Hash (candle:5m:{id}:{bucket}) + Redis Key (ltp:{id})
   - **44 bytes** (Quote - equity): + last_quantity, average_price, volume, buy/sell qty, day OHLC
   - **184 bytes** (Full): + OI, market depth (5 levels bid/ask)
 
-**`Zerodha::Websocket::Tick::StreamProducer`** (`app/services/zerodha/websocket/tick/stream_producer.rb`)
+**`MarketData::Core::StreamProducer`** (`app/domain/market_data/core/stream_producer.rb`)
 - Writes to Redis Stream `stream:ticks` via pipelined `XADD`
-- Fields per entry: `instrument_token`, `last_price`, `mode`, `ts`
+- Fields per entry: `broker`, `instrument_token`, `last_price`, `mode`, `ts`
 
-**`Zerodha::Websocket::Tick::StreamConsumer`** (`app/services/zerodha/websocket/tick/stream_consumer.rb`)
+**`MarketData::Core::StreamConsumer`** (`app/domain/market_data/core/stream_consumer.rb`)
 - **Includes**: `ServiceLoggable`
 - Consumer group: `candle_group`, consumer: `agg_{hostname}`
 - Reads: `XREADGROUP(GROUP, CONSUMER, "stream:ticks", ">", count: 1000, block: 2000)`
-- Loads instrument token → ID mapping from `Instruments::Broker.zerodha`
-- Processes each message → `Aggregator.process(data, instrument_id)` → `XACK`
-- Logs stats every 60 seconds
+- Loads instrument token → ID mapping from `Instrument.where.not(zerodha_token: nil)` (refreshed every 1 hour)
+- On startup: recovers any pending (unACKed) entries from a previous crash, then enqueues `MarketData::SeedCandleCacheJob`
+- Processes each batch → `LtpAggregator.process_batch(ticks)` → `XACK`
+- Logs processing stats every 60 seconds (only during active trading sessions)
 
-**`Zerodha::Websocket::Tick::Aggregator`** (`app/services/zerodha/websocket/tick/aggregator.rb`)
-- Aggregates ticks into 5-minute candle buckets in Redis
-- Bucket calculation: `(ts.to_i / 300) * 300`
-- **Lua script** (`LUA_CANDLE_UPDATE`): atomic OHLC update
-  - New candle: sets o=h=l=c=price
-  - Existing candle: h=max(h, price), l=min(l, price), c=price
-  - Auto-expire: 900 seconds (15 minutes)
-- Also caches LTP: `ltp:{instrument_id}` with 15-min TTL
+**`MarketData::Core::LtpAggregator`** (`app/domain/market_data/core/ltp_aggregator.rb`)
+- Processes a batch of `[data, instrument_id]` pairs in two pipelined Redis calls:
+  - **DB 0** (`TradeEqt.redis`): `setex("ltp:{id}", 1.hour, price)` + `LUA_UPSERT_CANDLE` on sorted sets `candles:5minute:{id}`, `candles:15minute:{id}`, `candles:day:{id}` (capped at 100 candles each)
+  - **DB 2** (`TradeEqt.redis_stream`): `LUA_CANDLE_UPDATE` on hash `candle:5m:{id}:{bucket}` (900s TTL, used by Flush5mJob)
+- **Recovery mode** (`recovery: true`): skips DB 0 writes to avoid overwriting live data with stale pending ticks
+- **`LUA_CANDLE_UPDATE`** (hash, DB 2): atomic OHLC update — new candle sets o=h=l=c=price; existing updates h=max, l=min, c=price; expires in 900s
+- **`LUA_UPSERT_CANDLE`** (sorted set, DB 0): same OHLC logic, stores candles as JSON members scored by bucket timestamp; trims to `MAX_CANDLES = 100`
 
 ## Background Jobs
 
@@ -111,10 +114,13 @@ All jobs: queue=default, lock=until_executed
 | `zerodha:ws{N}:heartbeat` | String | none | Last heartbeat unix timestamp |
 | `zerodha:ws{N}:command:description` | String | none | Optional restart reason |
 | `stream:ticks` | Stream | persistent | Incoming tick data |
-| `candle:5m:{instrument_id}:{bucket}` | Hash | 900s | 5-min OHLC (o, h, l, c, u fields) |
-| `ltp:{instrument_id}` | String | 900s | Last traded price cache |
+| `candle:5m:{instrument_id}:{bucket}` | Hash | 900s | 5-min OHLC (o, h, l, c, u fields) — DB 2 — used by Flush5mJob |
+| `candles:5minute:{instrument_id}` | Sorted Set | no TTL | 5-min candles as JSON, scored by bucket timestamp — DB 0 — used by RedisCandleLoader |
+| `candles:15minute:{instrument_id}` | Sorted Set | no TTL | 15-min candles as JSON, scored by bucket timestamp — DB 0 |
+| `candles:day:{instrument_id}` | Sorted Set | no TTL | Day candles as JSON, scored by day start timestamp — DB 0 |
+| `ltp:{instrument_id}` | String | 1h | Last traded price cache — DB 0 |
 
-**Note**: Keys with `ws{N}` use Redis DB 1 (`REDIS_WS_URL`). All other keys use Redis DB 0 (`REDIS_URL`).
+**Note**: Keys with `ws{N}` use Redis DB 3 (`REDIS_WS_URL`). Stream/candle hash keys use DB 2 (`REDIS_STREAM_URL`). All other keys (LTP, sorted sets) use DB 0 (`REDIS_URL`).
 
 ## Config & Initialization
 
@@ -134,10 +140,13 @@ All jobs: queue=default, lock=until_executed
 
 | Area | File |
 |------|------|
-| ConnectionManager | `spec/services/zerodha/websocket/connection_manager_spec.rb` |
-| Tick Parser | `spec/services/zerodha/websocket/tick/parser_spec.rb` |
-| Tick Aggregator | `spec/services/zerodha/websocket/tick/aggregator_spec.rb` |
-| StreamConsumer | `spec/services/zerodha/websocket/tick/stream_consumer_spec.rb` |
+| ConnectionManager | `spec/domain/market_data/brokers/zerodha/websocket/connection_manager_spec.rb` |
+| EstablishConnection | `spec/domain/market_data/brokers/zerodha/websocket/establish_connection_spec.rb` |
+| Tick Manager | `spec/domain/market_data/brokers/zerodha/tick/manager_spec.rb` |
+| Tick Parser | `spec/domain/market_data/brokers/zerodha/tick/parser_spec.rb` |
+| LtpAggregator | `spec/domain/market_data/core/ltp_aggregator_spec.rb` |
+| StreamConsumer | `spec/domain/market_data/core/stream_consumer_spec.rb` |
+| StreamProducer | `spec/domain/market_data/core/stream_producer_spec.rb` |
 | StartJob | `spec/sidekiq/zerodha/websocket/start_job_spec.rb` |
 | StopJob | `spec/sidekiq/zerodha/websocket/stop_job_spec.rb` |
 | HealthCheckJob | `spec/sidekiq/zerodha/websocket/health_check_job_spec.rb` |

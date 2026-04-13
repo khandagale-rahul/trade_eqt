@@ -31,7 +31,6 @@ Rails.application.routes.draw do
   resources :api_configurations, except: [ :index, :show ]
   resources :instruments, only: [ :index, :show ] do
     member { get :chart }
-    resources :historical_candles
   end
   resources :screeners, except: [ :show ]
   resources :strategies do

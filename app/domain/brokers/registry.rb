@@ -19,8 +19,4 @@ class Brokers::Registry
 
     klass
   end
-
-  def self.broker_config_for(broker)
-    Rails.application.credentials.dig(:brokers, broker)
-  end
 end

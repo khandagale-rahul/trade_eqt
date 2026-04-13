@@ -1,2 +1,0 @@
-module Instruments::HistoricalCandlesHelper
-end

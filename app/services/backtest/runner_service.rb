@@ -1,6 +1,6 @@
 class Backtest::RunnerService
-  NUMBER_OF_CANDLES = 75 * 5 # for 5min interval, can be adjusted based on the rules' dependencies
-  INTERVAL = 1               # minutes per step
+  MAX_MINUTES_PER_DAY = 75 * 5 # 75 five-minute candles = 375 minutes (09:10–15:25 IST)
+  INTERVAL = 1                 # minutes per step
   FUTURE_CANDLE_TYPE = "minute"
 
   def self.call(backtest:)
@@ -68,7 +68,7 @@ class Backtest::RunnerService
   end
 
   def load_candles_from_start_date
-    no_of_days = (@backtest.end_date - @backtest.start_date + 1).to_i * NUMBER_OF_CANDLES
+    no_of_days = (@backtest.end_date - @backtest.start_date + 1).to_i * MAX_MINUTES_PER_DAY
     dependencies = {
       [ "close", FUTURE_CANDLE_TYPE ] => no_of_days,
       [ "open",  FUTURE_CANDLE_TYPE ] => no_of_days,
@@ -96,7 +96,7 @@ class Backtest::RunnerService
       end_time     = date.in_time_zone("Asia/Kolkata").change(hour: 15, min: 25)
       current_time = start_time
 
-      NUMBER_OF_CANDLES.times do
+      MAX_MINUTES_PER_DAY.times do
         current_time += INTERVAL.minutes
         break if current_time > end_time
 
@@ -112,7 +112,7 @@ class Backtest::RunnerService
 
           context = {
             backtest_time: current_time,
-            ltp:           @past_candles[instrument_id]["day"][0]["close"]
+            ltp:           @past_candles[instrument_id]["day"]&.first&.dig("close")
           }
 
           # 2. Exit pass — check open positions first
@@ -285,7 +285,7 @@ class Backtest::RunnerService
       data:          candles,
       context:       context
     )
-  rescue
+  rescue StandardError
     false
   end
 

@@ -65,6 +65,7 @@ Detailed documentation for individual modules lives in `docs/modules/`:
 - **Real-Time Data Pipeline**: `docs/modules/realtime_data_pipeline.md` — WebSocket → Redis Stream → candle aggregation flow
 - **Candle Aggregation**: `docs/modules/candle_aggregation.md` — 5m flush, 15m/day aggregation, historical data sync
 - **Notifications**: `docs/modules/notifications.md` — STI notification model, Telegram delivery, order/rule alert dispatch
+- **Backtests**: `docs/modules/backtests.md` — Historical simulation engine, bar-by-bar replay, SL/TSL logic, trade recording, summary statistics
 
 ## Architecture
 
