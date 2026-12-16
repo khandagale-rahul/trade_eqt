@@ -67,6 +67,13 @@ Detailed documentation for individual modules lives in `docs/modules/`:
 - **Notifications**: `docs/modules/notifications.md` — STI notification model, Telegram delivery, order/rule alert dispatch
 - **Backtests**: `docs/modules/backtests.md` — Historical simulation engine, bar-by-bar replay, SL/TSL logic, trade recording, summary statistics
 
+### v2 Rebuild (Rails + Go split) — design docs
+
+Forward-looking architecture for splitting the monolith into a Rails control plane + a Go trading/data plane:
+
+- **v2 Architecture**: `docs/architecture/v2-rails-go-split.md` — Service boundaries, one Postgres (two schemas) data ownership, three-channel comms (localhost REST commands + Redis Streams events + Rails read-only connection to `trade.*` views), Go `trade-engine` internals, caching, best practices, risks
+- **v2 Build Phases**: `docs/architecture/v2-build-phases.md` — Self-contained per-phase build briefs (usable in a Claude session) with exit gates, the Rails code each phase ports from, sequencing rationale, and Go learning checkpoints
+
 ## Architecture
 
 ### Core Domain Models
